@@ -1,0 +1,38 @@
+<nav class="main-header navbar navbar-expand-sm navbar-dark bg-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="{{ url('/') }}">
+            <i class="fas fa-hard-hat me-2"></i> {{ __('general.system_name') }}
+        </a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+            aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse " id="navbarNav">
+            <ul class="navbar-nav {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'ar' ? 'me-auto' : 'ms-auto' }}">
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ route('dashboard') }}">{{ __('general.dashboard') }}</a>
+                </li>
+             
+            </ul>
+
+            <ul class="navbar-nav ">
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="languageDropdown" role="button"
+                        data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fas fa-globe"></i> {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'ar' ? 'العربية' : 'English' }}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="languageDropdown">
+                        <li><a class="dropdown-item {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'ar' ? 'active' : '' }}" href="{{ route('lang.switch', 'ar') }}">
+                            <i class="fas fa-flag me-2"></i>العربية
+                        </a></li>
+                        <li><a class="dropdown-item {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'en' ? 'active' : '' }}" href="{{ route('lang.switch', 'en') }}">
+                            <i class="fas fa-flag me-2"></i>English
+                        </a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>

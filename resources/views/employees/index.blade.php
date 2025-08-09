@@ -1,0 +1,55 @@
+@extends('layouts.app')
+
+@section('title', __('employees.management'))
+
+@section('content') 
+   <div class="  m-2 text-center d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">{{ __('employees.list') }}</h5>
+        <a href="{{ route('employees.create') }}" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i> {{ __('employees.new') }}
+        </a>
+    </div>
+<div class="card ">
+
+    <div class="card border-0 rounded-0">
+ 
+            <div class="table-responsive" style="overflow-x: auto;">
+                <table id="myTable" class="table table-striped mb-0 w-100" style="min-width: 100%;">
+                    <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>{{ __('employees.name') }}</th>
+                        <th>{{ __('employees.position') }}</th>
+                        <th>{{ __('employees.phone') }}</th>
+                        <th>{{ __('employees.email') }}</th>
+                        <th>{{ __('employees.actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($employees as $employee)
+                    <tr>
+                        <td>{{ $loop->iteration }}</td>
+                        <td>{{ $employee->name }}</td>
+                        <td>{{ $employee->position }}</td>
+                        <td>{{ $employee->phone }}</td>
+                        <td>{{ $employee->email }}</td>
+                        <td>
+                            <a href="{{ route('employees.edit', $employee) }}" style="10px" class="btn btn-sm btn-success">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <form action="{{ route('employees.destroy', $employee) }}" method="POST" class="d-inline">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('{{ __('employees.confirm_delete') }}')">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+@endsection

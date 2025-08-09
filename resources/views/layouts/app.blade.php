@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="{{ $currentLocale ?? session('locale', app()->getLocale()) }}" dir="{{ $direction ?? (session('locale', app()->getLocale()) == 'ar' ? 'rtl' : 'ltr') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@yield('title') - {{ __('general.system_name') }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap{{ ($currentLocale ?? session('locale', app()->getLocale())) == 'ar' ? '.rtl' : '' }}.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    @stack('styles')
+    <style>
+        body{
+            background-color: rgb(253, 254, 255);
+        }
+        .sidebar{
+            height: 100vh;
+        }
+        
+        /* RTL Support for Navbar */
+        [dir="rtl"] .navbar-nav .dropdown-menu {
+            right: auto;
+            left: 0;
+        }
+        
+        [dir="rtl"] .dropdown-menu-end {
+            right: 0;
+            left: auto;
+        }
+        
+        [dir="rtl"] .me-auto {
+            margin-right: 0 !important;
+            margin-left: auto !important;
+        }
+        
+        [dir="rtl"] .me-2 {
+            margin-right: 0 !important;
+            margin-left: 0.5rem !important;
+        }
+        
+        /* Language dropdown styling */
+        .navbar-nav .dropdown-menu {
+            min-width: 120px;
+        }
+        
+        .dropdown-item {
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        
+        .dropdown-item:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .dropdown-item.active {
+            background-color: #007bff;
+            color: white;
+        }
+        
+        .dropdown-item.active:hover {
+            background-color: #0056b3;
+        }
+        
+        /* RTL support for icons in dropdown */
+        [dir="rtl"] .dropdown-item .me-2 {
+            margin-right: 0 !important;
+            margin-left: 0.5rem !important;
+        }
+        
+        /* Ensure proper spacing for dropdown items */
+        .dropdown-item i {
+            width: 16px;
+            text-align: center;
+        }
+        
+
+    </style>
+</head>
+<body >
+    @include('layouts.navbar')
+    
+    <div class="container-fluid">
+        <div class="row">
+            @include('layouts.sidebar')
+            
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+                @include('partials.alerts')
+                @yield('content')
+            </main>
+        </div>
+    </div>
+
+    @include('layouts.footer')
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    @stack('scripts')
+    
+    <script>
+        // إعادة تحميل الصفحة عند تغيير اللغة لضمان تحديث جميع العناصر
+        document.addEventListener('DOMContentLoaded', function() {
+            const languageLinks = document.querySelectorAll('a[href*="lang/"]');
+            languageLinks.forEach(function(link) {
+                link.addEventListener('click', function(e) {
+                    // إضافة مؤشر تحميل
+                    document.body.style.cursor = 'wait';
+                    
+                    // إعادة تحميل الصفحة بعد تغيير اللغة
+                    setTimeout(function() {
+                        window.location.reload();
+                    }, 500);
+                });
+            });
+        });
+        
+        // إضافة متغير للغة الحالية
+        window.currentLocale = '{{ session("locale", app()->getLocale()) }}';
+    </script>
+</body>
+</html>
