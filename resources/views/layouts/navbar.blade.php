@@ -30,6 +30,12 @@
                         <li><a class="dropdown-item {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'en' ? 'active' : '' }}" href="{{ route('lang.switch', 'en') }}">
                             <i class="fas fa-flag me-2"></i>English
                         </a></li>
+                        <li><a class="dropdown-item {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'ur' ? 'active' : '' }}" href="{{ route('lang.switch', 'ur') }}">
+                            <i class="fas fa-flag me-2"></i>اردو
+                        </a></li>
+                        <li><a class="dropdown-item {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'hi' ? 'active' : '' }}" href="{{ route('lang.switch', 'hi') }}">
+                            <i class="fas fa-flag me-2"></i>हिन्दी
+                        </a></li>
                     </ul>
                 </li>
             </ul>

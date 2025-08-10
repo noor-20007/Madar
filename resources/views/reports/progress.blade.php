@@ -30,6 +30,10 @@
                         <th rowspan="2" style="background: #1a355b; color: #fff; width: 12%;">{{ __('general.target_end_date') }}</th>
                     </tr>
                     <tr>
+                        <th rowspan="2" style="background: #1a355b; color: #fff; width: 15%;">{{ __('general.working_zone') }}</th>
+                        <th rowspan="2" style="background: #1a355b; color: #fff; width: 20%;">{{ __('general.activity_description') }}</th>
+                        <th rowspan="2" style="background: #1a355b; color: #fff; width: 10%;">{{ __('general.total_quantity') }}</th>
+                        <th rowspan="2" style="background: #1a355b; color: #fff; width: 5%;">{{ __('general.unit') }}</th>
                         <th style="background: #d9ead3;">{{ __('general.qty') }}</th>
                         <th style="background: #d9ead3;">%</th>
                         <th style="background: #cfe2f3;">{{ __('general.qty') }}</th>

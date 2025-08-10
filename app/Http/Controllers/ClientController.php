@@ -59,9 +59,23 @@ class ClientController extends Controller
 
     public function destroy(Client $client)
     {
-        $client->delete();
-
-        return redirect()->route('clients.index')
-            ->with('success', 'تم حذف العميل بنجاح');
+        try {
+            // التحقق من وجود مشاريع مرتبطة
+            $projectsCount = $client->projects()->count();
+            
+            if ($projectsCount > 0) {
+                $message = "لا يمكن حذف العميل لأنه مرتبط بـ {$projectsCount} مشروع";
+                return back()->with('error', $message);
+            }
+            
+            $client->delete();
+            
+            return redirect()
+                ->route('clients.index')
+                ->with('success', 'تم حذف العميل بنجاح');
+                
+        } catch (\Exception $e) {
+            return back()->with('error', 'حدث خطأ أثناء الحذف: '.$e->getMessage());
+        }
     }
 }

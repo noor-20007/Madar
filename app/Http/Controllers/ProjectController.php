@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use Illuminate\Support\Facades\DB;
 use App\Models\Client;
 use App\Models\WorkItem;
 use App\Models\ProjectItem;
@@ -78,17 +79,41 @@ class ProjectController extends Controller
 
     public function show(Project $project)
     {
+        // تحميل العلاقات مع التحقق من وجودها
         $project->load([
-            'client',
-            'items.workItem',
-            'items.dailyProgress' => function($query) {
-                $query->orderBy('progress_date', 'desc')->limit(5);
+            'client' => function($query) {
+                $query->withDefault([
+                    'name' => 'عميل غير معروف'
+                ]);
             },
-            'dailyProgress.employee'
+            'items.workItem' => function($query) {
+                $query->withDefault([
+                    'name' => 'عنصر عمل غير معروف'
+                ]);
+            },
+            'items.dailyProgress' => function($query) {
+                $query->orderBy('progress_date', 'desc')
+                      ->limit(5)
+                      ->with(['employee' => function($q) {
+                          $q->withDefault([
+                              'name' => 'موظف غير معروف'
+                          ]);
+                      }]);
+            },
+            'dailyProgress.employee' => function($query) {
+                $query->withDefault([
+                    'name' => 'موظف غير معروف'
+                ]);
+            }
         ]);
-
+    
+        // جلب الموظفين مع التحقق من وجودهم
         $employees = Employee::all();
         
+        if ($employees->isEmpty()) {
+            $employees = collect([new Employee(['name' => 'لا يوجد موظفين'])]);
+        }
+    
         return view('projects.show', compact('project', 'employees'));
     }
 
@@ -118,18 +143,37 @@ class ProjectController extends Controller
             ->route('projects.show', $project->id)
             ->with('success', 'تم تحديث المشروع بنجاح');
     }
-
     public function destroy(Project $project)
     {
-        // حذف البنود المرتبطة أولاً
-        $project->items()->delete();
-        
-        // ثم حذف المشروع
-        $project->delete();
-
-        return redirect()
-            ->route('projects.index')
-            ->with('success', 'تم حذف المشروع وبنوده بنجاح');
+        // Start database transaction
+        DB::beginTransaction();
+    
+        try {
+            // Delete all related daily progress records first
+            $project->items()->each(function($item) {
+                if (method_exists($item, 'dailyProgress')) {
+                    $item->dailyProgress()->delete();
+                }
+                $item->delete();
+            });
+            
+            // Then delete the project
+            $project->delete();
+            
+            // Commit transaction if all deletions succeeded
+            DB::commit();
+            
+            return redirect()
+                ->route('projects.index')
+                ->with('success', 'تم حذف المشروع وكل البيانات المرتبطة به بنجاح');
+                
+        } catch (\Exception $e) {
+            // Rollback transaction if any error occurs
+            DB::rollBack();
+            
+            return back()
+                ->with('error', 'حدث خطأ أثناء الحذف: '.$e->getMessage());
+        }
     }
 
     public function exportExcel(Project $project)
