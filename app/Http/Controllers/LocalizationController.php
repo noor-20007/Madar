@@ -8,7 +8,7 @@ class LocalizationController extends Controller
     public function switch($locale)
     {
         // التحقق من أن اللغة مدعومة
-        if (!in_array($locale, ['en', 'ar'])) {
+        if (!in_array($locale, ['en', 'ar', 'ur', 'hi'])) {
             return redirect()->back()->with('error', __('general.invalid_language'));
         }
 

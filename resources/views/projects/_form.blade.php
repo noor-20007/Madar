@@ -53,35 +53,107 @@
     </select>
     <div class="form-text">{{ __('general.select_multiple_items') }}</div>
 </div>
-<div id="selected-items-container"></div>
+
+<div id="selected-items-container">
+    @if(isset($project) && $project->exists)
+        @foreach($project->items as $item)
+            <div class="card mb-3 item-card" data-item-id="{{ $item->work_item_id }}">
+                <div class="card-body">
+                    <input type="hidden" name="items[{{ $item->work_item_id }}][work_item_id]" value="{{ $item->work_item_id }}">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6>{{ $item->workItem->name }} ({{ $item->workItem->unit }})</h6>
+                        <button type="button" class="btn btn-sm btn-danger remove-item" data-item-id="{{ $item->work_item_id }}">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label class="form-label">{{ __('general.total_quantity') }}</label>
+                            <input type="number" step="0.01" min="0" 
+                                   name="items[{{ $item->work_item_id }}][total_quantity]" 
+                                   class="form-control" 
+                                   value="{{ old('items.'.$item->work_item_id.'.total_quantity', $item->total_quantity) }}" 
+                                   required>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endforeach
+    @endif
+</div>
 
 <script>
     const workItems = @json($workItems);
     const select = document.getElementById('work-items-select');
     const container = document.getElementById('selected-items-container');
 
-    select.addEventListener('change', function() {
-        // Clear container
-        container.innerHTML = '';
-        // For each selected option, add input fields
-        Array.from(select.selectedOptions).forEach(option => {
-            const itemId = option.value;
-            const item = workItems.find(i => i.id == itemId);
-            const group = document.createElement('div');
-            group.className = 'card mb-3';
-            group.innerHTML = `
-                <div class="card-body">
-                    <input type="hidden" name="items[${itemId}][work_item_id]" value="${itemId}">
-                    <h6 class="mb-3">${item.name} (${item.unit})</h6>
-                    <div class="row mb-2">
-                        <div class="col-md-4">
-                            <label class="form-label">{{ __('general.total_quantity') }}</label>
-                            <input type="number" step="0.01" min="0" name="items[${itemId}][total_quantity]" class="form-control" required>
-                        </div>
+    // Function to add item to container
+    function addItemToContainer(itemId) {
+        const item = workItems.find(i => i.id == itemId);
+        if (!item) return;
+        
+        // Check if item already exists
+        if (document.querySelector(`.item-card[data-item-id="${itemId}"]`)) {
+            return;
+        }
+
+        const group = document.createElement('div');
+        group.className = 'card mb-3 item-card';
+        group.dataset.itemId = itemId;
+        group.innerHTML = `
+            <div class="card-body">
+                <input type="hidden" name="items[${itemId}][work_item_id]" value="${itemId}">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6>${item.name} (${item.unit})</h6>
+                    <button type="button" class="btn btn-sm btn-danger remove-item" data-item-id="${itemId}">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="row">
+                    <div class="col-md-4">
+                        <label class="form-label">{{ __('general.total_quantity') }}</label>
+                        <input type="number" step="0.01" min="0" 
+                               name="items[${itemId}][total_quantity]" 
+                               class="form-control" 
+                               value="{{ old('items.${itemId}.total_quantity', '') }}" 
+                               required>
                     </div>
                 </div>
-            `;
-            container.appendChild(group);
+            </div>
+        `;
+        container.appendChild(group);
+        
+        // Add event listener to remove button
+        group.querySelector('.remove-item').addEventListener('click', function() {
+            const itemId = this.dataset.itemId;
+            document.querySelector(`.item-card[data-item-id="${itemId}"]`).remove();
+            // Deselect in the multi-select
+            Array.from(select.options).forEach(option => {
+                if (option.value == itemId) {
+                    option.selected = false;
+                }
+            });
+        });
+    }
+
+    // Handle selection change
+    select.addEventListener('change', function() {
+        Array.from(this.selectedOptions).forEach(option => {
+            addItemToContainer(option.value);
+        });
+    });
+
+    // Initialize existing items (for edit mode)
+    document.querySelectorAll('.remove-item').forEach(button => {
+        button.addEventListener('click', function() {
+            const itemId = this.dataset.itemId;
+            document.querySelector(`.item-card[data-item-id="${itemId}"]`).remove();
+            // Deselect in the multi-select
+            Array.from(select.options).forEach(option => {
+                if (option.value == itemId) {
+                    option.selected = false;
+                }
+            });
         });
     });
 </script>

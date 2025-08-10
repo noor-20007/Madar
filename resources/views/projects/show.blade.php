@@ -71,6 +71,7 @@
                                 <th>{{ __('general.percentage') }}</th>
                                 <th>{{ __('general.quantity') }}</th>
                                 <th>{{ __('general.percentage') }}</th>
+                                <th> </th>
                     </tr>
                 </thead>
                 <tbody>

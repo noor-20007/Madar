@@ -6,13 +6,14 @@
     <title>@yield('title') - {{ __('general.system_name') }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap{{ ($currentLocale ?? session('locale', app()->getLocale())) == 'ar' ? '.rtl' : '' }}.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
     @stack('styles')
     <style>
         body{
             background-color: rgb(253, 254, 255);
         }
         .sidebar{
-            height: 100vh;
+            min-height: 100vh;
         }
         
         /* RTL Support for Navbar */
