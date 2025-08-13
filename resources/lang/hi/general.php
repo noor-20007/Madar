@@ -103,6 +103,9 @@ return [
     'date' => 'तिथि',
     'time' => 'समय',
     'status' => 'स्थिति',
+    'employee'=> 'कर्मचारी',
+    'client' => 'ग्राहक',
+    'daily_progress_record' => 'दैनिक प्रगति रिकॉर्ड',
     
     // Status Types
     'in_progress' => 'प्रगति पर',

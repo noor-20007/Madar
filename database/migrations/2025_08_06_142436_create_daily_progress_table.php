@@ -12,15 +12,21 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('daily_progress', function (Blueprint $table) {
-    $table->id();
-    $table->foreignId('project_id')->constrained();
-    $table->foreignId('project_item_id')->constrained();
-    $table->foreignId('employee_id')->constrained();
-    $table->date('progress_date');
-    $table->decimal('quantity', 12, 2);
-    $table->text('notes')->nullable();
-    $table->timestamps();
-});
+            $table->id();
+            $table->foreignId('project_id')
+                  ->constrained()
+                  ->onDelete('cascade');
+            $table->foreignId('project_item_id')
+                  ->constrained()
+                  ->onDelete('cascade');
+            $table->foreignId('employee_id')
+                  ->constrained()
+                  ->onDelete('cascade');
+            $table->date('progress_date');
+            $table->decimal('quantity', 12, 2);
+            $table->text('notes')->nullable();
+            $table->timestamps();
+        });
     }
 
     /**

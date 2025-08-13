@@ -17,14 +17,16 @@
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">{{ __('general.unit_of_measurement') }}</label>
-                    <select name="unit" class="form-select" required>
+                    {{-- <select name="unit" class="form-select" required>
                         <option value="">{{ __('general.select_unit') }}</option>
                         <option value="NOS">{{ __('general.nos') }}</option>
                         <option value="M3">{{ __('general.m3') }}</option>
                         <option value="TCM">{{ __('general.tcm') }}</option>
                         <option value="Liter">{{ __('general.liter') }}</option>
                         <option value="Meter">{{ __('general.meter') }}</option>
-                    </select>
+                    </select> --}}
+                    <input type="text" name="unit" class="form-control" required>
+
                 </div>
             </div>
             

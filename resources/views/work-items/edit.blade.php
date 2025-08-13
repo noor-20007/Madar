@@ -18,13 +18,14 @@
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">{{ __('general.unit_of_measurement') }}</label>
-                    <select name="unit" class="form-select" required>
+                    {{-- <select name="unit" class="form-select" required>
                         <option value="NOS" {{ $workItem->unit == 'NOS' ? 'selected' : '' }}>{{ __('general.nos') }}</option>
                         <option value="M3" {{ $workItem->unit == 'M3' ? 'selected' : '' }}>{{ __('general.m3') }}</option>
                         <option value="TCM" {{ $workItem->unit == 'TCM' ? 'selected' : '' }}>{{ __('general.tcm') }}</option>
                         <option value="Liter" {{ $workItem->unit == 'Liter' ? 'selected' : '' }}>{{ __('general.liter') }}</option>
                         <option value="Meter" {{ $workItem->unit == 'Meter' ? 'selected' : '' }}>{{ __('general.meter') }}</option>
-                    </select>
+                    </select> --}}
+                    <input type="text" name="unit" class="form-control" required>
                 </div>
             </div>
             

@@ -16,6 +16,7 @@ return [
 'target_end_date' => 'تاريخ الانتهاء المستهدف',
 'print_report' => 'طباعة التقرير',
     // General Terms
+    'employee'=> 'الموظف',
     'dashboard' => 'الرئيسية',
     'projects' => 'المشروعات',
     'employees' => 'الموظفين',
@@ -87,6 +88,8 @@ return [
     'select_all' => 'تحديد الكل',
     'deselect_all' => 'إلغاء تحديد الكل',
     'actions' => 'الإجراءات',
+    'daily_progress_record' => 'تقرير التقدم اليومي',
+
     
     // Common Fields
     'name' => 'الاسم',

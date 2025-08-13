@@ -108,6 +108,8 @@ return [
     'project' => 'Project',
     'work_item' => 'Work Item',
     'total_quantity' => 'Total Quantity',
+    'daily_progress_record' => 'Daily Progress Record',
+
     'unit' => 'Unit',
     'previous' => 'Previous',
     'current' => 'Current',

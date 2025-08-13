@@ -109,19 +109,19 @@
         
         <div class="card">
             <div class="card-header bg-light">
-                <h6 class="mb-0"><i class="fas fa-history me-2"></i> سجل التقدم اليومي</h6>
+                <h6 class="mb-0"><i class="fas fa-history me-2"></i> {{__('general.daily_progress_record')}}</h6>
                 </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table table-bordered table-hover mb-0">
                         <thead class="table-secondary">
                             <tr>
-                                <th>التاريخ</th>
-                                <th>المسؤول</th>
-                                <th>بند العمل</th>
-                                <th>الكمية</th>
-                                <th>النسبة %</th>
-                                <th>ملاحظات</th>
+                                <th>{{__('general.date')}}</th>
+                                <th>{{__('general.contact_person')}}</th>
+                                <th>{{__('general.work_item')}}</th>
+                                <th>{{__('general.quantity')}}</th>
+                                <th> {{__('general.percentage')}}</th>
+                                <th>{{__('general.notes')}}</th>
                             </tr>
                         </thead>
                         <tbody>
