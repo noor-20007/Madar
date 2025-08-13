@@ -13,6 +13,8 @@ return [
     'system_name' => 'پروجیکٹ مینجمنٹ سسٹم',
     'view' => 'دیکھیں',
     'edit' => 'ترمیم',
+    'employee'=> 'ملازم',
+    'client' => 'گاہک',
     'delete' => 'حذف کریں',
     'create' => 'بنائیں',
     'update' => 'اپ ڈیٹ',
@@ -131,6 +133,8 @@ return [
     'saved_successfully' => 'کامیابی سے محفوظ ہو گیا',
     'updated_successfully' => 'کامیابی سے اپ ڈیٹ ہو گیا',
     'deleted_successfully' => 'کامیابی سے حذف ہو گیا',
+    'daily_progress_record' => ' سجل التقدم اليومي',
+
     
     // Table & Pagination
     'showing' => 'دکھا رہا ہے',

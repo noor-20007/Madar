@@ -126,23 +126,58 @@ class ProjectController extends Controller
         return view('projects.edit', compact('project', 'clients', 'workItems'));
     }
 
-    public function update(Request $request, Project $project)
-    {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'client_id' => 'required|exists:clients,id',
-            'status' => 'required|in:active,completed,pending',
-            'start_date' => 'nullable|date',
-            'end_date' => 'nullable|date|after_or_equal:start_date'
+public function update(Request $request, Project $project)
+{
+    $validated = $request->validate([
+        'name' => 'required|string|max:255',
+        'description' => 'nullable|string',
+        'client_id' => 'required|exists:clients,id',
+        'status' => 'required|in:active,completed,pending',
+        'start_date' => 'nullable|date',
+        'end_date' => 'nullable|date|after_or_equal:start_date',
+        'items' => 'required|array|min:1',
+        'items.*.work_item_id' => 'required|exists:work_items,id',
+        'items.*.total_quantity' => 'required|numeric|min:0.01',
+    ]);
+
+    // تحديث المشروع
+    $project->update([
+        'name' => $validated['name'],
+        'description' => $validated['description'],
+        'client_id' => $validated['client_id'],
+        'status' => $validated['status'],
+        'start_date' => $validated['start_date'],
+        'end_date' => $validated['end_date']
+    ]);
+
+    // حذف البنود القديمة (لو حابة تحدثيهم بدل الحذف ممكن نعمل تعديل بدلًا من حذف)
+    $project->items()->delete();
+
+    // إضافة البنود الجديدة
+    foreach ($request->items as $item) {
+        $startDate = $validated['start_date'];
+        $endDate = $validated['end_date'];
+        $days = $startDate && $endDate ? Carbon::parse($startDate)->diffInDays(Carbon::parse($endDate)) + 1 : 1;
+        $dailyQuantity = $item['total_quantity'] / max($days, 1);
+
+        ProjectItem::create([
+            'project_id' => $project->id,
+            'work_item_id' => $item['work_item_id'],
+            'total_quantity' => $item['total_quantity'],
+            'completed_quantity' => 0,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'daily_quantity' => round($dailyQuantity, 2),
+            'completion_percentage' => 0
         ]);
-
-        $project->update($validated);
-
-        return redirect()
-            ->route('projects.show', $project->id)
-            ->with('success', 'تم تحديث المشروع بنجاح');
     }
+
+    return redirect()
+        ->route('projects.show', $project->id)
+        ->with('success', 'تم تحديث المشروع بنجاح');
+}
+
+
     public function destroy(Project $project)
     {
         // Start database transaction
