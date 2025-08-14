@@ -18,6 +18,16 @@
             </ul>
 
             <ul class="navbar-nav ">
+                @auth
+                <li class="nav-item">
+                    <form method="POST" action="{{ route('logout') }}" style="display:inline;">
+                        @csrf
+                        <button type="submit" class="btn btn-danger  nav-link" >
+                            <i class="fas fa-sign-out-alt me-1"></i> {{ __('general.logout') }}
+                        </button>
+                    </form>
+                </li>
+                @endauth
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="#" id="languageDropdown" role="button"
                         data-bs-toggle="dropdown" aria-expanded="false">

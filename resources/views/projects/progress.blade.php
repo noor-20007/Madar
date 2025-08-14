@@ -75,21 +75,29 @@
                                 $totalCompleted = $previousQuantity + $todayQuantity;
                                 $remaining = $item->total_quantity - $totalCompleted;
                                 
+                                $todayProgress = $item->dailyProgress
+                                    ->where('progress_date', \Carbon\Carbon::today()->toDateString())
+                                    ->sum('quantity');
+                                
+                                $todayPercentage = $item->total_quantity > 0 
+                                    ? ($todayProgress / $item->total_quantity) * 100 
+                                    : 0;
+      
                                 $previousPercentage = $item->total_quantity > 0 ? round(($previousQuantity / $item->total_quantity) * 100, 2) : 0;
-                                $todayPercentage = $item->total_quantity > 0 ? round(($todayQuantity / $item->total_quantity) * 100, 2) : 0;
+                                // $todayPercentage = $item->total_quantity > 0 ? round(($todayQuantity / $item->total_quantity) * 100, 2) : 0;
                                 $totalCompletedPercentage = $item->total_quantity > 0 ? round(($totalCompleted / $item->total_quantity) * 100, 2) : 0;
                                 $remainingPercentage = $item->total_quantity > 0 ? round(($remaining / $item->total_quantity) * 100, 2) : 0;
                             @endphp
                             <tr>
                                 <td class="sl-cell">{{ $index + 1 }}</td>
-                                <td class="zone-cell">{{ __('general.all') }}</td>
+                                <td class="zone-cell">{{ $project->working_zone ?? __('general.all') }}</td>
                                 <td class="activity-cell">{{ $item->workItem->name }}</td>
                                 <td class="quantity-cell">{{ number_format($item->total_quantity, 2) }}</td>
                                 <td class="unit-cell">{{ strtoupper($item->workItem->unit) }}</td>
                                 <td class="previous-cell">{{ number_format($previousQuantity, 2) }}</td>
                                 <td class="previous-cell">{{ $previousPercentage }}%</td>
-                                <td class="current-cell">{{ number_format($todayQuantity, 2) }}</td>
-                                <td class="current-cell">{{ $todayPercentage }}%</td>
+                                <td>{{ number_format($todayProgress) }}</td>
+                                <td>{{ number_format($todayPercentage, 2) }}%</td>
                                 <td class="completed-cell">{{ number_format($totalCompleted, 2) }}</td>
                                 <td class="completed-cell">{{ $totalCompletedPercentage }}%</td>
                                 <td class="remaining-cell">{{ number_format($remaining, 2) }}</td>

@@ -1,21 +1,34 @@
 <?php
 namespace App\Models;
 
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-class Project extends Model
-{
-    use SoftDeletes;
+class Project extends Model{
 
+
+    // Scope for active projects
+    public function scopeActive($query)
+    {
+        return $query->where('status', 'active');
+    }
+   
+ use SoftDeletes;
     protected $fillable = [
         'name',
         'description',
         'client_id',
         'start_date',
         'end_date',
-        'status'
+        'status',
+        'working_zone'
     ];
+
+    public function employees()
+    {
+        return $this->belongsToMany(Employee::class, 'employee_project');
+    }
 
     public function client()
     {
@@ -30,11 +43,5 @@ class Project extends Model
     public function dailyProgress()
     {
         return $this->hasManyThrough(DailyProgress::class, ProjectItem::class);
-    }
-
-    // Scope for active projects
-    public function scopeActive($query)
-    {
-        return $query->where('status', 'active');
     }
 }

@@ -106,7 +106,15 @@ return [
     'employee'=> 'कर्मचारी',
     'client' => 'ग्राहक',
     'daily_progress_record' => 'दैनिक प्रगति रिकॉर्ड',
-    
+    'list'=>'सूची',
+    'feature'=>'विशेषता',
+    'permissions'=>'अनुमतियाँ',
+    'employee_permissions'=>'कर्मचारी अनुमतियाँ',
+    'users' => 'उपयोगकर्ता',
+    'dailyprogress' => 'दैनिक प्रगति',
+    'items' => 'आइटम',
+    'logout' => 'लॉगआउट',
+
     // Status Types
     'in_progress' => 'प्रगति पर',
     'pending' => 'लंबित',

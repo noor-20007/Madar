@@ -5,9 +5,12 @@
 @section('content')
     <div class="m-2 d-flex justify-content-between align-items-center">
         <h5 class="mb-0">{{ __('projects.list') }}</h5>
+        @can('projects-create')
         <a href="{{ route('projects.create') }}" class="btn btn-primary">
             <i class="fas fa-plus me-1"></i> {{ __('projects.new') }}
-        </a>
+        </a>            
+        @endcan
+
     </div>
 
     <div class="card border-0 rounded-0">
@@ -21,7 +24,9 @@
                             <th>{{ __('projects.client') }}</th>
                             <th>{{ __('projects.start_date') }}</th>
                             <th>{{ __('projects.end_date') }}</th>
+                            @canany(['projects-view', 'projects-edit', 'projects-progress', 'projects-delete'])
                             <th>{{ __('projects.actions') }}</th>
+                            @endcanany
                         </tr>
                     </thead>
                     <tbody>
@@ -32,19 +37,27 @@
                                 <td>{{ $project->client->name }}</td>
                                 <td>{{ $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('Y-m-d') : '' }}</td>
                                 <td>{{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('Y-m-d') : '' }}</td>
+                                @canany (abilities: ['projects-view', 'projects-edit', 'projects-progress', 'projects-delete'])
                                 <td>
+                                    @can('projects-view')
                                     <a href="{{ route('projects.show', $project) }}"
                                         class="btn btn-icon-square-sm btn-primary" style='font-size:10px;' title="{{ __('general.view') }}">
                                         <i class="fas fa-eye"></i>
                                     </a>
+                                    @endcan
+                                    @can('projects-edit')
                                     <a href="{{ route('projects.edit', $project) }}"
                                         class="btn btn-icon-square-sm btn-success" style='font-size:10px;' title="{{ __('general.edit') }}">
                                         <i class="fas fa-edit"></i>
                                     </a>
+                                    @endcan
+                                    @can('projects-progress')
                                     <a href="{{ route('projects.progress', $project) }}"
                                         class="btn btn-icon-square-sm btn-info" style='font-size:10px;' title="{{ __('general.progress_report') }}">
                                         <i class="fas fa-chart-bar"></i>
                                     </a>
+                                    @endcan
+                                    @can('projects-delete')
                                     <form action="{{ route('projects.destroy', $project) }}" method="POST"
                                         class="d-inline">
                                         @csrf
@@ -54,7 +67,9 @@
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </form>
+                                    @endcan
                                 </td>
+                                @endcanany
                             </tr>
                         @endforeach
                     </tbody>

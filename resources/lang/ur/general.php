@@ -134,8 +134,16 @@ return [
     'updated_successfully' => 'کامیابی سے اپ ڈیٹ ہو گیا',
     'deleted_successfully' => 'کامیابی سے حذف ہو گیا',
     'daily_progress_record' => ' سجل التقدم اليومي',
+    'list'=>'فہرست',
+    'feature'=>'خصوصیت',
+    'permissions'=>'اجازتیں',
+    'employee_permissions'=>'اجازتیں',
+    'users' => 'صارفین',
+    'dailyprogress' => 'روزانہ پیش رفت',
+    'items' => 'آئٹمز',
+    'logout' => 'لاگ آؤٹ',
 
-    
+
     // Table & Pagination
     'showing' => 'دکھا رہا ہے',
     'to' => 'سے',

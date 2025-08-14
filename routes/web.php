@@ -1,6 +1,7 @@
-<?php
 
+<?php
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\DailyProgressController;
 use App\Http\Controllers\WorkItemController;
@@ -10,45 +11,75 @@ use App\Http\Controllers\ProjectItemController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LangController;
 use App\Http\Controllers\LocalizationController;
+ use App\Http\Controllers\RoleController;
 
-// Route::get('lang/{locale}', function($locale) {
-//     dd("Test route works! Locale: " . $locale);
-// });
+use Spatie\Permission\Models\Permission;
+
+
+
+// Authentication Routes
+Route::middleware(['guest'])->group(function () {
+    Route::get('/login', [App\Http\Controllers\Auth\LoginController::class, 'showLoginForm'])->name('login');
+    Route::post('/login', [App\Http\Controllers\Auth\LoginController::class, 'login']);
+    
+    Route::get('/register', [App\Http\Controllers\Auth\RegisterController::class, 'showRegistrationForm'])->name('register');
+    Route::post('/register', [App\Http\Controllers\Auth\RegisterController::class, 'register']);
+    
+    // Password Reset Routes
+    Route::get('/password/reset', [App\Http\Controllers\Auth\ForgotPasswordController::class, 'showLinkRequestForm'])->name('password.request');
+    Route::post('/password/email', [App\Http\Controllers\Auth\ForgotPasswordController::class, 'sendResetLinkEmail'])->name('password.email');
+    Route::get('/password/reset/{token}', [App\Http\Controllers\Auth\ResetPasswordController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/password/reset', [App\Http\Controllers\Auth\ResetPasswordController::class, 'reset'])->name('password.update');
+});
+
+// Logout Route
+Route::post('/logout', [App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout')->middleware('auth');
+
 // الصفحة الرئيسية
-Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-Route::get('/dashboard', [DashboardController::class, 'index']);
+Route::get('/', function () {
+    if (Auth::check()) {
+        return redirect()->route('dashboard');
+    } else {
+        return redirect()->route('login');
+    }
+});
+Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('auth')->name('dashboard');
 
 // Clients Routes
-Route::resource('clients', ClientController::class)->except(['show']);
+Route::resource('clients', ClientController::class)->except(['show'])->middleware('auth');
 
 // Employees Routes
-Route::resource('employees', EmployeeController::class)->except(['show']);
+Route::resource('employees', EmployeeController::class)->except(['show'])->middleware('auth');
 
 // Work Items Routes
-Route::resource('work-items', WorkItemController::class)->except(['show']);
+Route::resource('work-items', WorkItemController::class)->except(['show'])->middleware('auth');
 
 // Projects Routes
-Route::resource('projects', ProjectController::class);
-Route::get('projects/{project}/progress', [ProjectController::class, 'progress'])->name('projects.progress');
+Route::resource('projects', ProjectController::class)->middleware('auth');
+Route::get('projects/{project}/progress', [ProjectController::class, 'progress'])->name('projects.progress')->middleware('auth');
 
 // Project Items Routes
-Route::prefix('projects/{project}')->group(function () {
+Route::prefix('projects/{project}')->middleware('auth')->group(function () {
     Route::post('/items', [ProjectItemController::class, 'store'])->name('project-items.store');
     Route::put('/items/{projectItem}', [ProjectItemController::class, 'update'])->name('project-items.update');
     Route::delete('/items/{projectItem}', [ProjectItemController::class, 'destroy'])->name('project-items.destroy');
 });
 
+// صلاحيات الموظفين
+Route::get('/employees/{id}/permissions', [EmployeeController::class, 'editPermissions'])->name('employees.permissions');
+Route::post('/employees/{id}/permissions', [EmployeeController::class, 'updatePermissions'])->name('employees.updatePermissions');
+
 // Daily Progress Routes
-Route::resource('daily-progress', DailyProgressController::class)->except(['index', 'show']);
+Route::resource('daily-progress', DailyProgressController::class)->except(['index', 'show'])->middleware('auth');
 
 // Reports Routes
-Route::get('/progress-report', [App\Http\Controllers\ReportController::class, 'progressReport'])->name('progress.report');
+Route::get('/progress-report', [App\Http\Controllers\ReportController::class, 'progressReport'])->name('progress.report')->middleware('auth');
 
 // Language Switching Routes
 Route::get('/lang/{locale}', [LocalizationController::class, 'switch'])->name('lang.switch');
 
-// // API Routes
-Route::prefix('api')->group(function () {
+// API Routes
+Route::prefix('api')->middleware('auth')->group(function () {
     Route::get('/project-items/{project}', [App\Http\Controllers\ProjectItemController::class, 'getByProject']);
-    // Route::get('/daily-progress/{projectItem}', [DailyProgressController::class, 'getByProjectItem']);
+    Route::get('/daily-progress/executed-today', [App\Http\Controllers\DailyProgressController::class, 'executedToday']);
 });

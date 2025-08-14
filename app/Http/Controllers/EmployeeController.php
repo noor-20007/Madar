@@ -3,6 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Employee;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\View;
 use Illuminate\Http\Request;
 
 class EmployeeController extends Controller
@@ -15,16 +22,19 @@ class EmployeeController extends Controller
 
     public function create()
     {
-        return view('employees.create');
+        $projects = \App\Models\Project::all();
+        return view('employees.create', compact('projects'));
     }
 
     public function store(Request $request)
     {
+
         $request->validate([
             'name' => 'required|string|max:255',
             'position' => 'required|string|max:255',
             'phone' => 'required|string|max:20',
-            'email' => 'nullable|email|unique:employees,email'
+            'email' => 'nullable|email|unique:employees,email',
+            'project_id' => 'required|exists:projects,id',
         ]);
 
         Employee::create($request->all());
@@ -40,14 +50,19 @@ class EmployeeController extends Controller
 
     public function edit(Employee $employee)
     {
-        return view('employees.edit', compact('employee'));
+        $projects = \App\Models\Project::all();
+        return view('employees.edit', compact('employee', 'projects'));
     }
 
     public function update(Request $request, Employee $employee)
     {
+
         $request->validate([
             'name' => 'required|string|max:255',
-            'position' => 'required|string|max:255'
+            'position' => 'required|string|max:255',
+            'phone' => 'required|string|max:20',
+            'email' => 'nullable|email|unique:employees,email,' . $employee->id,
+            'project_id' => 'required|exists:projects,id',
         ]);
 
         $employee->update($request->all());
@@ -63,4 +78,25 @@ class EmployeeController extends Controller
         return redirect()->route('employees.index')
             ->with('success', 'تم حذف الموظف بنجاح');
     }
+    public function editPermissions($id)
+{
+    $employee = User::findOrFail($id);
+    
+    // هنا نرجع نفس الـ Array اللي في الـ Seeder
+      $permissionsByCategory = [
+            'users' => ['list', 'create', 'edit', 'delete'],
+            'projects' => ['list', 'create', 'edit', 'delete'],
+            'employees' => ['list', 'create', 'edit', 'delete'],
+            'dailyprogress' => ['list', 'create', 'edit', 'delete'],
+        ];
+
+    return view('employees.permissions', compact('employee', 'permissionsByCategory'));
+}
+
+public function updatePermissions(Request $request, $id)
+{
+    $employee = User::findOrFail($id);
+    $employee->syncPermissions($request->permissions ?? []);
+    return redirect()->route('employees.index')->with('success', 'تم تحديث الصلاحيات بنجاح');
+}
 }

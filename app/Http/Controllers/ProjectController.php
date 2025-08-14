@@ -27,7 +27,8 @@ class ProjectController extends Controller
     {
         $clients = Client::all();
         $workItems = WorkItem::all();
-        return view('projects.create', compact('clients', 'workItems'));
+        $employees = Employee::all();
+        return view('projects.create', compact('clients', 'workItems', 'employees'));
     }
 
     public function store(Request $request)
@@ -38,6 +39,7 @@ class ProjectController extends Controller
             'client_id' => 'required|exists:clients,id',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
+            'working_zone' => 'required|string|max:255',
             'items' => 'required|array|min:1',
             'items.*.work_item_id' => 'required|exists:work_items,id',
             'items.*.total_quantity' => 'required|numeric|min:0.01',
@@ -50,7 +52,8 @@ class ProjectController extends Controller
             'client_id' => $validated['client_id'],
             'start_date' => $validated['start_date'],
             'end_date' => $validated['end_date'],
-            'status' => 'active'
+            'status' => 'active',
+            'working_zone' => $validated['working_zone'],
         ]);
 
         // إضافة بنود المشروع
@@ -70,6 +73,11 @@ class ProjectController extends Controller
                 'daily_quantity' => round($dailyQuantity, 2),
                 'completion_percentage' => 0
             ]);
+        }
+
+        // ربط الموظفين بالمشروع
+        if ($request->has('employees')) {
+            $project->employees()->sync($request->employees);
         }
 
         return redirect()
@@ -119,11 +127,11 @@ class ProjectController extends Controller
 
     public function edit(Project $project)
     {
-        $project->load('items.workItem');
+        $project->load('items.workItem', 'employees');
         $clients = Client::all();
         $workItems = WorkItem::all();
-        
-        return view('projects.edit', compact('project', 'clients', 'workItems'));
+        $employees = Employee::all();
+        return view('projects.edit', compact('project', 'clients', 'workItems', 'employees'));
     }
 
 public function update(Request $request, Project $project)
@@ -135,6 +143,7 @@ public function update(Request $request, Project $project)
         'status' => 'required|in:active,completed,pending',
         'start_date' => 'nullable|date',
         'end_date' => 'nullable|date|after_or_equal:start_date',
+        'working_zone' => 'required|string|max:255',
         'items' => 'required|array|min:1',
         'items.*.work_item_id' => 'required|exists:work_items,id',
         'items.*.total_quantity' => 'required|numeric|min:0.01',
@@ -147,8 +156,13 @@ public function update(Request $request, Project $project)
         'client_id' => $validated['client_id'],
         'status' => $validated['status'],
         'start_date' => $validated['start_date'],
-        'end_date' => $validated['end_date']
+        'end_date' => $validated['end_date'],
+        'working_zone' => $validated['working_zone'],
     ]);
+    // تحديث الموظفين المرتبطين بالمشروع
+    if ($request->has('employees')) {
+        $project->employees()->sync($request->employees);
+    }
 
     // حذف البنود القديمة (لو حابة تحدثيهم بدل الحذف ممكن نعمل تعديل بدلًا من حذف)
     $project->items()->delete();
