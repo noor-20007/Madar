@@ -11,6 +11,18 @@
         <form action="{{ route('projects.store') }}" method="POST">
             @csrf
             @include('projects._form', ['workItems' => $workItems])
+                <div class="mb-3">
+                    <label for="working_zone" class="form-label">{{ __('general.working_zone') }}</label>
+                    <input type="text" class="form-control" id="working_zone" name="working_zone" required>
+                </div>
+                <div class="mb-3">
+                    <label for="employees" class="form-label">{{ __('general.employees') }}</label>
+                    <select name="employees[]" id="employees" class="form-control" multiple required>
+                        @foreach($employees as $employee)
+                            <option value="{{ $employee->id }}">{{ $employee->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
             
             <div class="text-end">
                 <button type="submit" class="btn btn-primary">

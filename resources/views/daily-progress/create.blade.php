@@ -50,12 +50,12 @@
                     <label class="form-label">{{ __('general.quantity') }}</label>
                     <input type="number" id="quantity" name="quantity" step="0.01" min="0" class="form-control" required>
                 </div>
-                
+{{--                 
                 <div class="col-md-3">
                     <label class="form-label">{{ __('general.percentage') }}</label>
                     <input type="number" id="percentage" name="percentage" step="0.01" min="0" max="100" class="form-control" required>
                 </div>
-                
+
                 <div class="col-md-3">
                     <label class="form-label">{{ __('general.remaining_quantity') }}</label>
                     <input type="number" id="remaining" class="form-control" readonly>
@@ -64,8 +64,12 @@
                     <label class="form-label">{{ __('general.daily_required_quantity') }}</label>
                     <input type="number" id="daily_quantity" class="form-control" readonly>
                 </div>
+                <div class="col-md-3">
+                    <label class="form-label">الكمية المنفذة اليوم</label>
+                    <input type="number" id="executed_today" class="form-control" readonly>
+                </div>
             </div>
-            
+             --}}
             <div class="mb-3">
                 <label class="form-label">{{ __('general.notes') }}</label>
                 <textarea name="notes" class="form-control" rows="2"></textarea>
@@ -83,6 +87,17 @@
 @push('scripts')
 <script>
 $(document).ready(function() {
+    function fetchExecutedToday() {
+        var projectItemId = $('#project_item_id').val();
+        var date = $('input[name="progress_date"]').val();
+        if (projectItemId && date) {
+            $.get('/api/daily-progress/executed-today', {project_item_id: projectItemId, date: date}, function(data) {
+                $('#executed_today').val(data.executed_today ?? 0);
+            });
+        } else {
+            $('#executed_today').val('');
+        }
+    }
     // تحديث بنود العمل عند اختيار المشروع
     $('#project_id').change(function() {
         var projectId = $(this).val();
@@ -106,7 +121,7 @@ $(document).ready(function() {
         var completed = parseFloat($(this).find(':selected').data('completed')) || 0;
         var remaining = total - completed;
         $('#remaining').val(remaining.toFixed(2));
-        // جلب الكمية اليومية
+    // جلب الكمية اليومية
         var projectId = $('#project_id').val();
         var itemId = $(this).val();
         if (projectId && itemId) {
@@ -121,6 +136,12 @@ $(document).ready(function() {
         } else {
             $('#daily_quantity').val('');
         }
+        fetchExecutedToday();
+    });
+
+    // تحديث الكمية المنفذة اليوم عند تغيير التاريخ
+    $('input[name="progress_date"]').change(function() {
+        fetchExecutedToday();
     });
 
     // حساب النسبة المئوية عند إدخال الكمية

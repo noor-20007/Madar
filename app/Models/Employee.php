@@ -1,7 +1,5 @@
 <?php
 
-// في app/Models/Employee.php
-
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +16,11 @@ class Employee extends Model
         'email',
         'user_id'
     ];
+
+    public function projects()
+    {
+        return $this->belongsToMany(Project::class, 'employee_project');
+    }
 
     public function user()
     {

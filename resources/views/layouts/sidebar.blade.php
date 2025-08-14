@@ -2,31 +2,43 @@
     <div class="position-sticky pt-3">
         <ul class="nav flex-column">
 
-            <li class="nav-item">
-                <a class="nav-link text-white active" href="{{ route('projects.index') }}">
-                    <i class="fas fa-project-diagram me-2"></i> {{ __('general.projects') }}
-                </a>
-            </li>
+            @can('projects-list')
+                <li class="nav-item">
+                    <a class="nav-link text-white active" href="{{ route('projects.index') }}">
+                        <i class="fas fa-project-diagram me-2"></i> {{ __('general.projects') }}
+                    </a>
+                </li>
+            @endcan
             <li class="nav-item">
                 <a class="nav-link text-white" href="{{ route('daily-progress.create') }}">
                     <i class="fas fa-calendar-day me-2"></i> {{ __('general.daily_progress') }}
                 </a>
             </li>
-            <li class="nav-item">
-                <a class="nav-link text-white" href="{{ route('clients.index') }}">
-                    <i class="fas fa-users me-2"></i> {{ __('general.clients') }}
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link text-white" href="{{ route('employees.index') }}">
-                    <i class="fas fa-user-tie me-2"></i> {{ __('general.employees') }}
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link text-white" href="{{ route('work-items.index') }}">
-                    <i class="fas fa-tasks me-2"></i> {{ __('general.work_items') }}
-                </a>
-            </li>
+            @can('users-list')
+                <li class="nav-item">
+                    <a class="nav-link text-white" href="{{ route('clients.index') }}">
+                        <i class="fas fa-users me-2"></i> {{ __('general.clients') }}
+                    </a>
+                </li>
+            @endcan
+            @can('employees-list')
+                <li class="nav-item">
+                    <a class="nav-link text-white" href="{{ route('employees.index') }}">
+                        <i class="fas fa-user-tie me-2"></i> {{ __('general.employees') }}
+                    </a>
+                </li>
+            @endcan
+            @can('items-list')
+                <li class="nav-item">
+                    <a class="nav-link text-white" href="{{ route('work-items.index') }}">
+                        <i class="fas fa-tasks me-2"></i> {{ __('general.work_items') }}
+                    </a>
+                </li>
+            @endcan
+
+
         </ul>
     </div>
+
 </div>
+

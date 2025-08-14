@@ -9,6 +9,18 @@ use Illuminate\Http\Request;
 
 class DailyProgressController extends Controller
 {
+    // API: Get executed quantity today for a project item and date
+    public function executedToday(Request $request)
+    {
+        $request->validate([
+            'project_item_id' => 'required|exists:project_items,id',
+            'date' => 'required|date',
+        ]);
+        $executedToday = DailyProgress::where('project_item_id', $request->project_item_id)
+            ->where('progress_date', $request->date)
+            ->sum('quantity');
+        return response()->json(['executed_today' => $executedToday]);
+    }
     public function index()
     {
         $progress = DailyProgress::with(['project', 'employee', 'projectItem.workItem'])

@@ -32,6 +32,17 @@
                 </div>
             </div>
             
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">{{ __('general.project') }}</label>
+                    <select name="project_id" class="form-control" required>
+                        <option value="">{{ __('general.select_project') }}</option>
+                        @foreach($projects as $project)
+                            <option value="{{ $project->id }}">{{ $project->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
             <div class="text-end">
                 <button type="submit" class="btn btn-primary">
                     <i class="fas fa-save me-1"></i> {{ __('general.save') }}

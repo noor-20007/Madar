@@ -109,6 +109,16 @@ return [
     'work_item' => 'Work Item',
     'total_quantity' => 'Total Quantity',
     'daily_progress_record' => 'Daily Progress Record',
+    'list'=>'List',
+    'feature'=>'Feature',
+    'permissions'=>'Permissions',
+    'employee_permissions'=>'Employee Permissions',
+    'users' => 'Users',
+    'dailyprogress' => 'Daily Progress',
+    'items' => 'Items',
+    'logout'=>'Logout',
+
+
 
     'unit' => 'Unit',
     'previous' => 'Previous',

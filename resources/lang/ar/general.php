@@ -47,7 +47,11 @@ return [
     'submit' => 'إرسال',
     'reset' => 'إعادة تعيين',
     'save_changes' => 'حفظ التعديلات',
-    
+    'users' => 'المستخدمون',
+    'dailyprogress' => 'التقدم اليومي',
+    'items'=>'البنود',
+    'logout'=>'تسجيل الخروج',
+
     // Status & Messages
     'yes' => 'نعم',
     'no' => 'لا',
@@ -89,8 +93,11 @@ return [
     'deselect_all' => 'إلغاء تحديد الكل',
     'actions' => 'الإجراءات',
     'daily_progress_record' => 'تقرير التقدم اليومي',
+    'list'=>'قائمة',
+    'feature'=>'الخاصية',
+    'permissions'=>'الصلاحيات',
+    'employee_permissions'=>'صلاحيات الموظف',
 
-    
     // Common Fields
     'name' => 'الاسم',
     'description' => 'الوصف',
