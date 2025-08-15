@@ -15,7 +15,7 @@ return [
     'total_remaining_percentage' => 'कुल शेष प्रतिशत',
     'target_end_date' => 'लक्ष्य समाप्ति तिथि',
     'print_report' => 'रिपोर्ट प्रिंट करें',
-    
+
     // General Terms
     'dashboard' => 'डैशबोर्ड',
     'projects' => 'प्रोजेक्ट्स',
@@ -28,7 +28,7 @@ return [
     'arabic' => 'अरबी',
     'english' => 'अंग्रेज़ी',
     'system_name' => 'प्रोजेक्ट ट्रैकिंग सिस्टम',
-    
+
     // Actions
     'view' => 'देखें',
     'edit' => 'संपादित करें',
@@ -47,7 +47,7 @@ return [
     'submit' => 'सबमिट करें',
     'reset' => 'रीसेट करें',
     'save_changes' => 'परिवर्तन सहेजें',
-    
+
     // Status & Messages
     'yes' => 'हाँ',
     'no' => 'नहीं',
@@ -74,7 +74,7 @@ return [
     'saved_successfully' => 'सफलतापूर्वक सहेजा गया',
     'updated_successfully' => 'सफलतापूर्वक अपडेट किया गया',
     'deleted_successfully' => 'सफलतापूर्वक हटाया गया',
-    
+
     // Table & Pagination
     'showing' => 'दिखा रहा है',
     'to' => 'से',
@@ -87,7 +87,7 @@ return [
     'select_all' => 'सभी चुनें',
     'deselect_all' => 'सभी अचयनित करें',
     'actions' => 'क्रियाएँ',
-    
+
     // Common Fields
     'name' => 'नाम',
     'description' => 'विवरण',
@@ -114,6 +114,8 @@ return [
     'dailyprogress' => 'दैनिक प्रगति',
     'items' => 'आइटम',
     'logout' => 'लॉगआउट',
+    'add_new_work_item' => 'नया कार्य आइटम जोड़ें',
+    
 
     // Status Types
     'in_progress' => 'प्रगति पर',
@@ -122,7 +124,7 @@ return [
     'inactive' => 'निष्क्रिय',
     'enabled' => 'सक्षम',
     'disabled' => 'अक्षम',
-    
+
     // Navigation
     'home' => 'होम',
     'settings' => 'सेटिंग्स',
@@ -134,21 +136,21 @@ return [
     'remember_me' => 'मुझे याद रखें',
     'go_back' => 'वापस जाएं',
     'view_all' => 'सभी देखें',
-    
+
     // Authentication
     'password' => 'पासवर्ड',
     'confirm_password' => 'पासवर्ड पुष्टि करें',
     'current_password' => 'वर्तमान पासवर्ड',
     'new_password' => 'नया पासवर्ड',
     'change_password' => 'पासवर्ड बदलें',
-    
+
     // Dashboard
     'dashboard_title' => 'डैशबोर्ड',
     'overall_progress' => 'प्रोजेक्ट्स की समग्र प्रगति',
     'total_items' => 'कुल आइटम्स',
     'daily_forms' => 'दैनिक फॉर्म्स',
     'total_projects' => 'कुल प्रोजेक्ट्स',
-    
+
     // Progress Report
     'progress_report_title' => 'सभी प्रोजेक्ट्स की प्रगति रिपोर्ट',
     'project' => 'प्रोजेक्ट',
@@ -159,7 +161,7 @@ return [
     'completed_of_total' => 'पूर्ण (कुल से)',
     'export_to_excel' => 'एक्सेल में निर्यात करें',
     'export_to_pdf' => 'PDF में निर्यात करें',
-    
+
     // Daily Progress
     'daily_progress_title' => 'नई दैनिक प्रगति प्रविष्टि',
     'remaining_quantity' => 'शेष मात्रा',
@@ -169,7 +171,7 @@ return [
     'select_project_first' => 'पहले प्रोजेक्ट चुनें',
     'select_employee' => 'कर्मचारी चुनें',
     'select_work_item' => 'कार्य आइटम चुनें',
-    
+
     // Work Items
     'work_items_management' => 'कार्य आइटम प्रबंधन',
     'work_items_list' => 'कार्य आइटम सूची',
@@ -182,7 +184,7 @@ return [
     'tcm' => 'टन (TCM)',
     'liter' => 'लीटर (Liter)',
     'meter' => 'मीटर (Meter)',
-    
+
     // Clients
     'clients_management' => 'ग्राहक प्रबंधन',
     'clients_list' => 'ग्राहक सूची',
@@ -191,7 +193,7 @@ return [
     'contact_person' => 'संपर्क व्यक्ति',
     'add_new_client' => 'नया ग्राहक जोड़ें',
     'edit_client' => 'ग्राहक संपादित करें',
-    
+
     // Projects
     'project_information' => 'प्रोजेक्ट जानकारी',
     'project_details' => 'प्रोजेक्ट विवरण',
@@ -202,13 +204,13 @@ return [
     'end_date' => 'समाप्ति तिथि',
     'select_items_for_project' => 'प्रोजेक्ट के लिए आइटम चुनें',
     'select_multiple_items' => 'आप एक से अधिक आइटम चुन सकते हैं, फिर प्रत्येक आइटम के लिए मात्रा और तिथियाँ दर्ज करें।',
-    
+
     // Employees
     'add_new_employee' => 'नया कर्मचारी जोड़ें',
     'employee_name' => 'कर्मचारी नाम',
     'position' => 'पद',
     'edit_employee' => 'कर्मचारी संपादित करें',
-    
+
     // System
     'account_settings' => 'खाता सेटिंग्स',
     'personal_info' => 'व्यक्तिगत जानकारी',
@@ -226,7 +228,7 @@ return [
     'all_rights_reserved' => 'सर्वाधिकार सुरक्षित',
     'language_changed' => 'भाषा सफलतापूर्वक बदली गई',
     'invalid_language' => 'अमान्य भाषा चयनित',
-    
+
     // Work Progress
     'progress' => 'प्रगति',
     'working_zone' => 'कार्य क्षेत्र',

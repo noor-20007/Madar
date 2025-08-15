@@ -2,31 +2,27 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Session;
 
 class LocalizationController extends Controller
 {
     public function switch($locale)
     {
-        // التحقق من أن اللغة مدعومة
+        // 1. التحقق من اللغة المدعومة
         if (!in_array($locale, ['en', 'ar', 'ur', 'hi'])) {
-            return redirect()->back()->with('error', __('general.invalid_language'));
+            return redirect()->back();
         }
 
-        // حفظ اللغة في الجلسة
-        session(['locale' => $locale]);
-        
-        // تعيين اللغة للتطبيق فوراً
-        app()->setLocale($locale);
-        
-        // تحديث إعدادات التطبيق
-        config(['app.locale' => $locale]);
-        
-        // إضافة debug log
-        \Log::info("Language changed to: " . $locale);
-        \Log::info("Session locale: " . session('locale'));
-        \Log::info("App locale: " . app()->getLocale());
-        
-        // إعادة توجيه إلى الصفحة الرئيسية لضمان تحديث كامل
-        return redirect('/')->with('success', __('general.language_changed'));
+        // 2. تحديث اللغة في ثلاث أماكن:
+        Session::put('locale', $locale);       // الجلسة
+        App::setLocale($locale);               // التطبيق الحالي
+        config(['app.locale' => $locale]);     // الكونفج العام
+
+        // 3. إعادة تحميل المترجم
+        $translator = app('translator');
+        $translator->setLocale($locale);
+
+        return redirect()->back();
     }
 }
