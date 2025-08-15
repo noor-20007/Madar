@@ -9,6 +9,13 @@ use Illuminate\Http\Request;
 
 class ProjectItemController extends Controller
 {
+    public function __construct()
+{
+    $this->middleware('can:items-list')->only('index');
+    $this->middleware('can:items-create')->only(['create', 'store']);
+    $this->middleware('can:items-edit')->only(['edit', 'update']);
+    $this->middleware('can:items-delete')->only('destroy');
+}
     public function store(Request $request, Project $project)
     {
         $request->validate([

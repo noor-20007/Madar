@@ -21,6 +21,7 @@
                                 'employees' => ['list', 'create', 'permissions', 'edit', 'delete'],
                                 'dailyprogress' => ['list', 'create', 'edit', 'delete'],
                                 'items' => ['list', 'create', 'edit', 'delete'],
+                                'dashboard' => ['view']
                             ];
 
                             // كل الأكشنز الفريدة

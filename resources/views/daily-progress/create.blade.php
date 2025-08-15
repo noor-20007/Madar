@@ -10,7 +10,7 @@
     <div class="card-body">
         <form action="{{ route('daily-progress.store') }}" method="POST">
             @csrf
-            
+
             <div class="row mb-3">
                 <div class="col-md-4">
                     <label class="form-label">{{ __('general.project') }}</label>
@@ -21,15 +21,15 @@
                         @endforeach
                     </select>
                 </div>
-                
+
                 <div class="col-md-4">
                     <label class="form-label">{{ __('general.work_item') }}</label>
                     <select name="project_item_id" id="project_item_id" class="form-select" required disabled>
                         <option value="">{{ __('general.select_project_first') }}</option>
                     </select>
                 </div>
-                
-                <div class="col-md-4">
+
+                {{-- <div class="col-md-4">
                     <label class="form-label">{{ __('general.employee') }}</label>
                     <select name="employee_id" class="form-select" required>
                         <option value="">{{ __('general.select_employee') }}</option>
@@ -37,20 +37,20 @@
                         <option value="{{ $employee->id }}">{{ $employee->name }}</option>
                         @endforeach
                     </select>
-                </div>
+                </div> --}}
             </div>
-            
+
             <div class="row mb-3">
                 <div class="col-md-3">
                     <label class="form-label">{{ __('general.date') }}</label>
                     <input type="date" name="progress_date" class="form-control" required>
                 </div>
-                
+
                 <div class="col-md-3">
                     <label class="form-label">{{ __('general.quantity') }}</label>
                     <input type="number" id="quantity" name="quantity" step="0.01" min="0" class="form-control" required>
                 </div>
-{{--                 
+{{--
                 <div class="col-md-3">
                     <label class="form-label">{{ __('general.percentage') }}</label>
                     <input type="number" id="percentage" name="percentage" step="0.01" min="0" max="100" class="form-control" required>
@@ -74,7 +74,7 @@
                 <label class="form-label">{{ __('general.notes') }}</label>
                 <textarea name="notes" class="form-control" rows="2"></textarea>
             </div>
-            
+
             <div class="text-end">
                 <button type="submit" class="btn btn-primary">
                     <i class="fas fa-save me-1"></i> {{ __('general.save_progress') }}

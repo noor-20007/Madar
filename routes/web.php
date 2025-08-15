@@ -17,6 +17,9 @@ use Spatie\Permission\Models\Permission;
 
 
 
+// Route::get('/daily-progress/create', 'DailyProgressController@index')
+//      ->name('daily.progress')
+//      ->middleware('auth');
 // Authentication Routes
 Route::middleware(['guest'])->group(function () {
     Route::get('/login', [App\Http\Controllers\Auth\LoginController::class, 'showLoginForm'])->name('login');

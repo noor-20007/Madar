@@ -47,7 +47,7 @@
         opacity: 0.10;
         color: var(--primary);
     }
-    
+
     /* RTL support for icons */
     [dir="rtl"] .dashboard-box .icon {
         left: auto;
@@ -122,12 +122,15 @@
         .dashboard-box .progress-circle { width: 48px; height: 48px; font-size: 1.1rem; }
         .dashboard-box .icon { font-size: 1.8rem; }
     }
-    
+
     /* Ensure icons are visible */
     .dashboard-box .icon i {
         display: block !important;
     }
 </style>
+@can('dashboard-view')
+
+
 <!-- Header -->
 <div class="content-header">
     <div class="container-fluid">
@@ -176,3 +179,4 @@
     </div>
 </section>
 @endsection
+@endcan

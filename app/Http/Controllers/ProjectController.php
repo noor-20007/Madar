@@ -11,15 +11,25 @@ use App\Models\Employee;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 
+
 class ProjectController extends Controller
 {
+    public function __construct()
+{
+    $this->middleware('can:projects-list')->only('index');
+    $this->middleware('can:projects-create')->only(['create','store']);
+    $this->middleware('can:projects-edit')->only(['edit','update']);
+    $this->middleware('can:projects-delete')->only('destroy');
+    $this->middleware('can:projects-view')->only('show');
+    $this->middleware('can:projects-progress')->only('progress');
+}
     public function index()
     {
         $projects = Project::with('client')
             ->withCount('items')
             ->latest()
             ->get();
-            
+
         return view('projects.index', compact('projects'));
     }
 
@@ -114,14 +124,14 @@ class ProjectController extends Controller
                 ]);
             }
         ]);
-    
+
         // جلب الموظفين مع التحقق من وجودهم
         $employees = Employee::all();
-        
+
         if ($employees->isEmpty()) {
             $employees = collect([new Employee(['name' => 'لا يوجد موظفين'])]);
         }
-    
+
         return view('projects.show', compact('project', 'employees'));
     }
 
@@ -196,7 +206,7 @@ public function update(Request $request, Project $project)
     {
         // Start database transaction
         DB::beginTransaction();
-    
+
         try {
             // Delete all related daily progress records first
             $project->items()->each(function($item) {
@@ -205,21 +215,21 @@ public function update(Request $request, Project $project)
                 }
                 $item->delete();
             });
-            
+
             // Then delete the project
             $project->delete();
-            
+
             // Commit transaction if all deletions succeeded
             DB::commit();
-            
+
             return redirect()
                 ->route('projects.index')
                 ->with('success', 'تم حذف المشروع وكل البيانات المرتبطة به بنجاح');
-                
+
         } catch (\Exception $e) {
             // Rollback transaction if any error occurs
             DB::rollBack();
-            
+
             return back()
                 ->with('error', 'حدث خطأ أثناء الحذف: '.$e->getMessage());
         }
