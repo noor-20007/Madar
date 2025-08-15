@@ -74,7 +74,7 @@ return [
     'total_remaining_percentage' => 'کل باقی فیصد',
     'target_end_date' => 'ہدف اختتامی تاریخ',
     'print_report' => 'رپورٹ پرنٹ کریں',
-    
+
     // General Terms
     'dashboard' => 'ڈیش بورڈ',
     'projects' => 'منصوبے',
@@ -87,7 +87,7 @@ return [
     'arabic' => 'عربی',
     'english' => 'انگریزی',
     'system_name' => 'منصوبہ ٹریکنگ نظام',
-    
+
     // Actions
     'view' => 'دیکھیں',
     'edit' => 'ترمیم',
@@ -106,7 +106,7 @@ return [
     'submit' => 'جمع کروائیں',
     'reset' => 'ری سیٹ',
     'save_changes' => 'تبدیلیاں محفوظ کریں',
-    
+
     // Status & Messages
     'yes' => 'جی ہاں',
     'no' => 'نہیں',
@@ -133,7 +133,7 @@ return [
     'saved_successfully' => 'کامیابی سے محفوظ ہو گیا',
     'updated_successfully' => 'کامیابی سے اپ ڈیٹ ہو گیا',
     'deleted_successfully' => 'کامیابی سے حذف ہو گیا',
-    'daily_progress_record' => ' سجل التقدم اليومي',
+    'daily_progress_record' => 'روزانہ پیشرفت کا ریکارڈ',
     'list'=>'فہرست',
     'feature'=>'خصوصیت',
     'permissions'=>'اجازتیں',
@@ -142,6 +142,8 @@ return [
     'dailyprogress' => 'روزانہ پیش رفت',
     'items' => 'آئٹمز',
     'logout' => 'لاگ آؤٹ',
+    'add_new_work_item' => 'نیا کام کا آئٹم شامل کریں',
+
 
 
     // Table & Pagination
@@ -156,7 +158,7 @@ return [
     'select_all' => 'سب منتخب کریں',
     'deselect_all' => 'سب کو غیر منتخب کریں',
     'actions' => 'اعمال',
-    
+
     // Common Fields
     'name' => 'نام',
     'description' => 'تفصیل',
@@ -172,7 +174,7 @@ return [
     'date' => 'تاریخ',
     'time' => 'وقت',
     'status' => 'حالت',
-    
+
     // Status Types
     'in_progress' => 'جاری ہے',
     'pending' => 'زیر التوا',
@@ -180,7 +182,7 @@ return [
     'inactive' => 'غیر فعال',
     'enabled' => 'فعال',
     'disabled' => 'غیر فعال',
-    
+
     // Navigation
     'home' => 'ہوم',
     'settings' => 'ترتیبات',
@@ -192,21 +194,21 @@ return [
     'remember_me' => 'مجھے یاد رکھیں',
     'go_back' => 'واپس جائیں',
     'view_all' => 'سب دیکھیں',
-    
+
     // Authentication
     'password' => 'پاسورڈ',
     'confirm_password' => 'پاسورڈ کی تصدیق کریں',
     'current_password' => 'موجودہ پاسورڈ',
     'new_password' => 'نیا پاسورڈ',
     'change_password' => 'پاسورڈ تبدیل کریں',
-    
+
     // Dashboard
     'dashboard_title' => 'ڈیش بورڈ',
     'overall_progress' => 'منصوبوں کی مجموعی پیشرفت',
     'total_items' => 'کل آئٹمز',
     'daily_forms' => 'روزانہ فارمز',
     'total_projects' => 'کل منصوبے',
-    
+
     // Progress Report
     'progress_report_title' => 'تمام منصوبوں کی پیشرفت رپورٹ',
     'project' => 'منصوبہ',
@@ -217,7 +219,7 @@ return [
     'completed_of_total' => 'مکمل (کل سے)',
     'export_to_excel' => 'ایکسل میں برآمد کریں',
     'export_to_pdf' => 'PDF میں برآمد کریں',
-    
+
     // Daily Progress
     'daily_progress_title' => 'نیا روزانہ پیشرفت اندراج',
     'remaining_quantity' => 'باقی مقدار',
@@ -227,7 +229,7 @@ return [
     'select_project_first' => 'پہلے منصوبہ منتخب کریں',
     'select_employee' => 'ملازم منتخب کریں',
     'select_work_item' => 'کام کا آئٹم منتخب کریں',
-    
+
     // Work Items
     'work_items_management' => 'کام کے آئٹمز کا انتظام',
     'work_items_list' => 'کام کے آئٹمز کی فہرست',
@@ -240,7 +242,7 @@ return [
     'tcm' => 'ٹن (TCM)',
     'liter' => 'لیٹر (Liter)',
     'meter' => 'میٹر (Meter)',
-    
+
     // Clients
     'clients_management' => 'کلائنٹس کا انتظام',
     'clients_list' => 'کلائنٹس کی فہرست',
@@ -249,7 +251,7 @@ return [
     'contact_person' => 'رابطہ شخص',
     'add_new_client' => 'نیا کلائنٹ شامل کریں',
     'edit_client' => 'کلائنٹ کی معلومات میں ترمیم کریں',
-    
+
     // Projects
     'project_information' => 'منصوبہ کی معلومات',
     'project_details' => 'منصوبہ کی تفصیلات',
@@ -260,13 +262,13 @@ return [
     'end_date' => 'اختتام کی تاریخ',
     'select_items_for_project' => 'منصوبے کے لیے آئٹمز منتخب کریں',
     'select_multiple_items' => 'آپ ایک سے زیادہ آئٹمز منتخب کر سکتے ہیں، پھر ہر آئٹم کے لیے مقدار اور تاریخوں کو درج کریں۔',
-    
+
     // Employees
     'add_new_employee' => 'نیا ملازم شامل کریں',
     'employee_name' => 'ملازم کا نام',
     'position' => 'عہدہ',
     'edit_employee' => 'ملازم کی معلومات میں ترمیم کریں',
-    
+
     // System
     'account_settings' => 'اکاؤنٹ کی ترتیبات',
     'personal_info' => 'ذاتی معلومات',
@@ -284,7 +286,7 @@ return [
     'all_rights_reserved' => 'تمام حقوق محفوظ ہیں',
     'language_changed' => 'زبان کامیابی سے تبدیل ہو گئی',
     'invalid_language' => 'غلط زبان منتخب کی گئی',
-    
+
     // Work Progress
     'progress' => 'پیشرفت',
     'working_zone' => 'کام کا زون',

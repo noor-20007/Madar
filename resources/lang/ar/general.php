@@ -28,7 +28,7 @@ return [
     'arabic' => 'العربية',
     'english' => 'English',
     'system_name' => 'نظام متابعة المشاريع',
-    
+
     // Actions
     'view' => 'عرض',
     'edit' => 'تعديل',
@@ -51,6 +51,7 @@ return [
     'dailyprogress' => 'التقدم اليومي',
     'items'=>'البنود',
     'logout'=>'تسجيل الخروج',
+    'add_new_work_item' => 'إضافة بند عمل جديد',
 
     // Status & Messages
     'yes' => 'نعم',
@@ -78,7 +79,7 @@ return [
     'saved_successfully' => 'تم الحفظ بنجاح',
     'updated_successfully' => 'تم التحديث بنجاح',
     'deleted_successfully' => 'تم الحذف بنجاح',
-    
+
     // Table & Pagination
     'showing' => 'عرض',
     'to' => 'إلى',
@@ -114,7 +115,7 @@ return [
     'date' => 'التاريخ',
     'time' => 'الوقت',
     'status' => 'الحالة',
-    
+
     // Status Types
     'in_progress' => 'قيد التنفيذ',
     'pending' => 'معلق',
@@ -122,7 +123,7 @@ return [
     'inactive' => 'غير نشط',
     'enabled' => 'مفعل',
     'disabled' => 'معطل',
-    
+
     // Navigation
     'home' => 'الرئيسية',
     'settings' => 'الإعدادات',
@@ -134,21 +135,21 @@ return [
     'remember_me' => 'تذكرني',
     'go_back' => 'العودة',
     'view_all' => 'عرض الكل',
-    
+
     // Authentication
     'password' => 'كلمة المرور',
     'confirm_password' => 'تأكيد كلمة المرور',
     'current_password' => 'كلمة المرور الحالية',
     'new_password' => 'كلمة المرور الجديدة',
     'change_password' => 'تغيير كلمة المرور',
-    
+
     // Dashboard
     'dashboard_title' => 'لوحة التحكم',
     'overall_progress' => 'نسبة التقدم العامة للمشاريع',
     'total_items' => 'إجمالي البنود',
     'daily_forms' => 'نماذج يومية',
     'total_projects' => 'إجمالي المشاريع',
-    
+
     // Progress Report
     'progress_report_title' => 'تقرير التقدم لجميع المشاريع',
     'project' => 'المشروع',
@@ -169,7 +170,7 @@ return [
     'print_report' => 'طباعة التقرير',
     'export_to_excel' => 'تصدير إلى Excel',
     'export_to_pdf' => 'تصدير إلى PDF',
-    
+
     // Daily Progress
     'daily_progress_title' => 'تسجيل تقدم يومي جديد',
     'remaining_quantity' => 'الكمية المتبقية',
@@ -179,7 +180,7 @@ return [
     'select_project_first' => 'اختر المشروع أولاً',
     'select_employee' => 'اختر الموظف',
     'select_work_item' => 'اختر بند العمل',
-    
+
     // Work Items
     'work_items_management' => 'إدارة بنود العمل',
     'work_items_list' => 'قائمة بنود العمل',
@@ -192,7 +193,7 @@ return [
     'tcm' => 'طن (TCM)',
     'liter' => 'لتر (Liter)',
     'meter' => 'متر (Meter)',
-    
+
     // Clients
     'clients_management' => 'إدارة العملاء',
     'clients_list' => 'قائمة العملاء',
@@ -201,7 +202,7 @@ return [
     'contact_person' => 'الشخص المسؤول',
     'add_new_client' => 'إضافة عميل جديد',
     'edit_client' => 'تعديل بيانات العميل',
-    
+
     // Projects
     'project_information' => 'معلومات المشروع',
     'project_details' => 'تفاصيل المشروع',
@@ -213,13 +214,13 @@ return [
     'end_date' => 'تاريخ الانتهاء',
     'select_items_for_project' => 'اختر البنود للمشروع',
     'select_multiple_items' => 'يمكنك اختيار أكثر من بند، ثم إدخال الكمية والتواريخ لكل بند.',
-    
+
     // Employees
     'add_new_employee' => 'إضافة موظف جديد',
     'employee_name' => 'اسم الموظف',
     'position' => 'الوظيفة',
     'edit_employee' => 'تعديل بيانات الموظف',
-    
+
     // System
     'account_settings' => 'إعدادات الحساب',
     'personal_info' => 'المعلومات الشخصية',
@@ -237,7 +238,7 @@ return [
     'all_rights_reserved' => 'جميع الحقوق محفوظة',
     'language_changed' => 'تم تغيير اللغة بنجاح',
     'invalid_language' => 'لغة غير صحيحة تم اختيارها',
-    
+
     // Work Progress
     'progress' => 'التقدم',
     'working_zone' => 'منطقة العمل',
