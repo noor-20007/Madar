@@ -21,6 +21,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'employees' => ['list', 'create','permissions', 'edit', 'delete'],
             'dailyprogress' => ['list', 'create', 'edit', 'delete'],
             'items' => ['list', 'create', 'edit', 'delete'],
+            'dashboard' => ['view']
         ];
 
         // إنشاء الصلاحيات مع guard_name

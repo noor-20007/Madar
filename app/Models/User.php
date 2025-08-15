@@ -10,10 +10,24 @@ use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
-    public function employee()
-    {
-        return $this->hasOne(Employee::class);
-    }
+// في موديل User
+public function employee()
+{
+    return $this->hasOne(Employee::class);
+}
+    // في ملف app/Models/User.php
+// في User model
+// في موديل User
+public function projects()
+{
+    return $this->belongsToMany(Project::class);
+}
+
+// في ملف app/Models/Project.php
+// public function employees()
+// {
+//     return $this->belongsToMany(User::class, 'employee_projects');
+// }
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable, HasRoles;
 
@@ -39,7 +53,7 @@ class User extends Authenticatable
     ];
 
 
-    
+
     /**
      * Get the attributes that should be cast.
      *

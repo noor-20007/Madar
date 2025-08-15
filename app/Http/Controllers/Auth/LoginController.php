@@ -33,7 +33,7 @@ class LoginController extends Controller
             return route('daily-progress.create', ['project_id' => $user->employee->project_id]);
         }
         // أي مستخدم آخر (أدمن أو غيره)
-        return '/home';
+        return '/';
     }
 
     /**

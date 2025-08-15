@@ -11,10 +11,12 @@
 
         <div class="collapse navbar-collapse " id="navbarNav">
             <ul class="navbar-nav {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'ar' ? 'me-auto' : 'ms-auto' }}">
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ route('dashboard') }}">{{ __('general.dashboard') }}</a>
-                </li>
-             
+                 <li class="nav-item">
+                <a class="nav-link text-white" href="{{ route('daily-progress.create') }}">
+                    <i class="fas fa-calendar-day me-2"></i> {{ __('general.daily_progress') }}
+                </a>
+            </li>
+
             </ul>
 
             <ul class="navbar-nav ">

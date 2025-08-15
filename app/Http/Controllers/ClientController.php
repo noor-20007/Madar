@@ -7,6 +7,13 @@ use Illuminate\Http\Request;
 
 class ClientController extends Controller
 {
+    public function __construct()
+{
+    $this->middleware('can:users-list')->only('index');
+    $this->middleware('can:users-create')->only(['create', 'store']);
+    $this->middleware('can:users-edit')->only(['edit', 'update']);
+    $this->middleware('can:users-delete')->only('destroy');
+}
     public function index()
     {
         $clients = Client::latest()->get();
@@ -62,18 +69,18 @@ class ClientController extends Controller
         try {
             // التحقق من وجود مشاريع مرتبطة
             $projectsCount = $client->projects()->count();
-            
+
             if ($projectsCount > 0) {
                 $message = "لا يمكن حذف العميل لأنه مرتبط بـ {$projectsCount} مشروع";
                 return back()->with('error', $message);
             }
-            
+
             $client->delete();
-            
+
             return redirect()
                 ->route('clients.index')
                 ->with('success', 'تم حذف العميل بنجاح');
-                
+
         } catch (\Exception $e) {
             return back()->with('error', 'حدث خطأ أثناء الحذف: '.$e->getMessage());
         }

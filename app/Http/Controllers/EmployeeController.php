@@ -14,6 +14,14 @@ use Illuminate\Http\Request;
 
 class EmployeeController extends Controller
 {
+    public function __construct()
+{
+    $this->middleware('can:employees-list')->only('index');
+    $this->middleware('can:employees-create')->only(['create', 'store']);
+    $this->middleware('can:employees-edit')->only(['edit', 'update']);
+    $this->middleware('can:employees-delete')->only('destroy');
+    $this->middleware('can:employees-permissions')->only('assignPermissions');
+}
     public function index()
     {
         $employees = Employee::latest()->get();
@@ -81,7 +89,7 @@ class EmployeeController extends Controller
     public function editPermissions($id)
 {
     $employee = User::findOrFail($id);
-    
+
     // هنا نرجع نفس الـ Array اللي في الـ Seeder
       $permissionsByCategory = [
             'users' => ['list', 'create', 'edit', 'delete'],

@@ -13,7 +13,7 @@ class Project extends Model{
     {
         return $query->where('status', 'active');
     }
-   
+
  use SoftDeletes;
     protected $fillable = [
         'name',
@@ -25,10 +25,13 @@ class Project extends Model{
         'working_zone'
     ];
 
-    public function employees()
-    {
-        return $this->belongsToMany(Employee::class, 'employee_project');
-    }
+ // في موديل Project
+public function employees()
+{
+    return $this->belongsToMany(Employee::class, 'employee_project', 'project_id', 'employee_id');
+}
+
+
 
     public function client()
     {
