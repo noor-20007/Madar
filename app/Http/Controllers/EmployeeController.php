@@ -42,7 +42,7 @@ class EmployeeController extends Controller
             'position' => 'required|string|max:255',
             'phone' => 'required|string|max:20',
             'email' => 'nullable|email|unique:employees,email',
-            'project_id' => 'required|exists:projects,id',
+
         ]);
 
         Employee::create($request->all());
@@ -70,7 +70,7 @@ class EmployeeController extends Controller
             'position' => 'required|string|max:255',
             'phone' => 'required|string|max:20',
             'email' => 'nullable|email|unique:employees,email,' . $employee->id,
-            'project_id' => 'required|exists:projects,id',
+            // 'project_id' => 'required|exists:projects,id',
         ]);
 
         $employee->update($request->all());

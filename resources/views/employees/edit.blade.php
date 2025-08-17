@@ -21,7 +21,7 @@
                     <input type="text" name="position" class="form-control" value="{{ $employee->position }}" required>
                 </div>
             </div>
-            
+
             <div class="row mb-3">
                 <div class="col-md-6">
                     <label class="form-label">{{ __('general.phone') }}</label>
@@ -32,9 +32,9 @@
                     <input type="email" name="email" class="form-control" value="{{ $employee->email }}">
                 </div>
             </div>
-            
+
             <div class="row mb-3">
-                <div class="col-md-6">
+                {{-- <div class="col-md-6">
                     <label class="form-label">{{ __('general.project') }}</label>
                     <select name="project_id" class="form-control" required>
                         <option value="">{{ __('general.select_project') }}</option>
@@ -42,7 +42,7 @@
                             <option value="{{ $project->id }}" {{ $employee->project_id == $project->id ? 'selected' : '' }}>{{ $project->name }}</option>
                         @endforeach
                     </select>
-                </div>
+                </div> --}}
             </div>
             <div class="text-end">
                 <button type="submit" class="btn btn-primary">
