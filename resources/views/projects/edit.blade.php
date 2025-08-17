@@ -12,7 +12,7 @@
             @csrf
             @method('PUT')
             @include('projects._form')
-            
+
                 <div class="mb-3">
                     <label for="working_zone" class="form-label">{{ __('general.working_zone') }}</label>
                     <input type="text" class="form-control" id="working_zone" name="working_zone" value="{{ old('working_zone', $project->working_zone) }}" required>
