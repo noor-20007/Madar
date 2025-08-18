@@ -43,6 +43,7 @@ public function employees()
         return $this->hasMany(ProjectItem::class);
     }
 
+
     public function dailyProgress()
     {
         return $this->hasManyThrough(DailyProgress::class, ProjectItem::class);
