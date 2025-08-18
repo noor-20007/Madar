@@ -11,23 +11,27 @@ use App\Http\Controllers\ProjectItemController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LangController;
 use App\Http\Controllers\LocalizationController;
- use App\Http\Controllers\RoleController;
+use App\Http\Controllers\ProjectTemplateController;
+
+
 
 use Spatie\Permission\Models\Permission;
 
-
-
-// Route::get('/daily-progress/create', 'DailyProgressController@index')
-//      ->name('daily.progress')
-//      ->middleware('auth');
-// Authentication Routes
+Route::resource('project-templates', ProjectTemplateController::class);
+Route::get('/project-templates/{id}/items', function ($id) {
+    $template = \App\Models\ProjectTemplate::with('items')->findOrFail($id);
+    return response()->json($template->items);
+});
+// JSON: جلب بنود القالب للاستخدام في AJAX عند إنشاء مشروع
+Route::get('project-templates/{project_template}/items', [ProjectTemplateController::class, 'items'])
+    ->name('project-templates.items');
 Route::middleware(['guest'])->group(function () {
     Route::get('/login', [App\Http\Controllers\Auth\LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [App\Http\Controllers\Auth\LoginController::class, 'login']);
-    
+
     Route::get('/register', [App\Http\Controllers\Auth\RegisterController::class, 'showRegistrationForm'])->name('register');
     Route::post('/register', [App\Http\Controllers\Auth\RegisterController::class, 'register']);
-    
+
     // Password Reset Routes
     Route::get('/password/reset', [App\Http\Controllers\Auth\ForgotPasswordController::class, 'showLinkRequestForm'])->name('password.request');
     Route::post('/password/email', [App\Http\Controllers\Auth\ForgotPasswordController::class, 'sendResetLinkEmail'])->name('password.email');
