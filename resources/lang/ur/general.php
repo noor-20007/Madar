@@ -209,7 +209,24 @@ return [
       'select_multiple_by_clicking' => 'ایک سے زیادہ ملازمین کو ان کے ناموں پر کلک کرکے منتخب کریں',
     'select_at_least_one_employee' => 'براہ کرم کم از کم ایک ملازم منتخب کریں',
     'position' => 'عہدہ',
+    'item' => 'آئٹم',
+    'default_quantity' => ' مقدار',
+    'action' => 'عمل',
+    'choose_item' => '-- آئٹم منتخب کریں --',
+  'delete' => 'حذف', // حذف
+'edit_template' => 'سانچہ ترمیم کریں', // تعديل القالب
+'template_name' => 'سانچے کا نام', // اسم القالب
+'items' => 'اشیاء', // البنود
+'item_name' => 'شے کا نام', // اسم البند
+'unit' => 'اکائی', // الوحدة
+'default_quantity' => 'طے شدہ مقدار', // الكمية الافتراضية
+'remove' => 'ہٹائیں', // إزالة
+'choose_item' => '-- شے منتخب کریں --', // اختر بند
+'delete' => 'حذف', // حذف
+'add_new_item' => 'نئی شے شامل کریں', // إضافة بند جديد
+'save_changes' => 'تبدیلیاں محفوظ کریں', // حفظ التغييرات
 
+    'add_item' => 'آئٹم شامل کریں',
     'manage' => 'پروجیکٹ ٹیمپلیٹ کا انتظام کریں',
     'created' => 'ٹیمپلیٹ کامیابی سے بنایا گیا',
     'updated' => 'ٹیمپلیٹ کامیابی سے اپ ڈیٹ کیا گیا',
@@ -221,8 +238,40 @@ return [
     'items_count' => 'آئٹمز کی تعداد',
     'created_at' => 'تاریخ تخلیق',
     'no_items' => 'اس ٹیمپلیٹ میں کوئی آئٹم شامل نہیں کیا گیا',
+    'project_templates' => 'پروجیکٹ ٹیمپلیٹس',
+    'new_template' => 'نیا ٹیمپلیٹ',
+    'id' => '#',
+        // مفاتيح الترجمة للصفحة الحالية
+    'create_project_template' => 'پروجیکٹ ٹیمپلیٹ بنائیں',
+    'please_review_errors' => 'براہ کرم درج ذیل غلطیوں کا جائزہ لیں:',
+    'project_type' => 'پروجیکٹ کی قسم (ٹیمپلیٹ کا نام)',
+    'description_optional' => 'تفصیل (اختیاری)',
+    'template_items' => 'ٹیمپلیٹ آئٹمز',
+    'save_template' => 'ٹیمپلیٹ محفوظ کریں',
+    'back' => 'رجوع',
 
-        'prepared_by' => 'تیار کردہ',
+    // مفاتيح إضافية قد تكون موجودة مسبقاً
+    'project_templates' => 'پروجیکٹ ٹیمپلیٹس',
+    'new_template' => 'نیا ٹیمپلیٹ',
+    'id' => '#',
+    'items_count' => 'آئٹمز کی تعداد',
+    'created_at' => 'تاریخ تخلیق',
+    'actions' => 'عملیات',
+    'view' => 'مشاهده',
+    'edit' => 'تعديل',
+    'delete' => 'حذف',
+    'no_templates' => 'کوئی ٹیمپلیٹس دستیاب نہیں ہیں',
+    'confirm_delete' => 'کیا آپ واقعی حذف کرنا چاہتے ہیں؟ آئٹمز بھی حذف کیے جائیں گے',
+    'template_type' => 'سانچے کی قسم ',
+    'items_count' => 'آئٹمز کی تعداد',
+    'created_at' => 'تاریخ تخلیق',
+    'actions' => 'عملیات',
+    'view' => 'مشاهده',
+    'edit' => 'ویرایش',
+    'delete' => 'حذف',
+    'no_templates' => 'هیچ الگوی موجود نیست.',
+    'confirm_delete' => 'آیا از حذف این الگو مطمئن هستید؟',
+    'prepared_by' => 'تیار کردہ',
     'working_zone' => 'کام کا علاقہ',
     'sl' => 'SL',
     'activity_description' => 'سرگرمی کی تفصیل',
@@ -267,7 +316,61 @@ return [
     'm3' => 'کیوبک میٹر (M3)',
     'tcm' => 'ٹن (TCM)',
     'liter' => 'لیٹر',
+    'view_template' => 'سانچہ دیکھیں', // عرض القالب
+'description' => 'تفصیل', // الوصف
+'template_items' => 'سانچے کی اشیاء', // بنود القالب
+'item_name' => 'شے کا نام', // اسم البند
+'unit' => 'اکائی', // الوحدة
+'default_quantity' => 'پہلے سے طے شدہ مقدار', // كمية افتراضيّة
+'no_items' => 'کوئی اشیاء موجود نہیں', // لا توجد بنود
+'edit' => 'ترمیم', // تعديل
+'back' => 'واپس', // رجوع
+
     'meter' => 'میٹر',
+     'dashboard' => 'ڈیش بورڈ',
+    'dashboard_title' => 'پروجیکٹس ڈیش بورڈ',
+    'dashboard_subtitle' => 'پروجیکٹ کی کارکردگی اور اعداد و شمار کا جائزہ',
+
+    'date_range' => 'تاریخ کی حد',
+    'last_7_days' => 'آخری 7 دن',
+    'last_30_days' => 'آخری 30 دن',
+    'last_90_days' => 'آخری 90 دن',
+    'this_year' => 'اس سال',
+
+    'project_status' => 'پروجیکٹ کی حیثیت',
+    'all_statuses' => 'تمام حالتیں',
+    'active' => 'فعال',
+    'completed' => 'مکمل',
+    'pending' => 'زیر التواء',
+
+    'team_member' => 'ٹیم کا رکن',
+    'all_members' => 'تمام اراکین',
+
+    'apply_filters' => 'فلٹرز لگائیں',
+    'filtering' => 'فلٹر ہو رہا ہے...',
+    'filter_error' => 'فلٹر کرتے وقت ایک خرابی پیش آئی',
+
+    'total_items' => 'کل اشیاء',
+    'daily_forms' => 'روزانی فارم',
+    'total_projects' => 'کل پروجیکٹس',
+
+    'view_all' => 'سب دیکھیں',
+
+    'overall_progress' => 'مجموعی پیشرفت',
+    'completed_of_all_projects' => 'تمام منصوبوں میں سے مکمل',
+
+    'project_progress' => 'پروجیکٹ کی پیشرفت',
+    'project_status_distribution' => 'پروجیکٹ کی حیثیت کی تقسیم',
+
+    'projects_overview' => 'منصوبوں کا جائزہ',
+    'project_name' => 'پروجیکٹ کا نام',
+    'start_date' => 'شروع کرنے کی تاریخ',
+    'deadline' => 'آخری تاریخ',
+    'progress' => 'پیشرفت',
+    'status' => 'حالت',
+
+    'percentage_completed' => 'فیصد مکمل',
+    'project_completion_status' => 'پروجیکٹ تکمیل کی حیثیت',
     'add_new_employee' => 'نیا ملازم شامل کریں',
     'employee_name' => 'ملازم کا نام',
     'position' => 'عہدہ',

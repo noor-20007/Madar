@@ -2,20 +2,20 @@
 
 @section('content')
     <div class="container py-4">
-        <h4 class="mb-3">عرض القالب: {{ $project_template->name }}</h4>
+        <h4 class="mb-3">{{ __('general.view_template') }}: {{ $project_template->name }}</h4>
 
         <div class="card mb-3">
             <div class="card-body">
-                <p><strong>الوصف:</strong> {{ $project_template->description ?: '—' }}</p>
+                <p><strong>{{ __('general.description') }}:</strong> {{ $project_template->description ?: '—' }}</p>
                 <hr>
-                <h6>بنود القالب</h6>
+                <h6>{{ __('general.template_items') }}</h6>
                 <table class="table table-bordered">
                     <thead>
                         <tr>
                             <th>#</th>
-                            <th>اسم البند</th>
-                            <th>الوحدة</th>
-                            <th>كمية افتراضيّة</th>
+                            <th>{{ __('general.item_name') }}</th>
+                            <th>{{ __('general.unit') }}</th>
+                            <th>{{ __('general.default_quantity') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -24,13 +24,12 @@
                                 <td>{{ $i + 1 }}</td>
                                 <td>{{ $item->workItem->name ?? '—' }}</td>
                                 <td>{{ $item->workItem->unit ?? '—' }}</td>
-
                                 <td>{{ $item->default_quantity ?? '—' }}</td>
                             </tr>
                         @endforeach
                         @if (!$project_template->items->count())
                             <tr>
-                                <td colspan="4" class="text-center">لا توجد بنود.</td>
+                                <td colspan="4" class="text-center">{{ __('general.no_items') }}</td>
                             </tr>
                         @endif
                     </tbody>
@@ -38,7 +37,7 @@
             </div>
         </div>
 
-        <a href="{{ route('project-templates.edit', $project_template) }}" class="btn btn-warning">تعديل</a>
-        <a href="{{ route('project-templates.index') }}" class="btn btn-secondary">رجوع</a>
+        <a href="{{ route('project-templates.edit', $project_template) }}" class="btn btn-warning">{{ __('general.edit') }}</a>
+        <a href="{{ route('project-templates.index') }}" class="btn btn-secondary">{{ __('general.back') }}</a>
     </div>
 @endsection

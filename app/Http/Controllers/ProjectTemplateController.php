@@ -10,6 +10,14 @@ use App\Models\WorkItem;
 
 class ProjectTemplateController extends Controller
 {
+        public function __construct()
+{
+    $this->middleware('can:project-templates-list')->only('index');
+    $this->middleware('can:project-templates-create')->only(['create', 'store']);
+    $this->middleware('can:project-templates-edit')->only(['edit', 'update']);
+    $this->middleware('can:project-templates-delete')->only('destroy');
+    $this->middleware('can:project-templates-view')->only('show');
+}
     public function index()
     {
         $templates = ProjectTemplate::withCount('items')

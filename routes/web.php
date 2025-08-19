@@ -39,6 +39,10 @@ Route::middleware(['guest'])->group(function () {
     Route::post('/password/reset', [App\Http\Controllers\Auth\ResetPasswordController::class, 'reset'])->name('password.update');
 });
 
+
+Route::get('/dashboard/filter', [DashboardController::class, 'filter'])
+    ->name('dashboard.filter');
+
 // Logout Route
 Route::post('/logout', [App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout')->middleware('auth');
 

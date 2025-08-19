@@ -17,7 +17,7 @@
                                 // نسخة من المصفوفة زي اللي في الـ Seeder
                                 $permissionsByCategory = [
                                     'users' => ['list', 'create', 'edit', 'delete'],
-                                    'projects' => ['list', 'create', 'edit', 'delete', 'view', 'progress'],
+                                    'projects' => ['list', 'view-all', 'create', 'edit', 'delete', 'view', 'progress'],
                                     'project-templates' => ['list', 'create', 'edit', 'delete', 'view'],
                                     'employees' => ['list', 'create', 'permissions', 'edit', 'delete'],
                                     'dailyprogress' => ['list', 'create', 'edit', 'delete'],

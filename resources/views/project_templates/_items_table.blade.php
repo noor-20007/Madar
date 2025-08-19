@@ -1,9 +1,9 @@
 <table class="table table-bordered">
     <thead>
         <tr>
-            <th>البند</th>
-            <th>الكمية الافتراضية</th>
-            <th>إجراء</th>
+            <th>{{ __('general.item') }}</th>
+            <th>{{ __('general.default_quantity') }}</th>
+            <th>{{ __('general.action') }}</th>
         </tr>
     </thead>
     <tbody id="items-table">
@@ -12,7 +12,7 @@
                 <tr>
                     <td>
                         <select name="items[{{ $i }}][work_item_id]" class="form-select" required>
-                            <option value="">-- اختاري البند --</option>
+                            <option value="">{{ __('general.choose_item') }}</option>
                             @foreach($workItems as $workItem)
                                 <option value="{{ $workItem->id }}"
                                     {{ $item['work_item_id'] == $workItem->id ? 'selected' : '' }}>
@@ -27,7 +27,7 @@
                                value="{{ $item['default_quantity'] ?? 1 }}" min="1">
                     </td>
                     <td>
-                        <button type="button" class="btn btn-danger btn-sm remove-row">حذف</button>
+                        <button type="button" class="btn btn-danger btn-sm remove-row">{{ __('general.delete') }}</button>
                     </td>
                 </tr>
             @endforeach
@@ -35,7 +35,7 @@
     </tbody>
 </table>
 
-<button type="button" id="add-row" class="btn btn-primary btn-sm">+ إضافة بند</button>
+<button type="button" id="add-row" class="btn btn-primary btn-sm">+ {{ __('general.add_item') }}</button>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', function () {
         newRow.innerHTML = `
             <td>
                 <select name="items[${rowIndex}][work_item_id]" class="form-select" required>
-                    <option value="">-- اختاري البند --</option>
+                    <option value="">{{ __('general.choose_item') }}</option>
                     @foreach($workItems as $workItem)
                         <option value="{{ $workItem->id }}">{{ $workItem->name }}</option>
                     @endforeach
@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', function () {
                        class="form-control" value="1" min="1">
             </td>
             <td>
-                <button type="button" class="btn btn-danger btn-sm remove-row">حذف</button>
+                <button type="button" class="btn btn-danger btn-sm remove-row">{{ __('general.delete') }}</button>
             </td>
         `;
         table.appendChild(newRow);
