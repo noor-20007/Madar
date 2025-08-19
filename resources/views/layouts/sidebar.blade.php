@@ -35,11 +35,13 @@
                     </a>
                 </li>
             @endcan
-          <li class="nav-item">
-        <a class="nav-link text-white" href="{{ route('project-templates.index') }}">
-            <i class="fas fa-file-alt"></i> {{ __('general.project_templates') }}
-        </a>
-    </li>
+            @can('project-templates-list')
+                <li class="nav-item">
+                    <a class="nav-link text-white" href="{{ route('project-templates.index') }}">
+                        <i class="fas fa-file-alt"></i> {{ __('general.project_templates') }}
+                    </a>
+                </li>
+            @endcan
 
 
         </ul>

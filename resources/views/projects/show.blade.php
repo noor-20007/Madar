@@ -4,213 +4,489 @@
 
 @section('content')
 <style>
-    :root {
-        --primary: #2c3e50;
-        --secondary: #3498db;
-        --success: #27ae60;
-        --warning: #f39c12;
-        --danger: #e74c3c;
-        --light: #ecf0f1;
-        --dark: #34495e;
-        --purple: #9b59b6;
-        --pink: #e84393;
-        --teal: #1abc9c;
-    }
+:root {
+    --primary: #3498db;
+    --primary-dark: #2980b9;
+    --secondary: #2c3e50;
+    --secondary-light: #34495e;
+    --success: #27ae60;
+    --success-light: #2ecc71;
+    --warning: #f39c12;
+    --warning-light: #f1c40f;
+    --danger: #e74c3c;
+    --danger-light: #e67e22;
+    --light: #f8f9fa;
+    --light-gray: #ecf0f1;
+    --dark: #2d3748;
+    --dark-light: #4a5568;
+    --purple: #9b59b6;
+    --pink: #e84393;
+    --teal: #1abc9c;
+    --cyan: #00c9ff;
+    --gray-100: #f8f9fa;
+    --gray-200: #e9ecef;
+    --gray-300: #dee2e6;
+    --gray-400: #ced4da;
+    --gray-500: #adb5bd;
+    --gray-600: #6c757d;
+    --gray-700: #495057;
+    --gray-800: #343a40;
+    --gray-900: #212529;
+    --box-shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.05);
+    --box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+    --box-shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.1);
+    --border-radius: 8px;
+    --border-radius-lg: 12px;
+    --border-radius-xl: 16px;
+    --font-family-sans-serif: 'Tajawal', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --transition: all 0.3s ease;
+}
 
-    .project-dashboard {
-        background-color: #f8f9fa;
-        font-family: 'Tajawal', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    }
+.project-dashboard {
+    background-color: #f8f9fa;
+    font-family: var(--font-family-sans-serif);
+    color: var(--gray-800);
+    line-height: 1.6;
+}
 
+/* Improved Dashboard Header */
+.dashboard-header {
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    color: white;
+    padding: 2rem 0;
+    border-bottom: none;
+    box-shadow: var(--box-shadow);
+    position: relative;
+    overflow: hidden;
+}
+
+.dashboard-header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -50%;
+    width: 100%;
+    height: 200%;
+    background: rgba(255, 255, 255, 0.1);
+    transform: rotate(-5deg);
+}
+
+.dashboard-header h1 {
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 0.25rem;
+}
+
+.dashboard-header p {
+    opacity: 0.9;
+    font-weight: 300;
+}
+
+/* Enhanced Stat Cards */
+.stat-card {
+    border-radius: var(--border-radius-lg);
+    box-shadow: var(--box-shadow-sm);
+    transition: var(--transition);
+    height: 100%;
+    border: none;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+    background: white;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--box-shadow);
+}
+
+.stat-card .card-body {
+    display: flex;
+    align-items: center;
+    padding: 1.5rem;
+}
+
+.stat-icon {
+    font-size: 1.75rem;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    margin-left: 15px;
+    flex-shrink: 0;
+    box-shadow: var(--box-shadow-sm);
+}
+
+.stat-card .card-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--gray-600);
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.stat-card h3 {
+    font-weight: 700;
+    font-size: 1.75rem;
+    margin-bottom: 0;
+    color: var(--dark);
+}
+
+/* Enhanced Charts */
+.chart-container {
+    position: relative;
+    height: 300px;
+    margin: 1rem 0;
+}
+
+/* Improved Progress Bars */
+.progress-container {
+    background: white;
+    border-radius: var(--border-radius);
+    padding: 1.25rem;
+    box-shadow: var(--box-shadow-sm);
+    border: 1px solid var(--gray-200);
+    margin-bottom: 1.25rem;
+    transition: var(--transition);
+}
+
+.progress-container:hover {
+    box-shadow: var(--box-shadow);
+}
+
+.progress-bar-animated {
+    position: relative;
+    overflow: hidden;
+    border-radius: 100px;
+    height: 20px;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.progress-bar-animated::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    animation: progressGlow 2s infinite;
+    border-radius: inherit;
+}
+
+@keyframes progressGlow {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+.progress-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-weight: 700;
+    font-size: 0.8rem;
+    color: white;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+/* Enhanced Section Titles */
+.section-title {
+    position: relative;
+    padding-bottom: 0.75rem;
+    margin-bottom: 1.5rem;
+    font-weight: 700;
+    color: var(--dark);
+    font-size: 1.35rem;
+}
+
+.section-title::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 50px;
+    height: 4px;
+    background: linear-gradient(to right, var(--primary), var(--teal));
+    border-radius: 10px;
+}
+
+/* Improved Status Badges */
+.status-badge {
+    padding: 0.5rem 1rem;
+    border-radius: 50px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    box-shadow: var(--box-shadow-sm);
+    letter-spacing: 0.5px;
+}
+
+/* Enhanced Tables */
+.table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    color: var(--gray-700);
+    border-radius: var(--border-radius);
+    overflow: hidden;
+}
+
+.table th {
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+    border-top: 1px solid var(--gray-300);
+    padding: 0.9rem 0.75rem;
+    background-color: var(--gray-100);
+}
+
+.table td {
+    padding: 1rem 0.75rem;
+    border-top: 1px solid var(--gray-200);
+    vertical-align: middle;
+}
+
+.table tbody tr {
+    transition: var(--transition);
+}
+
+.table tbody tr:hover {
+    background-color: rgba(52, 152, 219, 0.03);
+}
+
+.table-hover tbody tr:hover {
+    background-color: rgba(52, 152, 219, 0.05);
+}
+
+.pivot-highlight {
+    background-color: rgba(52, 152, 219, 0.08);
+    font-weight: 600;
+}
+
+.pivot-highlight td {
+    border-top: 2px solid var(--primary);
+    border-bottom: 2px solid var(--primary);
+}
+
+/* Enhanced Timeline */
+.timeline-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.25rem;
+}
+
+.timeline-item {
+    background: white;
+    border-radius: var(--border-radius-lg);
+    padding: 1.25rem;
+    box-shadow: var(--box-shadow-sm);
+    border-left: 4px solid var(--success);
+    position: relative;
+    transition: var(--transition);
+}
+
+.timeline-item:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--box-shadow);
+}
+
+.timeline-item::before {
+    content: '';
+    position: absolute;
+    top: 1.25rem;
+    left: -10px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--success);
+    border: 4px solid white;
+    box-shadow: 0 0 0 2px var(--success);
+}
+
+.timeline-date {
+    font-weight: 600;
+    color: var(--dark);
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Improved List Groups */
+.list-group-item {
+    border-color: var(--gray-200);
+    padding: 0.9rem 0;
+}
+
+/* Client Information Card */
+.client-card {
+    display: flex;
+    align-items: center;
+    padding: 1rem;
+    background: linear-gradient(to right, #f8f9fa, white);
+    border-radius: var(--border-radius);
+    margin-bottom: 1.5rem;
+}
+
+.client-icon {
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--light);
+    border-radius: 50%;
+    font-size: 1.5rem;
+    color: var(--primary);
+    margin-left: 15px;
+    box-shadow: var(--box-shadow-sm);
+}
+
+/* Responsive Improvements */
+@media (max-width: 768px) {
     .dashboard-header {
-        background: linear-gradient(135deg, var(--primary), var(--dark));
-        color: white;
         padding: 1.5rem 0;
-        border-bottom: 4px solid var(--secondary);
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
     }
 
-    .stat-card {
-        border-radius: 12px;
-        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
-        transition: all 0.3s ease;
-        height: 100%;
-        border: none;
-        overflow: hidden;
-        margin-bottom: 1.5rem;
-    }
-
-    .stat-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+    .dashboard-header h1 {
+        font-size: 1.5rem;
     }
 
     .stat-card .card-body {
-        display: flex;
-        align-items: center;
-        padding: 20px;
+        padding: 1.25rem;
+        flex-direction: column;
+        text-align: center;
     }
 
     .stat-icon {
-        font-size: 2.2rem;
-        width: 65px;
-        height: 65px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 50%;
-        margin-left: 15px;
-        flex-shrink: 0;
-    }
-
-    .chart-container {
-        position: relative;
-        height: 300px;
-    }
-
-    .progress-container {
-        background: white;
-        border-radius: 10px;
-        padding: 18px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-        border: 1px solid rgba(0, 0, 0, 0.05);
-        margin-bottom: 1.5rem;
-    }
-
-    .progress-bar-animated {
-        position: relative;
-        overflow: visible;
-        border-radius: 10px;
-        height: 24px;
-    }
-
-    .progress-bar-animated::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent);
-        animation: progressGlow 2s infinite;
-        border-radius: 10px;
-    }
-
-    @keyframes progressGlow {
-        0% { transform: translateX(-100%); }
-        100% { transform: translateX(100%); }
-    }
-
-    .progress-label {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        font-weight: 700;
-        font-size: 1.1rem;
-        color: white;
-        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+        margin-left: 0;
+        margin-bottom: 1rem;
     }
 
     .section-title {
-        position: relative;
-        padding-bottom: 12px;
-        margin-bottom: 20px;
-        font-weight: 700;
-        color: var(--dark);
+        font-size: 1.2rem;
     }
 
-    .section-title::after {
-        content: '';
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        width: 60px;
-        height: 3px;
-        background: var(--secondary);
-        border-radius: 3px;
-    }
-
-    .status-badge {
-        padding: 6px 15px;
-        border-radius: 25px;
-        font-weight: 600;
-        font-size: 0.9rem;
-        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
-    }
-
-    .pivot-highlight {
-        background-color: rgba(52, 152, 219, 0.1);
-        font-weight: 600;
-    }
-
-    .pivot-highlight td {
-        border-top: 2px solid var(--secondary);
-        border-bottom: 2px solid var(--secondary);
+    .table-responsive {
+        border-radius: var(--border-radius);
+        border: 1px solid var(--gray-200);
     }
 
     .timeline-container {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-        gap: 20px;
+        grid-template-columns: 1fr;
     }
 
-    .timeline-item {
-        background: white;
-        border-radius: 10px;
-        padding: 15px;
-        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
-        border-left: 3px solid var(--success);
-        position: relative;
+    .client-card {
+        flex-direction: column;
+        text-align: center;
     }
 
-    .timeline-item::before {
-        content: '';
-        position: absolute;
-        top: 15px;
-        left: -8px;
-        width: 16px;
-        height: 16px;
-        border-radius: 50%;
-        background: var(--success);
-        border: 3px solid white;
-    }
-
-    .timeline-date {
-        font-weight: 600;
-        color: var(--dark);
-        margin-bottom: 5px;
-    }
-
-    /* RTL adjustments */
-    body[dir="rtl"] .stat-icon {
-        margin-right: 15px;
+    .client-icon {
         margin-left: 0;
+        margin-bottom: 1rem;
+    }
+}
+
+/* Animation Enhancements */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.stat-card {
+    animation: fadeIn 0.5s ease-out forwards;
+}
+
+.stat-card:nth-child(2) { animation-delay: 0.1s; }
+.stat-card:nth-child(3) { animation-delay: 0.2s; }
+.stat-card:nth-child(4) { animation-delay: 0.3s; }
+
+/* RTL adjustments */
+body[dir="rtl"] .stat-icon {
+    margin-right: 15px;
+    margin-left: 0;
+}
+
+body[dir="rtl"] .progress-bar-animated::after {
+    animation: progressGlowRTL 2s infinite;
+}
+
+@keyframes progressGlowRTL {
+    0% { transform: translateX(100%); }
+    100% { transform: translateX(-100%); }
+}
+
+body[dir="rtl"] .section-title::after {
+    left: auto;
+    right: 0;
+}
+
+body[dir="rtl"] .timeline-item {
+    border-left: none;
+    border-right: 4px solid var(--success);
+}
+
+body[dir="rtl"] .timeline-item::before {
+    left: auto;
+    right: -10px;
+}
+
+body[dir="rtl"] .client-icon {
+    margin-right: 15px;
+    margin-left: 0;
+}
+
+/* Custom Scrollbar for Webkit Browsers */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--gray-100);
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--gray-400);
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--gray-500);
+}
+
+/* Focus states for accessibility */
+a:focus,
+button:focus,
+.btn:focus,
+.form-control:focus,
+.form-check-input:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+/* Print styles */
+@media print {
+    .project-dashboard {
+        background: white !important;
+        color: black !important;
     }
 
-    body[dir="rtl"] .progress-bar-animated::after {
-        animation: progressGlowRTL 2s infinite;
+    .stat-card {
+        box-shadow: none !important;
+        border: 1px solid #ddd !important;
     }
 
-    @keyframes progressGlowRTL {
-        0% { transform: translateX(100%); }
-        100% { transform: translateX(-100%); }
+    .dashboard-header {
+        background: #f1f1f1 !important;
+        color: black !important;
+        box-shadow: none !important;
     }
-
-    body[dir="rtl"] .section-title::after {
-        left: auto;
-        right: 0;
-    }
-
-    body[dir="rtl"] .timeline-item {
-        border-left: none;
-        border-right: 3px solid var(--success);
-    }
-
-    body[dir="rtl"] .timeline-item::before {
-        left: auto;
-        right: -8px;
-    }
+}
 </style>
 
 <div class="project-dashboard">
@@ -286,7 +562,7 @@
                                 <h5 class="card-title text-muted mb-1">{{ __('general.days_remaining') }}</h5>
                                 <h3 class="mb-0">
                                     @if($project->end_date)
-                                        {{ \Carbon\Carbon::now()->diffInDays(\Carbon\Carbon::parse($project->end_date)) }}
+                                        {{ floor(\Carbon\Carbon::now()->diffInDays(\Carbon\Carbon::parse($project->end_date))) }}
                                     @else
                                         {{ __('general.not_specified') }}
                                     @endif
@@ -308,7 +584,7 @@
                                 <h5 class="card-title text-muted mb-1">{{ __('general.days_passed') }}</h5>
                                 <h3 class="mb-0">
                                     @if($project->start_date)
-                                        {{ \Carbon\Carbon::now()->diffInDays(\Carbon\Carbon::parse($project->start_date)) }}
+                                        {{  abs(floor(\Carbon\Carbon::now()->diffInDays(\Carbon\Carbon::parse($project->start_date)))) }}
                                     @else
                                         {{ __('general.not_specified') }}
                                     @endif
