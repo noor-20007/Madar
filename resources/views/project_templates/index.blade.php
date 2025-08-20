@@ -41,7 +41,7 @@
                                                 href="{{ route('project-templates.show', $tpl) }}">{{ __('general.view') }}</a>
                                         @endcan
                                         @can('project-templates-edit')
-                                            <a class="btn btn-sm btn-warning"
+                                            <a class="btn btn-sm btn-success"
                                                 href="{{ route('project-templates.edit', $tpl) }}">{{ __('general.edit') }}</a>
                                         @endcan
                                         @can('project-templates-delete')

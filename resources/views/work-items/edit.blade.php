@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="card shadow">
-    <div class="card-header bg-warning text-white">
+    <div class="card-header bg-primary text-white">
         <h5 class="mb-0"><i class="fas fa-tasks me-2"></i> {{ __('general.edit_work_item') }}: {{ $workItem->name }}</h5>
     </div>
     <div class="card-body">
@@ -28,12 +28,12 @@
                     <input type="text" name="unit" class="form-control" required>
                 </div>
             </div>
-            
+
             <div class="mb-3">
                 <label class="form-label">{{ __('general.description') }}</label>
                 <textarea name="description" class="form-control" rows="3">{{ $workItem->description }}</textarea>
             </div>
-            
+
             <div class="text-end">
                 <button type="submit" class="btn btn-primary">
                     <i class="fas fa-save me-1"></i> {{ __('general.save_changes') }}

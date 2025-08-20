@@ -519,7 +519,7 @@ body {
     <div class="container mb-5">
         <!-- Filters Section -->
         <div class="filter-section">
-            <form id="filterForm">
+            <form id="filterForm" action="{{ route('dashboard.filter') }}" method="GET">
                 <div class="row g-3">
                     <div class="col-md-3">
                         <label for="dateRangeFilter" class="form-label">{{ __('general.date_range') }}</label>

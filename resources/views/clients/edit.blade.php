@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="card shadow">
-    <div class="card-header bg-warning text-white">
+    <div class="card-header bg-primary text-white">
         <h5 class="mb-0"><i class="fas fa-user-edit me-2"></i> {{ __('general.edit_client') }}: {{ $client->name }}</h5>
     </div>
     <div class="card-body">
@@ -21,7 +21,7 @@
                     <input type="text" name="contact_person" class="form-control" value="{{ $client->contact_person }}">
                 </div>
             </div>
-            
+
             <div class="row mb-3">
                 <div class="col-md-4">
                     <label class="form-label">{{ __('general.phone') }}</label>
@@ -36,7 +36,7 @@
                     <input type="text" name="address" class="form-control" value="{{ $client->address }}">
                 </div>
             </div>
-            
+
             <div class="text-end">
                 <button type="submit" class="btn btn-primary">
                     <i class="fas fa-save me-1"></i> {{ __('general.save_changes') }}

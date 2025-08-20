@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="card shadow">
-    <div class="card-header bg-success text-white">
+    <div class="card-header bg-primary text-white">
         <h5 class="mb-0"><i class="fas fa-user-plus me-2"></i> {{ __('general.add_new_employee') }}</h5>
     </div>
     <div class="card-body">

@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="card shadow">
-    <div class="card-header bg-warning text-white">
+    <div class="card-header bg-primary text-white">
         <h5 class="mb-0"><i class="fas fa-user-edit me-2"></i> {{ __('general.edit_employee') }}: {{ $employee->name }}</h5>
     </div>
     <div class="card-body">

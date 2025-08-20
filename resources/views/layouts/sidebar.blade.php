@@ -1,43 +1,43 @@
-<div class="sidebar col-md-3 col-lg-2 d-md-block bg-dark text-white collapse">
+<div class="sidebar col-md-3 col-lg-2 d-md-block bg-light text-dark collapse">
     <div class="position-sticky pt-3">
         <ul class="nav flex-column">
 
             @can('projects-list')
                 <li class="nav-item">
-                    <a class="nav-link text-white active" href="{{ route('projects.index') }}">
+                    <a class="nav-link text-dark  active" href="{{ route('projects.index') }}">
                         <i class="fas fa-project-diagram me-2"></i> {{ __('general.projects') }}
                     </a>
                 </li>
             @endcan
             <li class="nav-item">
-                <a class="nav-link text-white" href="{{ route('daily-progress.create') }}">
+                <a class="nav-link text-dark" href="{{ route('daily-progress.create') }}">
                     <i class="fas fa-calendar-day me-2"></i> {{ __('general.daily_progress') }}
                 </a>
             </li>
             @can('users-list')
                 <li class="nav-item">
-                    <a class="nav-link text-white" href="{{ route('clients.index') }}">
+                    <a class="nav-link text-dark" href="{{ route('clients.index') }}">
                         <i class="fas fa-users me-2"></i> {{ __('general.clients') }}
                     </a>
                 </li>
             @endcan
             @can('employees-list')
                 <li class="nav-item">
-                    <a class="nav-link text-white" href="{{ route('employees.index') }}">
+                    <a class="nav-link text-dark" href="{{ route('employees.index') }}">
                         <i class="fas fa-user-tie me-2"></i> {{ __('general.employees') }}
                     </a>
                 </li>
             @endcan
             @can('items-list')
                 <li class="nav-item">
-                    <a class="nav-link text-white" href="{{ route('work-items.index') }}">
+                    <a class="nav-link text-dark " href="{{ route('work-items.index') }}">
                         <i class="fas fa-tasks me-2"></i> {{ __('general.work_items') }}
                     </a>
                 </li>
             @endcan
             @can('project-templates-list')
                 <li class="nav-item">
-                    <a class="nav-link text-white" href="{{ route('project-templates.index') }}">
+                    <a class="nav-link text-dark" href="{{ route('project-templates.index') }}">
                         <i class="fas fa-file-alt"></i> {{ __('general.project_templates') }}
                     </a>
                 </li>
