@@ -87,6 +87,7 @@ public function index()
             'description' => 'nullable|string',
             'client_id' => 'required|exists:clients,id',
             'start_date' => 'nullable|date',
+            'status' => 'required|in:active,completed,pending',
             'end_date' => 'nullable|date|after_or_equal:start_date',
             'working_zone' => 'required|string|max:255',
             'items' => 'required|array|min:1',
@@ -101,7 +102,7 @@ public function index()
             'client_id' => $validated['client_id'],
             'start_date' => $validated['start_date'],
             'end_date' => $validated['end_date'],
-            'status' => 'active',
+             'status' => $validated['status'],
             'working_zone' => $validated['working_zone'],
         ]);
 
@@ -240,47 +241,60 @@ public function show(Project $project)
         ));
     }
 
-    public function update(Request $request, Project $project)
-    {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'client_id' => 'required|exists:clients,id',
-            // 'status' => 'required|in:active,completed,pending',
-            'start_date' => 'nullable|date',
-            'end_date' => 'nullable|date|after_or_equal:start_date',
-            'working_zone' => 'required|string|max:255',
-            'items' => 'required|array|min:1',
-            'items.*.work_item_id' => 'required|exists:work_items,id',
-            'items.*.total_quantity' => 'required|numeric|min:0.01',
-        ]);
+public function update(Request $request, Project $project)
+{
+    $validated = $request->validate([
+        'name' => 'required|string|max:255',
+        'description' => 'nullable|string',
+        'client_id' => 'required|exists:clients,id',
+        'status' => 'required|in:active,completed,pending',
+        'start_date' => 'nullable|date',
+        'end_date' => 'nullable|date|after_or_equal:start_date',
+        'working_zone' => 'required|string|max:255',
+        'items' => 'required|array|min:1',
+        'items.*.work_item_id' => 'required|exists:work_items,id',
+        'items.*.total_quantity' => 'required|numeric|min:0.01',
+    ]);
 
-        // تحديث المشروع
-        $project->update([
-            'name' => $validated['name'],
-            'description' => $validated['description'],
-            'client_id' => $validated['client_id'],
-            // 'status' => $validated['status'],
-            'start_date' => $validated['start_date'],
-            'end_date' => $validated['end_date'],
-            'working_zone' => $validated['working_zone'],
-        ]);
+    // تحديث بيانات المشروع
+    $project->update([
+        'name' => $validated['name'],
+        'description' => $validated['description'],
+        'client_id' => $validated['client_id'],
+        'status' => $validated['status'],
+        'start_date' => $validated['start_date'],
+        'end_date' => $validated['end_date'],
+        'working_zone' => $validated['working_zone'],
+    ]);
 
-        // تحديث الموظفين المرتبطين بالمشروع
-        if ($request->has('employees')) {
-            $project->employees()->sync($request->employees);
-        }
+    // تحديث الموظفين المرتبطين
+    if ($request->has('employees')) {
+        $project->employees()->sync($request->employees);
+    }
 
-        // حذف البنود القديمة
-        $project->items()->delete();
+    // البنود الحالية في المشروع
+    $existingItems = $project->items->keyBy('work_item_id');
 
-        // إضافة البنود الجديدة
-        foreach ($request->items as $item) {
-            $startDate = $validated['start_date'];
-            $endDate = $validated['end_date'];
-            $days = $startDate && $endDate ? Carbon::parse($startDate)->diffInDays(Carbon::parse($endDate)) + 1 : 1;
-            $dailyQuantity = $item['total_quantity'] / max($days, 1);
+    $startDate = $validated['start_date'];
+    $endDate = $validated['end_date'];
+    $days = $startDate && $endDate
+        ? Carbon::parse($startDate)->diffInDays(Carbon::parse($endDate)) + 1
+        : 1;
 
+    // تحديث أو إضافة البنود
+    foreach ($request->items as $item) {
+        $dailyQuantity = $item['total_quantity'] / max($days, 1);
+
+        if ($existingItems->has($item['work_item_id'])) {
+            // تحديث البند الموجود
+            $existingItems[$item['work_item_id']]->update([
+                'total_quantity' => $item['total_quantity'],
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+                'daily_quantity' => round($dailyQuantity, 2),
+            ]);
+        } else {
+            // إضافة بند جديد
             ProjectItem::create([
                 'project_id' => $project->id,
                 'work_item_id' => $item['work_item_id'],
@@ -289,14 +303,19 @@ public function show(Project $project)
                 'start_date' => $startDate,
                 'end_date' => $endDate,
                 'daily_quantity' => round($dailyQuantity, 2),
-                // Remove completion_percentage if it doesn't exist in the database
             ]);
         }
-
-        return redirect()
-            ->route('projects.show', $project->id)
-            ->with('success', 'تم تحديث المشروع بنجاح');
     }
+
+    // حذف البنود اللي اتشالت من الفورم
+    $project->items()
+        ->whereNotIn('work_item_id', collect($request->items)->pluck('work_item_id'))
+        ->delete();
+
+    return redirect()
+        ->route('projects.show', $project->id)
+        ->with('success', 'تم تحديث المشروع بنجاح');
+}
 
     public function destroy(Project $project)
     {

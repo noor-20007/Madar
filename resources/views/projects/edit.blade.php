@@ -3,176 +3,202 @@
 @section('title', __('general.edit_project'))
 
 @section('content')
-<div class="card shadow">
-    <div class="card-header bg-warning text-white">
-        <h5 class="mb-0">{{ __('general.edit_project') }}: {{ $project->name }}</h5>
-    </div>
-    <div class="card-body">
-        <form action="{{ route('projects.update', $project) }}" method="POST" id="projectForm">
-            @csrf
-            @method('PUT')
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">{{ __('general.edit_project') }}: {{ $project->name }}</h5>
+        </div>
+        <div class="card-body">
+            <form action="{{ route('projects.update', $project) }}" method="POST" id="projectForm">
+                @csrf
+                @method('PUT')
 
-            {{-- Basic Project Info --}}
-            <div class="row mb-3">
-                <div class="col-md-6">
-                    <label class="form-label fw-bold">{{ __('general.project_name') }}</label>
-                    <input type="text" name="name" class="form-control" value="{{ old('name', $project->name ?? '') }}" required>
+                {{-- Basic Project Info --}}
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">{{ __('general.project_name') }}</label>
+                        <input type="text" name="name" class="form-control"
+                            value="{{ old('name', $project->name ?? '') }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">{{ __('general.client') }}</label>
+                        <select name="client_id" class="form-select" required>
+                            <option value="">{{ __('general.select_client') }}</option>
+                            @foreach ($clients as $client)
+                                <option value="{{ $client->id }}" @selected(old('client_id', $project->client_id ?? '') == $client->id)>
+                                    {{ $client->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-bold">{{ __('general.client') }}</label>
-                    <select name="client_id" class="form-select" required>
-                        <option value="">{{ __('general.select_client') }}</option>
-                        @foreach($clients as $client)
-                            <option value="{{ $client->id }}" @selected(old('client_id', $project->client_id ?? '') == $client->id)>
-                                {{ $client->name }}
+
+                <div class="form-group">
+                    <label for="status">الحالة</label>
+                    <select name="status" id="status" class="form-control">
+                        <option value="pending" {{ old('status', $project->status ?? '') == 'pending' ? 'selected' : '' }}>
+                            قيد الانتظار</option>
+                        <option value="active" {{ old('status', $project->status ?? '') == 'active' ? 'selected' : '' }}>
+                            نشط</option>
+                        <option value="completed"
+                            {{ old('status', $project->status ?? '') == 'completed' ? 'selected' : '' }}>مكتمل</option>
+                    </select>
+                </div>
+
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">{{ __('general.start_date') }}</label>
+                        <input type="date" name="start_date" class="form-control"
+                            value="{{ old('start_date', optional($project->start_date)->format('Y-m-d') ?? ($project->start_date ?? '')) }}"
+                            required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">{{ __('general.end_date') }}</label>
+                        <input type="date" name="end_date" class="form-control"
+                            value="{{ old('end_date', optional($project->end_date)->format('Y-m-d') ?? ($project->end_date ?? '')) }}"
+                            required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">{{ __('general.description') }}</label>
+                    <textarea name="description" class="form-control" rows="3">{{ old('description', $project->description ?? '') }}</textarea>
+                </div>
+
+                {{-- Work Settings --}}
+                <hr class="my-4">
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">أيام العمل الأسبوعية</label>
+                        <input type="number" name="working_days" class="form-control" min="1" max="7"
+                            value="{{ old('working_days', $project->working_days ?? 5) }}" required>
+                        <small class="text-muted">عدد الأيام في الأسبوع (1-7)</small>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">ساعات العمل اليومية</label>
+                        <input type="number" name="daily_work_hours" class="form-control" min="1" max="24"
+                            value="{{ old('daily_work_hours', $project->daily_work_hours ?? 8) }}" required>
+                        <small class="text-muted">عدد الساعات (1-24)</small>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">أيام الإجازة الرسمية</label>
+                        <input type="number" name="holidays" class="form-control" min="0"
+                            value="{{ old('holidays', $project->holidays ?? 0) }}">
+                        <small class="text-muted">عدد أيام الإجازة</small>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="alert alert-info">
+                        <h6>مدة المشروع الفعلية:</h6>
+                        <div id="project-duration-calculation">
+                            سيتم حساب المدة بعد تحديد تاريخي البدء والانتهاء
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Template Selection --}}
+                <hr class="my-4">
+                <div class="mb-3">
+                    <label for="template_id" class="form-label">اختر Template</label>
+                    <select id="template_id" class="form-select">
+                        <option value="">-- اختار --</option>
+                        @foreach ($templates as $template)
+                            <option value="{{ $template['id'] }}" data-items='@json($template['items'])'
+                                @if (old('template_id', $project->template_id ?? '') == $template['id']) selected @endif>
+                                {{ $template['name'] }}
                             </option>
                         @endforeach
                     </select>
+                    <input type="hidden" name="template_id" id="template_id_input"
+                        value="{{ old('template_id', $project->template_id ?? '') }}">
+                    <small class="text-muted d-block mt-1">اختيار التيمبلت يضيف البنود الخاصة به</small>
                 </div>
-            </div>
 
-            <div class="row mb-3">
-                <div class="col-md-6">
-                    <label class="form-label fw-bold">{{ __('general.start_date') }}</label>
-                    <input type="date" name="start_date" class="form-control" value="{{ old('start_date', optional($project->start_date)->format('Y-m-d') ?? $project->start_date ?? '') }}" required>
+                {{-- Work Items Selection --}}
+                <div class="mb-3">
+                    <label class="form-label fw-bold">{{ __('general.select_items_for_project') }}</label>
+                    <select id="work-items-select" class="form-select" multiple>
+                        @foreach ($workItems as $item)
+                            <option value="{{ $item->id }}" data-unit="{{ $item->unit }}"
+                                @if (in_array($item->id, old('items') ? array_keys(old('items')) : $project->items->pluck('id')->toArray() ?? [])) selected @endif>
+                                {{ $item->name }} ({{ $item->unit }})
+                            </option>
+                        @endforeach
+                    </select>
+                    <small class="text-muted">{{ __('general.select_multiple_items') }}</small>
                 </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-bold">{{ __('general.end_date') }}</label>
-                    <input type="date" name="end_date" class="form-control" value="{{ old('end_date', optional($project->end_date)->format('Y-m-d') ?? $project->end_date ?? '') }}" required>
-                </div>
-            </div>
 
-            <div class="mb-3">
-                <label class="form-label fw-bold">{{ __('general.description') }}</label>
-                <textarea name="description" class="form-control" rows="3">{{ old('description', $project->description ?? '') }}</textarea>
-            </div>
+                {{-- Selected Items Container --}}
+                <div id="selected-items-container" class="mt-3"></div>
 
-            {{-- Work Settings --}}
-            <hr class="my-4">
-            <div class="row mb-3">
-                <div class="col-md-4">
-                    <label class="form-label fw-bold">أيام العمل الأسبوعية</label>
-                    <input type="number" name="working_days" class="form-control" min="1" max="7" value="{{ old('working_days', $project->working_days ?? 5) }}" required>
-                    <small class="text-muted">عدد الأيام في الأسبوع (1-7)</small>
+                {{-- Working Zone and Employees --}}
+                <hr class="my-4">
+                <div class="mb-3">
+                    <label for="working_zone" class="form-label">{{ __('general.working_zone') }}</label>
+                    <input type="text" class="form-control" id="working_zone" name="working_zone"
+                        value="{{ old('working_zone', $project->working_zone ?? '') }}" required>
                 </div>
-                <div class="col-md-4">
-                    <label class="form-label fw-bold">ساعات العمل اليومية</label>
-                    <input type="number" name="daily_work_hours" class="form-control" min="1" max="24" value="{{ old('daily_work_hours', $project->daily_work_hours ?? 8) }}" required>
-                    <small class="text-muted">عدد الساعات (1-24)</small>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label fw-bold">أيام الإجازة الرسمية</label>
-                    <input type="number" name="holidays" class="form-control" min="0" value="{{ old('holidays', $project->holidays ?? 0) }}">
-                    <small class="text-muted">عدد أيام الإجازة</small>
-                </div>
-            </div>
 
-            <div class="mb-3">
-                <div class="alert alert-info">
-                    <h6>مدة المشروع الفعلية:</h6>
-                    <div id="project-duration-calculation">
-                        سيتم حساب المدة بعد تحديد تاريخي البدء والانتهاء
+                <div class="mb-3">
+                    <label class="form-label">{{ __('general.employees') }}</label>
+                    <div class="border rounded p-3 bg-light" style="max-height: 200px; overflow-y: auto;">
+                        @foreach ($employees as $employee)
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="employees[]"
+                                    id="employee_{{ $employee->id }}" value="{{ $employee->id }}"
+                                    @if (in_array($employee->id, old('employees', $project->employees->pluck('id')->toArray()))) checked @endif>
+                                <label class="form-check-label" for="employee_{{ $employee->id }}">
+                                    {{ $employee->name }}
+                                    @if ($employee->position)
+                                        <small class="text-muted">({{ $employee->position }})</small>
+                                    @endif
+                                </label>
+                            </div>
+                        @endforeach
                     </div>
+                    <small class="text-muted">{{ __('general.select_multiple_by_clicking') }}</small>
                 </div>
-            </div>
 
-            {{-- Template Selection --}}
-            <hr class="my-4">
-            <div class="mb-3">
-                <label for="template_id" class="form-label">اختر Template</label>
-                <select id="template_id" class="form-select">
-                    <option value="">-- اختار --</option>
-                    @foreach($templates as $template)
-                        <option value="{{ $template['id'] }}" data-items='@json($template['items'])' @if(old('template_id', $project->template_id ?? '') == $template['id']) selected @endif>
-                            {{ $template['name'] }}
-                        </option>
-                    @endforeach
-                </select>
-                <input type="hidden" name="template_id" id="template_id_input" value="{{ old('template_id', $project->template_id ?? '') }}">
-                <small class="text-muted d-block mt-1">اختيار التيمبلت يضيف البنود الخاصة به</small>
-            </div>
-
-            {{-- Work Items Selection --}}
-            <div class="mb-3">
-                <label class="form-label fw-bold">{{ __('general.select_items_for_project') }}</label>
-                <select id="work-items-select" class="form-select" multiple>
-                    @foreach($workItems as $item)
-                        <option value="{{ $item->id }}" data-unit="{{ $item->unit }}" @if(in_array($item->id, old('items') ? array_keys(old('items')) : ($project->items->pluck('id')->toArray() ?? []))) selected @endif>
-                            {{ $item->name }} ({{ $item->unit }})
-                        </option>
-                    @endforeach
-                </select>
-                <small class="text-muted">{{ __('general.select_multiple_items') }}</small>
-            </div>
-
-            {{-- Selected Items Container --}}
-            <div id="selected-items-container" class="mt-3"></div>
-
-            {{-- Working Zone and Employees --}}
-            <hr class="my-4">
-            <div class="mb-3">
-                <label for="working_zone" class="form-label">{{ __('general.working_zone') }}</label>
-                <input type="text" class="form-control" id="working_zone" name="working_zone" value="{{ old('working_zone', $project->working_zone ?? '') }}" required>
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label">{{ __('general.employees') }}</label>
-                <div class="border rounded p-3 bg-light" style="max-height: 200px; overflow-y: auto;">
-                    @foreach($employees as $employee)
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox"
-                                   name="employees[]"
-                                   id="employee_{{ $employee->id }}"
-                                   value="{{ $employee->id }}"
-                                   @if(in_array($employee->id, old('employees', $project->employees->pluck('id')->toArray()))) checked @endif>
-                            <label class="form-check-label" for="employee_{{ $employee->id }}">
-                                {{ $employee->name }}
-                                @if($employee->position)
-                                    <small class="text-muted">({{ $employee->position }})</small>
-                                @endif
-                            </label>
-                        </div>
-                    @endforeach
+                <div class="text-end">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i> {{ __('general.save_changes') }}
+                    </button>
+                    <a href="{{ route('projects.index') }}" class="btn btn-secondary">
+                        <i class="fas fa-times me-1"></i> {{ __('general.cancel') }}
+                    </a>
                 </div>
-                <small class="text-muted">{{ __('general.select_multiple_by_clicking') }}</small>
-            </div>
-
-            <div class="text-end">
-                <button type="submit" class="btn btn-primary">
-                    <i class="fas fa-save me-1"></i> {{ __('general.save_changes') }}
-                </button>
-                <a href="{{ route('projects.index') }}" class="btn btn-secondary">
-                    <i class="fas fa-times me-1"></i> {{ __('general.cancel') }}
-                </a>
-            </div>
-        </form>
+            </form>
+        </div>
     </div>
-</div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // البيانات من الباك اند
-    const workItems = @json($workItems->map(function($i){ return ['id' => $i->id, 'name' => $i->name, 'unit' => $i->unit]; }));
-    const workItemsSelect = document.getElementById('work-items-select');
-    const container = document.getElementById('selected-items-container');
-    const templateSelect = document.getElementById('template_id');
-    const templateHiddenInput = document.getElementById('template_id_input');
-    let currentTemplateId = templateHiddenInput.value || null;
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // البيانات من الباك اند
+            const workItems = @json(
+                $workItems->map(function ($i) {
+                    return ['id' => $i->id, 'name' => $i->name, 'unit' => $i->unit];
+                }));
+            const workItemsSelect = document.getElementById('work-items-select');
+            const container = document.getElementById('selected-items-container');
+            const templateSelect = document.getElementById('template_id');
+            const templateHiddenInput = document.getElementById('template_id_input');
+            let currentTemplateId = templateHiddenInput.value || null;
 
-    // دالة لإضافة عنصر إلى الحاوية (نفسها الموجودة في صفحة create)
-    function addItemToContainer(itemId, quantity = '', fallback = null, source = null) {
-        if (document.querySelector(`.item-card[data-item-id="${itemId}"]`)) return;
+            // دالة لإضافة عنصر إلى الحاوية (نفسها الموجودة في صفحة create)
+            function addItemToContainer(itemId, quantity = '', fallback = null, source = null) {
+                if (document.querySelector(`.item-card[data-item-id="${itemId}"]`)) return;
 
-        const item = workItems.find(i => i.id == itemId) || fallback;
-        const name = item?.name || `Item #${itemId}`;
-        const unit = item?.unit || '';
+                const item = workItems.find(i => i.id == itemId) || fallback;
+                const name = item?.name || `Item #${itemId}`;
+                const unit = item?.unit || '';
 
-        const card = document.createElement('div');
-        card.className = 'card shadow-sm mb-3 item-card';
-        card.dataset.itemId = itemId;
-        if (source) card.dataset.templateSource = source;
+                const card = document.createElement('div');
+                card.className = 'card shadow-sm mb-3 item-card';
+                card.dataset.itemId = itemId;
+                if (source) card.dataset.templateSource = source;
 
-        card.innerHTML = `
+                card.innerHTML = `
             <div class="card-body">
                 <input type="hidden" name="items[${itemId}][work_item_id]" value="${itemId}">
                 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -194,158 +220,166 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
         `;
 
-        container.appendChild(card);
+                container.appendChild(card);
 
-        const option = [...workItemsSelect.options].find(o => o.value == itemId);
-        if (option) option.selected = true;
+                const option = [...workItemsSelect.options].find(o => o.value == itemId);
+                if (option) option.selected = true;
 
-        card.querySelector('.remove-item').addEventListener('click', function() {
-            card.remove();
-            const option = [...workItemsSelect.options].find(o => o.value == itemId);
-            if (option) option.selected = false;
-        });
-    }
+                card.querySelector('.remove-item').addEventListener('click', function() {
+                    card.remove();
+                    const option = [...workItemsSelect.options].find(o => o.value == itemId);
+                    if (option) option.selected = false;
+                });
+            }
 
-    // معالجة اختيار العناصر من الـ select
-    workItemsSelect.addEventListener('change', function() {
-        [...this.selectedOptions].forEach(option => {
-            addItemToContainer(option.value);
-        });
-    });
+            // معالجة اختيار العناصر من الـ select
+            workItemsSelect.addEventListener('change', function() {
+                [...this.selectedOptions].forEach(option => {
+                    addItemToContainer(option.value);
+                });
+            });
 
-    // معالجة اختيار التيمبلت
-    templateSelect.addEventListener('change', function() {
-        const templateId = this.value;
-        templateHiddenInput.value = templateId || '';
+            // معالجة اختيار التيمبلت
+            templateSelect.addEventListener('change', function() {
+                const templateId = this.value;
+                templateHiddenInput.value = templateId || '';
 
-        if (currentTemplateId) {
-            document.querySelectorAll(`.item-card[data-template-source="template-${currentTemplateId}"]`).forEach(el => el.remove());
-        }
+                if (currentTemplateId) {
+                    document.querySelectorAll(
+                        `.item-card[data-template-source="template-${currentTemplateId}"]`).forEach(
+                        el => el.remove());
+                }
 
-        if (!templateId) {
-            currentTemplateId = null;
-            return;
-        }
+                if (!templateId) {
+                    currentTemplateId = null;
+                    return;
+                }
 
-        try {
-            const selectedOption = this.options[this.selectedIndex];
-            const items = JSON.parse(selectedOption.getAttribute('data-items'));
+                try {
+                    const selectedOption = this.options[this.selectedIndex];
+                    const items = JSON.parse(selectedOption.getAttribute('data-items'));
 
-            items.forEach(item => {
+                    items.forEach(item => {
+                        addItemToContainer(
+                            item.work_item_id,
+                            item.default_quantity || '', {
+                                name: item.name || `Item #${item.work_item_id}`,
+                                unit: item.unit || ''
+                            },
+                            `template-${templateId}`
+                        );
+                    });
+
+                    currentTemplateId = templateId;
+                } catch (error) {
+                    console.error('Error loading template:', error);
+                }
+            });
+
+            // حساب مدة المشروع
+            function calculateProjectDuration() {
+                const startDateVal = document.querySelector('input[name="start_date"]').value;
+                const endDateVal = document.querySelector('input[name="end_date"]').value;
+                const startDate = new Date(startDateVal);
+                const endDate = new Date(endDateVal);
+                const workingDays = parseInt(document.querySelector('input[name="working_days"]').value);
+                const holidays = parseInt(document.querySelector('input[name="holidays"]').value || 0);
+                const dailyHours = parseInt(document.querySelector('input[name="daily_work_hours"]').value || 8);
+
+                if (!startDateVal || !endDateVal || isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+                    document.getElementById('project-duration-calculation').innerHTML =
+                        'الرجاء تحديد تاريخي البدء والانتهاء أولاً';
+                    return;
+                }
+
+                if (startDate > endDate) {
+                    document.getElementById('project-duration-calculation').innerHTML =
+                        'تاريخ الانتهاء يجب أن يكون بعد تاريخ البدء';
+                    return;
+                }
+
+                const diffTime = endDate - startDate;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+
+                let weekends = 0;
+                if (workingDays < 7) {
+                    const weekendsPerWeek = 7 - workingDays;
+                    const weeks = Math.floor(diffDays / 7);
+                    weekends = weeks * weekendsPerWeek;
+                }
+
+                const actualDays = diffDays - weekends - holidays;
+                const totalHours = actualDays * dailyHours;
+
+                document.getElementById('project-duration-calculation').innerHTML =
+                    `\n            <p>الأيام الكلية: ${diffDays} يوم</p>\n            <p>أيام العمل الفعلية: ${actualDays} يوم</p>\n            <p>ساعات العمل الكلية: ${totalHours} ساعة</p>\n        `;
+            }
+
+            // أحداث لحساب المدة
+            const addEvent = (el, ev, fn) => el && el.addEventListener(ev, fn);
+            addEvent(document.querySelector('input[name="start_date"]'), 'change', calculateProjectDuration);
+            addEvent(document.querySelector('input[name="end_date"]'), 'change', calculateProjectDuration);
+            addEvent(document.querySelector('input[name="working_days"]'), 'change', calculateProjectDuration);
+            addEvent(document.querySelector('input[name="daily_work_hours"]'), 'change', calculateProjectDuration);
+            addEvent(document.querySelector('input[name="holidays"]'), 'change', calculateProjectDuration);
+
+            // التحقق من اختيار موظف واحد على الأقل
+            document.getElementById('projectForm').addEventListener('submit', function(e) {
+                const checkedEmployees = document.querySelectorAll('input[name="employees[]"]:checked');
+                if (checkedEmployees.length === 0) {
+                    e.preventDefault();
+                    alert('{{ __('general.select_at_least_one_employee') }}');
+                }
+            });
+
+            // --- قم بعمل populate للعناصر المحفوظة على المشروع ---
+
+            const initialItems = @json($initialItems);
+
+            initialItems.forEach(item => {
                 addItemToContainer(
                     item.work_item_id,
-                    item.default_quantity || '',
-                    {
-                        name: item.name || `Item #${item.work_item_id}`,
-                        unit: item.unit || ''
+                    item.total_quantity, {
+                        name: item.name,
+                        unit: item.unit
                     },
-                    `template-${templateId}`
+                    currentTemplateId ? `template-${currentTemplateId}` : null
                 );
             });
 
-            currentTemplateId = templateId;
-        } catch (error) {
-            console.error('Error loading template:', error);
-        }
-    });
 
-    // حساب مدة المشروع
-    function calculateProjectDuration() {
-        const startDateVal = document.querySelector('input[name="start_date"]').value;
-        const endDateVal = document.querySelector('input[name="end_date"]').value;
-        const startDate = new Date(startDateVal);
-        const endDate = new Date(endDateVal);
-        const workingDays = parseInt(document.querySelector('input[name="working_days"]').value);
-        const holidays = parseInt(document.querySelector('input[name="holidays"]').value || 0);
-        const dailyHours = parseInt(document.querySelector('input[name="daily_work_hours"]').value || 8);
+            // تأكد من تحديد خيارات select حسب العناصر المفعلة
+            initialItems.forEach(item => {
+                const option = [...workItemsSelect.options].find(o => o.value == item.work_item_id);
+                if (option) option.selected = true;
+            });
 
-        if (!startDateVal || !endDateVal || isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
-            document.getElementById('project-duration-calculation').innerHTML =
-                'الرجاء تحديد تاريخي البدء والانتهاء أولاً';
-            return;
+            // حساب أولي عند التحميل
+            calculateProjectDuration();
+        });
+    </script>
+
+    <style>
+        .form-check {
+            padding: 8px 10px;
+            border-bottom: 1px solid #eee;
         }
 
-        if (startDate > endDate) {
-            document.getElementById('project-duration-calculation').innerHTML =
-                'تاريخ الانتهاء يجب أن يكون بعد تاريخ البدء';
-            return;
+        .form-check:hover {
+            background-color: #f8f9fa;
         }
 
-        const diffTime = endDate - startDate;
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-
-        let weekends = 0;
-        if (workingDays < 7) {
-            const weekendsPerWeek = 7 - workingDays;
-            const weeks = Math.floor(diffDays / 7);
-            weekends = weeks * weekendsPerWeek;
+        .form-check-input:checked {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
         }
 
-        const actualDays = diffDays - weekends - holidays;
-        const totalHours = actualDays * dailyHours;
-
-        document.getElementById('project-duration-calculation').innerHTML = `\n            <p>الأيام الكلية: ${diffDays} يوم</p>\n            <p>أيام العمل الفعلية: ${actualDays} يوم</p>\n            <p>ساعات العمل الكلية: ${totalHours} ساعة</p>\n        `;
-    }
-
-    // أحداث لحساب المدة
-    const addEvent = (el, ev, fn) => el && el.addEventListener(ev, fn);
-    addEvent(document.querySelector('input[name="start_date"]'), 'change', calculateProjectDuration);
-    addEvent(document.querySelector('input[name="end_date"]'), 'change', calculateProjectDuration);
-    addEvent(document.querySelector('input[name="working_days"]'), 'change', calculateProjectDuration);
-    addEvent(document.querySelector('input[name="daily_work_hours"]'), 'change', calculateProjectDuration);
-    addEvent(document.querySelector('input[name="holidays"]'), 'change', calculateProjectDuration);
-
-    // التحقق من اختيار موظف واحد على الأقل
-    document.getElementById('projectForm').addEventListener('submit', function(e) {
-        const checkedEmployees = document.querySelectorAll('input[name="employees[]"]:checked');
-        if (checkedEmployees.length === 0) {
-            e.preventDefault();
-            alert('{{ __('general.select_at_least_one_employee') }}');
+        .item-card {
+            transition: all 0.3s ease;
         }
-    });
 
-    // --- قم بعمل populate للعناصر المحفوظة على المشروع ---
-
-    const initialItems = @json($initialItems);
-
-initialItems.forEach(item => {
-    addItemToContainer(
-        item.work_item_id,
-        item.total_quantity,
-        { name: item.name, unit: item.unit },
-        currentTemplateId ? `template-${currentTemplateId}` : null
-    );
-});
-
-
-    // تأكد من تحديد خيارات select حسب العناصر المفعلة
-    initialItems.forEach(item => {
-        const option = [...workItemsSelect.options].find(o => o.value == item.work_item_id);
-        if (option) option.selected = true;
-    });
-
-    // حساب أولي عند التحميل
-    calculateProjectDuration();
-});
-</script>
-
-<style>
-    .form-check {
-        padding: 8px 10px;
-        border-bottom: 1px solid #eee;
-    }
-    .form-check:hover {
-        background-color: #f8f9fa;
-    }
-    .form-check-input:checked {
-        background-color: #0d6efd;
-        border-color: #0d6efd;
-    }
-    .item-card {
-        transition: all 0.3s ease;
-    }
-    .item-card:hover {
-        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-    }
-</style>
+        .item-card:hover {
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
+    </style>
 @endsection

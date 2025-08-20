@@ -1,6 +1,27 @@
 <?php
 
 return [
+     'create' => 'إنشاء مشروع جديد',
+    'status' => 'الحالة',
+    'status_pending' => 'قيد الانتظار',
+    'status_active' => 'نشط',
+    'status_completed' => 'مكتمل',
+    'working_days_per_week' => 'أيام العمل الأسبوعية',
+    'working_days_hint' => 'عدد الأيام في الأسبوع (1-7)',
+    'daily_work_hours' => 'ساعات العمل اليومية',
+    'daily_work_hours_hint' => 'عدد الساعات (1-24)',
+    'holidays' => 'أيام الإجازة الرسمية',
+    'holidays_hint' => 'عدد أيام الإجازة',
+    'actual_duration' => 'مدة المشروع الفعلية:',
+    'duration_calculation_placeholder' => 'سيتم حساب المدة بعد تحديد تاريخي البدء والانتهاء',
+    'select_template' => 'اختر Template',
+    'template_selection_hint' => 'اختيار التيمبلت يضيف البنود الخاصة به',
+    'end_date_after_start_date' => 'تاريخ الانتهاء يجب أن يكون بعد تاريخ البدء',
+    'total_days' => 'الأيام الكلية',
+    'actual_work_days' => 'أيام العمل الفعلية',
+    'total_work_hours' => 'ساعات العمل الكلية',
+    'days' => 'يوم',
+    'hours' => 'ساعة',
     'dashboard' => 'لوحة التحكم',
     'projects' => 'المشاريع',
     'employees' => 'الموظفون',
@@ -360,12 +381,7 @@ return [
     'project_progress' => 'تقدم المشاريع',
     'project_status_distribution' => 'توزيع حالات المشاريع',
 
-    'projects_overview' => 'نظرة عامة على المشاريع',
-    'project_name' => 'اسم المشروع',
-    'start_date' => 'تاريخ البدء',
-    'deadline' => 'الموعد النهائي',
-    'progress' => 'التقدم',
-    'status' => 'الحالة',
+
 
     'percentage_completed' => 'النسبة المكتملة',
     'project_completion_status' => 'حالة إكمال المشاريع',

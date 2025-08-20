@@ -40,8 +40,7 @@ Route::middleware(['guest'])->group(function () {
 });
 
 
-Route::get('/dashboard/filter', [DashboardController::class, 'filter'])
-    ->name('dashboard.filter');
+Route::post('/dashboard/filter', [DashboardController::class, 'filter'])->name('dashboard.filter');
 
 // Logout Route
 Route::post('/logout', [App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout')->middleware('auth');

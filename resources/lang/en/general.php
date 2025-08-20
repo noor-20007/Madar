@@ -1,6 +1,28 @@
 <?php
 
 return [
+
+     'create' => 'Create Project',
+    'status' => 'Status',
+    'status_pending' => 'Pending',
+    'status_active' => 'Active',
+    'status_completed' => 'Completed',
+    'working_days_per_week' => 'Working Days per Week',
+    'working_days_hint' => 'Number of days in a week (1-7)',
+    'daily_work_hours' => 'Daily Work Hours',
+    'daily_work_hours_hint' => 'Number of hours (1-24)',
+    'holidays' => 'Official Holidays',
+    'holidays_hint' => 'Number of holiday days',
+    'actual_duration' => 'Actual Project Duration:',
+    'duration_calculation_placeholder' => 'Duration will be calculated after setting start and end dates',
+    'select_template' => 'Select Template',
+    'template_selection_hint' => 'Selecting a template adds its items',
+    'end_date_after_start_date' => 'End date must be after start date',
+    'total_days' => 'Total Days',
+    'actual_work_days' => 'Actual Work Days',
+    'total_work_hours' => 'Total Work Hours',
+    'days' => 'Days',
+    'hours' => 'Hours',
     'dashboard' => 'Dashboard',
     'projects' => 'Projects',
     'employees' => 'Employees',
