@@ -31,7 +31,8 @@
                     </div>
                 </div>
 
-                <div class="form-group">
+                <div class="d-flex justify-content-between ">
+                <div class="form-group mt-2 w-50">
                     <label for="status">{{ __('general.status') }}</label>
                     <select name="status" id="status" class="form-control">
                         <option value="pending" {{ old('status', $project->status ?? '') == 'pending' ? 'selected' : '' }}>
@@ -40,11 +41,19 @@
                         <option value="active" {{ old('status', $project->status ?? '') == 'active' ? 'selected' : '' }}>
                             {{ __('general.status_active') }}
                         </option>
-                        <option value="completed" {{ old('status', $project->status ?? '') == 'completed' ? 'selected' : '' }}>
+                        <option value="completed"
+                            {{ old('status', $project->status ?? '') == 'completed' ? 'selected' : '' }}>
                             {{ __('general.status_completed') }}
                         </option>
                     </select>
                 </div>
+                   <div class="w-50">
+                    <label for="project_type" class="form-label">{{ __('general.type_of_project') }}</label>
+                    <input type="text" name="project_type" id="project_type" class="form-control"
+                        value="{{ old('project_type', $project->project_type ?? '') }}">
+                </div>
+                </div>
+
 
                 <div class="row mb-3">
                     <div class="col-md-6">
@@ -95,6 +104,8 @@
                         </div>
                     </div>
                 </div>
+
+      
 
                 {{-- Template Selection --}}
                 <hr class="my-4">
@@ -283,13 +294,13 @@
 
                 if (!startDate || !endDate || isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
                     document.getElementById('project-duration-calculation').innerHTML =
-                        '{{ __("general.duration_calculation_placeholder") }}';
+                        '{{ __('general.duration_calculation_placeholder') }}';
                     return;
                 }
 
                 if (startDate > endDate) {
                     document.getElementById('project-duration-calculation').innerHTML =
-                        '{{ __("general.end_date_after_start_date") }}';
+                        '{{ __('general.end_date_after_start_date') }}';
                     return;
                 }
 
@@ -307,9 +318,9 @@
                 const totalHours = actualDays * dailyHours;
 
                 document.getElementById('project-duration-calculation').innerHTML = `
-            <p>{{ __("general.total_days") }}: ${diffDays} {{ __("general.days") }}</p>
-            <p>{{ __("general.actual_work_days") }}: ${actualDays} {{ __("general.days") }}</p>
-            <p>{{ __("general.total_work_hours") }}: ${totalHours} {{ __("general.hours") }}</p>
+            <p>{{ __('general.total_days') }}: ${diffDays} {{ __('general.days') }}</p>
+            <p>{{ __('general.actual_work_days') }}: ${actualDays} {{ __('general.days') }}</p>
+            <p>{{ __('general.total_work_hours') }}: ${totalHours} {{ __('general.hours') }}</p>
         `;
             }
 

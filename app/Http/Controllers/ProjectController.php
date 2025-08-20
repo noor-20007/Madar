@@ -87,6 +87,7 @@ public function index()
             'description' => 'nullable|string',
             'client_id' => 'required|exists:clients,id',
             'start_date' => 'nullable|date',
+            'project_type' => 'nullable|string|max:255',
             'status' => 'required|in:active,completed,pending',
             'end_date' => 'nullable|date|after_or_equal:start_date',
             'working_zone' => 'required|string|max:255',
@@ -104,6 +105,7 @@ public function index()
             'end_date' => $validated['end_date'],
              'status' => $validated['status'],
             'working_zone' => $validated['working_zone'],
+            'project_type' => $validated['project_type'], // ✅ أهو اللي ناقص
         ]);
 
         // إضافة بنود المشروع
@@ -251,6 +253,7 @@ public function update(Request $request, Project $project)
         'start_date' => 'nullable|date',
         'end_date' => 'nullable|date|after_or_equal:start_date',
         'working_zone' => 'required|string|max:255',
+        'project_type' => 'nullable|string|max:255',
         'items' => 'required|array|min:1',
         'items.*.work_item_id' => 'required|exists:work_items,id',
         'items.*.total_quantity' => 'required|numeric|min:0.01',
@@ -265,6 +268,7 @@ public function update(Request $request, Project $project)
         'start_date' => $validated['start_date'],
         'end_date' => $validated['end_date'],
         'working_zone' => $validated['working_zone'],
+        'project_type' => $validated['project_type'], // ✅ أهو اللي ناقص
     ]);
 
     // تحديث الموظفين المرتبطين
