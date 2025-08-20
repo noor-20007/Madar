@@ -41,6 +41,9 @@ class DashboardController extends Controller
                 $project->total_quantity = $totalQuantity;
                 return $project;
             });
+             $projectTypes = Project::select('project_type')
+        ->distinct()
+        ->pluck('project_type');
 
         // أعضاء الفريق للفلتر
         $teamMembers = Employee::all();
@@ -53,7 +56,8 @@ class DashboardController extends Controller
             'projectProgressData',
             'projectStatusData',
             'projects',
-            'teamMembers'
+            'teamMembers',
+            'projectTypes'
         ));
     }
 
@@ -77,7 +81,11 @@ public function filter(Request $request)
         $teamMemberId = $request->input('team_member', 'all');
         Log::info("Team member filter: {$teamMemberId}");
 
-        // 4. بناء الاستعلام الأساسي مع العلاقات
+        // 4. فلترة حسب نوع المشروع
+        $projectType = $request->input('project_type', 'all');
+        Log::info("Project type filter: {$projectType}");
+
+        // 5. بناء الاستعلام الأساسي مع العلاقات
         $projectsQuery = Project::with(['items', 'dailyProgress' => function($query) use ($startDate) {
             $query->where('progress_date', '>=', $startDate);
         }]);
@@ -94,11 +102,16 @@ public function filter(Request $request)
             });
         }
 
-        // 5. جلب المشاريع مع العلاقات
+        // ✅ تطبيق فلترة نوع المشروع
+        if ($projectType !== 'all') {
+            $projectsQuery->where('project_type', $projectType);
+        }
+
+        // 6. جلب المشاريع مع العلاقات
         $projects = $projectsQuery->get();
         Log::info("Found {$projects->count()} projects after filters");
 
-        // 6. تجهيز بيانات المشاريع
+        // 7. تجهيز بيانات المشاريع
         $projectsWithData = [];
 
         foreach ($projects as $project) {
@@ -114,6 +127,7 @@ public function filter(Request $request)
                     'start_date' => $project->start_date,
                     'end_date' => $project->end_date,
                     'status' => $project->status,
+                    'project_type' => $project->project_type, // ✅ عرض النوع في النتيجة
                     'progress' => $progress,
                     'total_quantity' => $totalQuantity,
                     'completed_quantity' => $completedQuantity
@@ -126,7 +140,7 @@ public function filter(Request $request)
 
         Log::info("Processed " . count($projectsWithData) . " projects successfully");
 
-        // 7. حساب الإحصائيات العامة
+        // 8. حساب الإحصائيات العامة
         $itemsCount = WorkItem::count();
 
         $dailyFormsCount = DailyProgress::where('progress_date', '>=', $startDate)
@@ -139,7 +153,7 @@ public function filter(Request $request)
         $completedQuantity = DailyProgress::where('progress_date', '>=', $startDate)->sum('quantity');
         $overallProgress = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100) : 0;
 
-        // 8. تجهيز بيانات المخططات
+        // 9. تجهيز بيانات المخططات
         $projectProgressData = [
             'labels' => array_column($projectsWithData, 'name'),
             'data' => array_column($projectsWithData, 'progress')
@@ -187,6 +201,7 @@ public function filter(Request $request)
         ], 500);
     }
 }
+
 
 
     private function calculateOverallProgress()

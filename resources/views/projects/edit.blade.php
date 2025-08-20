@@ -32,18 +32,31 @@
                     </div>
                 </div>
 
-                <div class="form-group">
-                    <label for="status">الحالة</label>
-                    <select name="status" id="status" class="form-control">
-                        <option value="pending" {{ old('status', $project->status ?? '') == 'pending' ? 'selected' : '' }}>
-                            قيد الانتظار</option>
-                        <option value="active" {{ old('status', $project->status ?? '') == 'active' ? 'selected' : '' }}>
-                            نشط</option>
-                        <option value="completed"
-                            {{ old('status', $project->status ?? '') == 'completed' ? 'selected' : '' }}>مكتمل</option>
-                    </select>
-                </div>
+                <div class="d-flex  justify-content-between">
+                    <div class="form-group mt-2 w-50">
+                        <label for="status">{{ __('general.status') }}</label>
+                        <select name="status" id="status" class="form-control">
+                            <option value="pending"
+                                {{ old('status', $project->status ?? '') == 'pending' ? 'selected' : '' }}>
+                                {{ __('general.status_pending') }}
+                            </option>
+                            <option value="active"
+                                {{ old('status', $project->status ?? '') == 'active' ? 'selected' : '' }}>
+                                {{ __('general.status_active') }}
+                            </option>
+                            <option value="completed"
+                                {{ old('status', $project->status ?? '') == 'completed' ? 'selected' : '' }}>
+                                {{ __('general.status_completed') }}
+                            </option>
+                        </select>
+                    </div>
 
+                    <div class=" w-50">
+                        <label for="project_type" class="form-label">{{ __('general.project_type') }}</label>
+                        <input type="text" name="project_type" id="project_type" class="form-control"
+                            value="{{ old('project_type', $project->project_type ?? '') }}">
+                    </div>
+                </div>
 
                 <div class="row mb-3">
                     <div class="col-md-6">
@@ -69,30 +82,30 @@
                 <hr class="my-4">
                 <div class="row mb-3">
                     <div class="col-md-4">
-                        <label class="form-label fw-bold">أيام العمل الأسبوعية</label>
+                        <label class="form-label fw-bold">{{ __('general.working_days_per_week') }}</label>
                         <input type="number" name="working_days" class="form-control" min="1" max="7"
                             value="{{ old('working_days', $project->working_days ?? 5) }}" required>
-                        <small class="text-muted">عدد الأيام في الأسبوع (1-7)</small>
+                        <small class="text-muted">{{ __('general.working_days_note') }}</small>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-bold">ساعات العمل اليومية</label>
+                        <label class="form-label fw-bold">{{ __('general.daily_work_hours') }}</label>
                         <input type="number" name="daily_work_hours" class="form-control" min="1" max="24"
                             value="{{ old('daily_work_hours', $project->daily_work_hours ?? 8) }}" required>
-                        <small class="text-muted">عدد الساعات (1-24)</small>
+                        <small class="text-muted">{{ __('general.daily_hours_note') }}</small>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-bold">أيام الإجازة الرسمية</label>
+                        <label class="form-label fw-bold">{{ __('general.public_holidays') }}</label>
                         <input type="number" name="holidays" class="form-control" min="0"
                             value="{{ old('holidays', $project->holidays ?? 0) }}">
-                        <small class="text-muted">عدد أيام الإجازة</small>
+                        <small class="text-muted">{{ __('general.holidays_note') }}</small>
                     </div>
                 </div>
 
                 <div class="mb-3">
                     <div class="alert alert-info">
-                        <h6>مدة المشروع الفعلية:</h6>
+                        <h6>{{ __('general.actual_project_duration') }}</h6>
                         <div id="project-duration-calculation">
-                            سيتم حساب المدة بعد تحديد تاريخي البدء والانتهاء
+                            {{ __('general.project_duration_placeholder') }}
                         </div>
                     </div>
                 </div>
@@ -100,9 +113,9 @@
                 {{-- Template Selection --}}
                 <hr class="my-4">
                 <div class="mb-3">
-                    <label for="template_id" class="form-label">اختر Template</label>
+                    <label for="template_id" class="form-label">{{ __('general.choose_template') }}</label>
                     <select id="template_id" class="form-select">
-                        <option value="">-- اختار --</option>
+                        <option value="">-- {{ __('general.choose') }} --</option>
                         @foreach ($templates as $template)
                             <option value="{{ $template['id'] }}" data-items='@json($template['items'])'
                                 @if (old('template_id', $project->template_id ?? '') == $template['id']) selected @endif>
@@ -112,7 +125,7 @@
                     </select>
                     <input type="hidden" name="template_id" id="template_id_input"
                         value="{{ old('template_id', $project->template_id ?? '') }}">
-                    <small class="text-muted d-block mt-1">اختيار التيمبلت يضيف البنود الخاصة به</small>
+                    <small class="text-muted d-block mt-1">{{ __('general.template_note') }}</small>
                 </div>
 
                 {{-- Work Items Selection --}}
@@ -174,6 +187,19 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // JavaScript translations object
+            const translations = {
+                total_quantity: "{{ __('general.total_quantity') }}",
+                total_days: "{{ __('general.total_days') }}",
+                actual_work_days: "{{ __('general.actual_work_days') }}",
+                total_work_hours: "{{ __('general.total_work_hours') }}",
+                days: "{{ __('general.days') }}",
+                hours: "{{ __('general.hours') }}",
+                project_duration_placeholder: "{{ __('general.project_duration_placeholder') }}",
+                select_dates: "{{ __('general.select_dates') }}",
+                end_date_after_start: "{{ __('general.end_date_after_start') }}"
+            };
+
             // البيانات من الباك اند
             const workItems = @json(
                 $workItems->map(function ($i) {
@@ -209,7 +235,7 @@
                 </div>
                 <div class="row g-3">
                     <div class="col-md-4">
-                        <label class="form-label">{{ __('general.total_quantity') }}</label>
+                        <label class="form-label">${translations.total_quantity}</label>
                         <input type="number" step="0.01" min="0"
                                name="items[${itemId}][total_quantity]"
                                class="form-control"
@@ -287,14 +313,12 @@
                 const dailyHours = parseInt(document.querySelector('input[name="daily_work_hours"]').value || 8);
 
                 if (!startDateVal || !endDateVal || isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
-                    document.getElementById('project-duration-calculation').innerHTML =
-                        'الرجاء تحديد تاريخي البدء والانتهاء أولاً';
+                    document.getElementById('project-duration-calculation').innerHTML = translations.select_dates;
                     return;
                 }
 
                 if (startDate > endDate) {
-                    document.getElementById('project-duration-calculation').innerHTML =
-                        'تاريخ الانتهاء يجب أن يكون بعد تاريخ البدء';
+                    document.getElementById('project-duration-calculation').innerHTML = translations.end_date_after_start;
                     return;
                 }
 
@@ -312,7 +336,9 @@
                 const totalHours = actualDays * dailyHours;
 
                 document.getElementById('project-duration-calculation').innerHTML =
-                    `\n            <p>الأيام الكلية: ${diffDays} يوم</p>\n            <p>أيام العمل الفعلية: ${actualDays} يوم</p>\n            <p>ساعات العمل الكلية: ${totalHours} ساعة</p>\n        `;
+                    `<p>${translations.total_days}: ${diffDays} ${translations.days}</p>
+                     <p>${translations.actual_work_days}: ${actualDays} ${translations.days}</p>
+                     <p>${translations.total_work_hours}: ${totalHours} ${translations.hours}</p>`;
             }
 
             // أحداث لحساب المدة
@@ -333,7 +359,6 @@
             });
 
             // --- قم بعمل populate للعناصر المحفوظة على المشروع ---
-
             const initialItems = @json($initialItems);
 
             initialItems.forEach(item => {
@@ -346,7 +371,6 @@
                     currentTemplateId ? `template-${currentTemplateId}` : null
                 );
             });
-
 
             // تأكد من تحديد خيارات select حسب العناصر المفعلة
             initialItems.forEach(item => {
