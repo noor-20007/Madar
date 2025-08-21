@@ -1,27 +1,28 @@
+
 @extends('layouts.app')
 
 @section('title', __('general.edit_project'))
 
 @section('content')
-    <div class="card shadow">
-        <div class="card-header bg-primary text-white">
-            <h5 class="mb-0">{{ __('general.edit_project') }}: {{ $project->name }}</h5>
+    <div class="card shadow-lg rounded-4">
+        <div class="card-header bg-gradient bg-primary text-white rounded-top-4 py-3">
+            <h5 class="mb-0"><i class="fas fa-edit me-2"></i> {{ __('general.edit_project') }}: {{ $project->name }}</h5>
         </div>
-        <div class="card-body">
+        <div class="card-body p-4">
             <form action="{{ route('projects.update', $project) }}" method="POST" id="projectForm">
                 @csrf
                 @method('PUT')
 
                 {{-- Basic Project Info --}}
-                <div class="row mb-3">
+                <div class="row g-3 mb-4">
                     <div class="col-md-6">
-                        <label class="form-label fw-bold">{{ __('general.project_name') }}</label>
-                        <input type="text" name="name" class="form-control"
+                        <label class="form-label fw-semibold">{{ __('general.project_name') }}</label>
+                        <input type="text" name="name" class="form-control shadow-sm"
                             value="{{ old('name', $project->name ?? '') }}" required>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-bold">{{ __('general.client') }}</label>
-                        <select name="client_id" class="form-select" required>
+                        <label class="form-label fw-semibold">{{ __('general.client') }}</label>
+                        <select name="client_id" class="form-select shadow-sm" required>
                             <option value="">{{ __('general.select_client') }}</option>
                             @foreach ($clients as $client)
                                 <option value="{{ $client->id }}" @selected(old('client_id', $project->client_id ?? '') == $client->id)>
@@ -32,89 +33,82 @@
                     </div>
                 </div>
 
-                <div class="d-flex  justify-content-between">
-                    <div class="form-group mt-2 w-50">
-                        <label for="status">{{ __('general.status') }}</label>
-                        <select name="status" id="status" class="form-control">
-                            <option value="pending"
-                                {{ old('status', $project->status ?? '') == 'pending' ? 'selected' : '' }}>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">{{ __('general.status') }}</label>
+                        <select name="status" id="status" class="form-select shadow-sm">
+                            <option value="pending" {{ old('status', $project->status ?? '') == 'pending' ? 'selected' : '' }}>
                                 {{ __('general.status_pending') }}
                             </option>
-                            <option value="active"
-                                {{ old('status', $project->status ?? '') == 'active' ? 'selected' : '' }}>
+                            <option value="active" {{ old('status', $project->status ?? '') == 'active' ? 'selected' : '' }}>
                                 {{ __('general.status_active') }}
                             </option>
-                            <option value="completed"
-                                {{ old('status', $project->status ?? '') == 'completed' ? 'selected' : '' }}>
+                            <option value="completed" {{ old('status', $project->status ?? '') == 'completed' ? 'selected' : '' }}>
                                 {{ __('general.status_completed') }}
                             </option>
                         </select>
                     </div>
-
-                    <div class=" w-50">
-                        <label for="project_type" class="form-label">{{ __('general.project_type') }}</label>
-                        <input type="text" name="project_type" id="project_type" class="form-control"
+                    <div class="col-md-6">
+                        <label for="project_type" class="form-label fw-semibold">{{ __('general.project_type') }}</label>
+                        <input type="text" name="project_type" id="project_type" class="form-control shadow-sm"
                             value="{{ old('project_type', $project->project_type ?? '') }}">
                     </div>
                 </div>
 
-                <div class="row mb-3">
+                <div class="row g-3 mb-4">
                     <div class="col-md-6">
-                        <label class="form-label fw-bold">{{ __('general.start_date') }}</label>
-                        <input type="date" name="start_date" class="form-control"
-                            value="{{ old('start_date', optional($project->start_date)->format('Y-m-d') ?? ($project->start_date ?? '')) }}"
-                            required>
+                        <label class="form-label fw-semibold">{{ __('general.start_date') }}</label>
+                        <input type="date" name="start_date" class="form-control shadow-sm"
+                            value="{{ old('start_date', optional($project->start_date)->format('Y-m-d') ?? '') }}" required>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-bold">{{ __('general.end_date') }}</label>
-                        <input type="date" name="end_date" class="form-control"
-                            value="{{ old('end_date', optional($project->end_date)->format('Y-m-d') ?? ($project->end_date ?? '')) }}"
-                            required>
+                        <label class="form-label fw-semibold">{{ __('general.end_date') }}</label>
+                        <input type="date" name="end_date" class="form-control shadow-sm"
+                            value="{{ old('end_date', optional($project->end_date)->format('Y-m-d') ?? '') }}" required>
                     </div>
                 </div>
 
-                <div class="mb-3">
-                    <label class="form-label fw-bold">{{ __('general.description') }}</label>
-                    <textarea name="description" class="form-control" rows="3">{{ old('description', $project->description ?? '') }}</textarea>
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">{{ __('general.description') }}</label>
+                    <textarea name="description" class="form-control shadow-sm" rows="3">{{ old('description', $project->description ?? '') }}</textarea>
                 </div>
 
                 {{-- Work Settings --}}
                 <hr class="my-4">
-                <div class="row mb-3">
+                <h6 class="fw-bold text-primary"><i class="fas fa-cogs me-2"></i>{{ __('general.work_settings') }}</h6>
+                <div class="row g-3 mb-4">
                     <div class="col-md-4">
-                        <label class="form-label fw-bold">{{ __('general.working_days_per_week') }}</label>
-                        <input type="number" name="working_days" class="form-control" min="1" max="7"
+                        <label class="form-label fw-semibold">{{ __('general.working_days_per_week') }}</label>
+                        <input type="number" name="working_days" class="form-control shadow-sm" min="1" max="7"
                             value="{{ old('working_days', $project->working_days ?? 5) }}" required>
                         <small class="text-muted">{{ __('general.working_days_note') }}</small>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-bold">{{ __('general.daily_work_hours') }}</label>
-                        <input type="number" name="daily_work_hours" class="form-control" min="1" max="24"
+                        <label class="form-label fw-semibold">{{ __('general.daily_work_hours') }}</label>
+                        <input type="number" name="daily_work_hours" class="form-control shadow-sm" min="1" max="24"
                             value="{{ old('daily_work_hours', $project->daily_work_hours ?? 8) }}" required>
                         <small class="text-muted">{{ __('general.daily_hours_note') }}</small>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-bold">{{ __('general.public_holidays') }}</label>
-                        <input type="number" name="holidays" class="form-control" min="0"
+                        <label class="form-label fw-semibold">{{ __('general.public_holidays') }}</label>
+                        <input type="number" name="holidays" class="form-control shadow-sm" min="0"
                             value="{{ old('holidays', $project->holidays ?? 0) }}">
                         <small class="text-muted">{{ __('general.holidays_note') }}</small>
                     </div>
                 </div>
 
-                <div class="mb-3">
-                    <div class="alert alert-info">
-                        <h6>{{ __('general.actual_project_duration') }}</h6>
-                        <div id="project-duration-calculation">
-                            {{ __('general.project_duration_placeholder') }}
-                        </div>
+                <div class="alert alert-info shadow-sm rounded-3">
+                    <h6 class="fw-bold"><i class="fas fa-hourglass-half me-2"></i>{{ __('general.actual_project_duration') }}</h6>
+                    <div id="project-duration-calculation">
+                        {{ __('general.project_duration_placeholder') }}
                     </div>
                 </div>
 
                 {{-- Template Selection --}}
                 <hr class="my-4">
-                <div class="mb-3">
-                    <label for="template_id" class="form-label">{{ __('general.choose_template') }}</label>
-                    <select id="template_id" class="form-select">
+                <h6 class="fw-bold text-primary"><i class="fas fa-layer-group me-2"></i>{{ __('general.choose_template') }}</h6>
+                <div class="mb-4">
+                    <select id="template_id" class="form-select shadow-sm">
                         <option value="">-- {{ __('general.choose') }} --</option>
                         @foreach ($templates as $template)
                             <option value="{{ $template['id'] }}" data-items='@json($template['items'])'
@@ -128,34 +122,30 @@
                     <small class="text-muted d-block mt-1">{{ __('general.template_note') }}</small>
                 </div>
 
-                {{-- Work Items Selection --}}
-                <div class="mb-3">
-                    <label class="form-label fw-bold">{{ __('general.select_items_for_project') }}</label>
-                    <select id="work-items-select" class="form-select" multiple>
-                        @foreach ($workItems as $item)
-                            <option value="{{ $item->id }}" data-unit="{{ $item->unit }}"
-                                @if (in_array($item->id, old('items') ? array_keys(old('items')) : $project->items->pluck('id')->toArray() ?? [])) selected @endif>
-                                {{ $item->name }} ({{ $item->unit }})
-                            </option>
-                        @endforeach
-                    </select>
-                    <small class="text-muted">{{ __('general.select_multiple_items') }}</small>
-                </div>
-
-                {{-- Selected Items Container --}}
+                {{-- Work Items --}}
+                <h6 class="fw-bold text-primary"><i class="fas fa-tasks me-2"></i>{{ __('general.select_items_for_project') }}</h6>
+                <select id="work-items-select" class="form-select shadow-sm mb-3" multiple>
+                    @foreach ($workItems as $item)
+                        <option value="{{ $item->id }}" data-unit="{{ $item->unit }}"
+                            @if (in_array($item->id, old('items') ? array_keys(old('items')) : $project->items->pluck('id')->toArray() ?? [])) selected @endif>
+                            {{ $item->name }} ({{ $item->unit }})
+                        </option>
+                    @endforeach
+                </select>
+                <small class="text-muted">{{ __('general.select_multiple_items') }}</small>
                 <div id="selected-items-container" class="mt-3"></div>
 
-                {{-- Working Zone and Employees --}}
+                {{-- Working Zone & Employees --}}
                 <hr class="my-4">
-                <div class="mb-3">
-                    <label for="working_zone" class="form-label">{{ __('general.working_zone') }}</label>
-                    <input type="text" class="form-control" id="working_zone" name="working_zone"
+                <div class="mb-4">
+                    <label for="working_zone" class="form-label fw-semibold">{{ __('general.working_zone') }}</label>
+                    <input type="text" class="form-control shadow-sm" id="working_zone" name="working_zone"
                         value="{{ old('working_zone', $project->working_zone ?? '') }}" required>
                 </div>
 
-                <div class="mb-3">
-                    <label class="form-label">{{ __('general.employees') }}</label>
-                    <div class="border rounded p-3 bg-light" style="max-height: 200px; overflow-y: auto;">
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">{{ __('general.employees') }}</label>
+                    <div class="border rounded-3 p-3 bg-light shadow-sm" style="max-height: 200px; overflow-y: auto;">
                         @foreach ($employees as $employee)
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="employees[]"
@@ -173,11 +163,12 @@
                     <small class="text-muted">{{ __('general.select_multiple_by_clicking') }}</small>
                 </div>
 
+                {{-- Buttons --}}
                 <div class="text-end">
-                    <button type="submit" class="btn btn-primary">
+                    <button type="submit" class="btn btn-success shadow-sm px-4">
                         <i class="fas fa-save me-1"></i> {{ __('general.save_changes') }}
                     </button>
-                    <a href="{{ route('projects.index') }}" class="btn btn-secondary">
+                    <a href="{{ route('projects.index') }}" class="btn btn-secondary shadow-sm px-4">
                         <i class="fas fa-times me-1"></i> {{ __('general.cancel') }}
                     </a>
                 </div>
@@ -382,28 +373,5 @@
             calculateProjectDuration();
         });
     </script>
-
-    <style>
-        .form-check {
-            padding: 8px 10px;
-            border-bottom: 1px solid #eee;
-        }
-
-        .form-check:hover {
-            background-color: #f8f9fa;
-        }
-
-        .form-check-input:checked {
-            background-color: #0d6efd;
-            border-color: #0d6efd;
-        }
-
-        .item-card {
-            transition: all 0.3s ease;
-        }
-
-        .item-card:hover {
-            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-        }
-    </style>
+    <style> .form-check { padding: 8px 10px; border-bottom: 1px solid #eee; } .form-check:hover { background-color: #f8f9fa; } .form-check-input:checked { background-color: #0d6efd; border-color: #0d6efd; } .item-card { transition: all 0.3s ease; } .item-card:hover { box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15); } </style>
 @endsection

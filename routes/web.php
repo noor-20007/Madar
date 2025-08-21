@@ -45,6 +45,11 @@ Route::post('/dashboard/filter', [DashboardController::class, 'filter'])->name('
 // Logout Route
 Route::post('/logout', [App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout')->middleware('auth');
 
+Route::get('/employees/{id}/permissions', [EmployeeController::class, 'editPermissions'])
+     ->name('employees.permissions');
+
+     Route::post('/employees/{id}/permissions', [EmployeeController::class, 'updatePermissions'])
+     ->name('employees.updatePermissions');
 // الصفحة الرئيسية
 Route::get('/', function () {
     if (Auth::check()) {
@@ -76,8 +81,8 @@ Route::prefix('projects/{project}')->middleware('auth')->group(function () {
 });
 
 // صلاحيات الموظفين
-Route::get('/employees/{id}/permissions', [EmployeeController::class, 'editPermissions'])->name('employees.permissions');
-Route::post('/employees/{id}/permissions', [EmployeeController::class, 'updatePermissions'])->name('employees.updatePermissions');
+// Route::get('/employees/{id}/permissions', [EmployeeController::class, 'editPermissions'])->name('employees.permissions');
+// Route::post('/employees/{id}/permissions', [EmployeeController::class, 'updatePermissions'])->name('employees.updatePermissions');
 
 // Daily Progress Routes
 Route::resource('daily-progress', DailyProgressController::class)->except(['index', 'show'])->middleware('auth');
