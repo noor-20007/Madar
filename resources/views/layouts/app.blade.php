@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title') - {{ __('general.system_name') }}</title>
        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap{{ ($currentLocale ?? session('locale', app()->getLocale())) == 'ar' ? '.rtl' : '' }}.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
@@ -17,10 +18,53 @@
     <style>
 
 
-        .sidebar{
-            min-height: 100vh;
-        }
+    .sidebar {
+    background: #fff;
+    min-height: 100vh;
+    box-shadow: 2px 0 8px rgba(0,0,0,0.05);
+    padding: 20px 0;
+}
 
+.sidebar a {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px;
+    color: #555;
+    font-size: 15px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    border-radius: 8px;
+    margin: 5px 10px;
+}
+
+.sidebar a i {
+    margin-right: 12px;
+    font-size: 18px;
+}
+
+.sidebar a:hover {
+    background: #f0f7ff;
+    color: #0d6efd;
+}
+
+.sidebar a.active {
+    background: linear-gradient(90deg, #0d6efd, #3b82f6);
+    color: #fff !important;
+}
+.navbar {
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+/* .navbar .btn {
+    background: #0d6efd;
+    color: #fff;
+    border-radius: 8px;
+    /* padding: 6px 14px; */
+}
+
+.navbar .btn:hover {
+    background: #0b5ed7;
+} */
 
         /* RTL Support for Navbar */
         [dir="rtl"] .navbar-nav .dropdown-menu {
@@ -97,6 +141,7 @@
     </div>
 
     @include('layouts.footer')
+
      <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 

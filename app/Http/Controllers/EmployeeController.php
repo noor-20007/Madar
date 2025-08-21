@@ -20,7 +20,7 @@ class EmployeeController extends Controller
     $this->middleware('can:employees-create')->only(['create', 'store']);
     $this->middleware('can:employees-edit')->only(['edit', 'update']);
     $this->middleware('can:employees-delete')->only('destroy');
-    $this->middleware('can:employees-permissions')->only('assignPermissions');
+    // $this->middleware('can:employees-permissions')->only('assignPermissions');
 }
     public function index()
     {
@@ -86,7 +86,7 @@ class EmployeeController extends Controller
         return redirect()->route('employees.index')
             ->with('success', 'تم حذف الموظف بنجاح');
     }
-    public function editPermissions($id)
+    public function editpermissions($id)
 {
     $employee = User::findOrFail($id);
 
