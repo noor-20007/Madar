@@ -8,13 +8,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Project extends Model{
 
 
-    // Scope for active projects
-    public function scopeActive($query)
-    {
-        return $query->where('status', 'active');
-    }
+    // Scope for active projects const STATUS_PENDING = 'pending';
 
  use SoftDeletes;
+ const STATUS_PENDING = 'pending';
+    const STATUS_ACTIVE = 'active';
+    const STATUS_COMPLETED = 'completed';
     protected $fillable = [
         'name',
         'description',
@@ -22,7 +21,8 @@ class Project extends Model{
         'start_date',
         'end_date',
         'status',
-        'working_zone'
+        'working_zone',
+         'project_type'
     ];
 
  // في موديل Project
@@ -42,6 +42,7 @@ public function employees()
     {
         return $this->hasMany(ProjectItem::class);
     }
+
 
     public function dailyProgress()
     {

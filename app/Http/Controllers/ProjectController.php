@@ -4,41 +4,80 @@ namespace App\Http\Controllers;
 
 use App\Models\Project;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use App\Models\Client;
 use App\Models\WorkItem;
 use App\Models\ProjectItem;
 use App\Models\Employee;
+use App\Models\ProjectTemplate;
 use Illuminate\Http\Request;
-use Carbon\Carbon;
 
+use Carbon\Carbon;
 
 class ProjectController extends Controller
 {
     public function __construct()
-{
-    $this->middleware('can:projects-list')->only('index');
-    $this->middleware('can:projects-create')->only(['create','store']);
-    $this->middleware('can:projects-edit')->only(['edit','update']);
-    $this->middleware('can:projects-delete')->only('destroy');
-    $this->middleware('can:projects-view')->only('show');
-    $this->middleware('can:projects-progress')->only('progress');
-}
-    public function index()
     {
+        $this->middleware('can:projects-list')->only('index');
+        $this->middleware('can:projects-create')->only(['create','store']);
+        $this->middleware('can:projects-edit')->only(['edit','update']);
+        $this->middleware('can:projects-delete')->only('destroy');
+        $this->middleware('can:projects-view')->only('show');
+        $this->middleware('can:projects-progress')->only('progress');
+    }
+
+public function index()
+{
+    // إذا كان المستخدم لديه دور المدير أو الإدمن، عرض جميع المشاريع
+    if (Auth::user()->hasRole('admin') || Auth::user()->hasRole('manager')) {
         $projects = Project::with('client')
             ->withCount('items')
             ->latest()
             ->get();
+    } else {
+        // إذا كان المستخدم موظفاً عادياً، عرض المشاريع المرتبطة به فقط
+        $employee = Auth::user()->employee;
 
-        return view('projects.index', compact('projects'));
+        // التحقق إذا كان المستخدم له موظف مرتبط
+        if (!$employee) {
+            // إذا لم يكن مرتبطاً بأي موظف، لا تظهر أي مشاريع
+            $projects = collect();
+        } else {
+            $projects = Project::whereHas('employees', function($query) use ($employee) {
+                    $query->where('employee_id', $employee->id);
+                })
+                ->with('client')
+                ->withCount('items')
+                ->latest()
+                ->get();
+        }
     }
 
+    return view('projects.index', compact('projects'));
+}
     public function create()
     {
         $clients = Client::all();
         $workItems = WorkItem::all();
         $employees = Employee::all();
-        return view('projects.create', compact('clients', 'workItems', 'employees'));
+        $templates = ProjectTemplate::with(['items.workItem'])->get();
+
+        $templates = $templates->map(function ($template) {
+            return [
+                'id' => $template->id,
+                'name' => $template->name,
+                'items' => $template->items->map(function ($it) {
+                    return [
+                        'work_item_id' => $it->work_item_id,
+                        'name' => $it->workItem?->name ?? 'غير محدد',
+                        'unit' => $it->workItem?->unit ?? '',
+                        'default_quantity' => $it->default_quantity,
+                    ];
+                })->values(),
+            ];
+        });
+
+        return view('projects.create', compact('clients', 'workItems', 'employees', 'templates'));
     }
 
     public function store(Request $request)
@@ -48,6 +87,8 @@ class ProjectController extends Controller
             'description' => 'nullable|string',
             'client_id' => 'required|exists:clients,id',
             'start_date' => 'nullable|date',
+            'project_type' => 'nullable|string|max:255',
+            'status' => 'required|in:active,completed,pending',
             'end_date' => 'nullable|date|after_or_equal:start_date',
             'working_zone' => 'required|string|max:255',
             'items' => 'required|array|min:1',
@@ -62,8 +103,9 @@ class ProjectController extends Controller
             'client_id' => $validated['client_id'],
             'start_date' => $validated['start_date'],
             'end_date' => $validated['end_date'],
-            'status' => 'active',
+             'status' => $validated['status'],
             'working_zone' => $validated['working_zone'],
+            'project_type' => $validated['project_type'], // ✅ أهو اللي ناقص
         ]);
 
         // إضافة بنود المشروع
@@ -81,7 +123,7 @@ class ProjectController extends Controller
                 'start_date' => $startDate,
                 'end_date' => $endDate,
                 'daily_quantity' => round($dailyQuantity, 2),
-                'completion_percentage' => 0
+                // Remove completion_percentage if it doesn't exist in the database
             ]);
         }
 
@@ -95,53 +137,110 @@ class ProjectController extends Controller
             ->with('success', 'تم إضافة المشروع بنجاح');
     }
 
-    public function show(Project $project)
-    {
-        // تحميل العلاقات مع التحقق من وجودها
-        $project->load([
-            'client' => function($query) {
-                $query->withDefault([
-                    'name' => 'عميل غير معروف'
-                ]);
-            },
-            'items.workItem' => function($query) {
-                $query->withDefault([
-                    'name' => 'عنصر عمل غير معروف'
-                ]);
-            },
-            'items.dailyProgress' => function($query) {
-                $query->orderBy('progress_date', 'desc')
-                      ->limit(5)
-                      ->with(['employee' => function($q) {
-                          $q->withDefault([
-                              'name' => 'موظف غير معروف'
-                          ]);
-                      }]);
-            },
-            'dailyProgress.employee' => function($query) {
-                $query->withDefault([
-                    'name' => 'موظف غير معروف'
-                ]);
-            }
-        ]);
 
-        // جلب الموظفين مع التحقق من وجودهم
-        $employees = Employee::all();
+public function show(Project $project)
+{
+    // التحقق من أن المستخدم الحالي لديه دور المدير أو الإدمن
+    if (!(Auth::user()->hasRole('admin') || Auth::user()->hasRole('manager'))) {
+        $employee = Auth::user()->employee;
 
-        if ($employees->isEmpty()) {
-            $employees = collect([new Employee(['name' => 'لا يوجد موظفين'])]);
+        // التحقق إذا كان المستخدم له موظف مرتبط
+        if (!$employee) {
+            abort(403, 'لا يوجد موظف مرتبط بحسابك');
         }
 
-        return view('projects.show', compact('project', 'employees'));
+        if (!$project->employees->contains($employee)) {
+            abort(403, 'غير مصرح لك بالوصول إلى هذا المشروع');
+        }
     }
 
+    // باقي الكود كما هو...
+    // Load relations
+    $project->load([
+        'client' => function($query) {
+            $query->withDefault([
+                'name' => 'عميل غير معروف'
+            ]);
+        },
+        'items.workItem' => function($query) {
+            $query->withDefault([
+                'name' => 'عنصر عمل غير معروف'
+            ]);
+        },
+        'items' => function ($query) {
+            $query->withSum('dailyProgress', 'quantity');
+        },
+        'items.dailyProgress' => function($query) {
+            $query->orderBy('progress_date', 'desc')
+                  ->limit(5)
+                  ->with(['employee' => function($q) {
+                      $q->withDefault([
+                          'name' => 'موظف غير معروف'
+                      ]);
+                  }]);
+        },
+        'dailyProgress.employee' => function($query) {
+            $query->withDefault([
+                'name' => 'موظف غير معروف'
+            ]);
+        }
+    ]);
+
+    // Calculate progress for each item and overall progress
+    $totalQuantity = 0;
+    $totalCompleted = 0;
+
+    foreach ($project->items as $item) {
+        $item->completed_quantity = $item->daily_progress_sum_quantity ?? 0;
+        $item->remaining_quantity = $item->total_quantity - $item->completed_quantity;
+        // Calculate completion percentage without storing it on the model
+        $completionPercentage = $item->total_quantity > 0
+            ? ($item->completed_quantity / $item->total_quantity) * 100
+            : 0;
+
+        // Add as a custom attribute for view usage
+        $item->completion_percentage = $completionPercentage;
+
+        $totalQuantity += $item->total_quantity;
+        $totalCompleted += $item->completed_quantity;
+    }
+
+    $overallProgress = $totalQuantity > 0 ? ($totalCompleted / $totalQuantity) * 100 : 0;
+
+    // Get employees
+    $employees = Employee::all();
+
+    if ($employees->isEmpty()) {
+        $employees = collect([new Employee(['name' => 'لا يوجد موظفين'])]);
+    }
+
+    return view('projects.show', compact('project', 'employees', 'overallProgress'));
+}
     public function edit(Project $project)
     {
+        $initialItems = $project->items->map(function($item) {
+            return [
+                'work_item_id' => $item->work_item_id,
+                'total_quantity' => $item->total_quantity,
+                'name' => $item->workItem->name,
+                'unit' => $item->workItem->unit,
+            ];
+        })->values()->all();
+
         $project->load('items.workItem', 'employees');
         $clients = Client::all();
         $workItems = WorkItem::all();
         $employees = Employee::all();
-        return view('projects.edit', compact('project', 'clients', 'workItems', 'employees'));
+        $templates = ProjectTemplate::all();
+
+        return view('projects.edit', compact(
+            'project',
+            'clients',
+            'workItems',
+            'employees',
+            'templates',
+            'initialItems'
+        ));
     }
 
 public function update(Request $request, Project $project)
@@ -154,12 +253,13 @@ public function update(Request $request, Project $project)
         'start_date' => 'nullable|date',
         'end_date' => 'nullable|date|after_or_equal:start_date',
         'working_zone' => 'required|string|max:255',
+        'project_type' => 'nullable|string|max:255',
         'items' => 'required|array|min:1',
         'items.*.work_item_id' => 'required|exists:work_items,id',
         'items.*.total_quantity' => 'required|numeric|min:0.01',
     ]);
 
-    // تحديث المشروع
+    // تحديث بيانات المشروع
     $project->update([
         'name' => $validated['name'],
         'description' => $validated['description'],
@@ -168,39 +268,58 @@ public function update(Request $request, Project $project)
         'start_date' => $validated['start_date'],
         'end_date' => $validated['end_date'],
         'working_zone' => $validated['working_zone'],
+        'project_type' => $validated['project_type'], // ✅ أهو اللي ناقص
     ]);
-    // تحديث الموظفين المرتبطين بالمشروع
+
+    // تحديث الموظفين المرتبطين
     if ($request->has('employees')) {
         $project->employees()->sync($request->employees);
     }
 
-    // حذف البنود القديمة (لو حابة تحدثيهم بدل الحذف ممكن نعمل تعديل بدلًا من حذف)
-    $project->items()->delete();
+    // البنود الحالية في المشروع
+    $existingItems = $project->items->keyBy('work_item_id');
 
-    // إضافة البنود الجديدة
+    $startDate = $validated['start_date'];
+    $endDate = $validated['end_date'];
+    $days = $startDate && $endDate
+        ? Carbon::parse($startDate)->diffInDays(Carbon::parse($endDate)) + 1
+        : 1;
+
+    // تحديث أو إضافة البنود
     foreach ($request->items as $item) {
-        $startDate = $validated['start_date'];
-        $endDate = $validated['end_date'];
-        $days = $startDate && $endDate ? Carbon::parse($startDate)->diffInDays(Carbon::parse($endDate)) + 1 : 1;
         $dailyQuantity = $item['total_quantity'] / max($days, 1);
 
-        ProjectItem::create([
-            'project_id' => $project->id,
-            'work_item_id' => $item['work_item_id'],
-            'total_quantity' => $item['total_quantity'],
-            'completed_quantity' => 0,
-            'start_date' => $startDate,
-            'end_date' => $endDate,
-            'daily_quantity' => round($dailyQuantity, 2),
-            'completion_percentage' => 0
-        ]);
+        if ($existingItems->has($item['work_item_id'])) {
+            // تحديث البند الموجود
+            $existingItems[$item['work_item_id']]->update([
+                'total_quantity' => $item['total_quantity'],
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+                'daily_quantity' => round($dailyQuantity, 2),
+            ]);
+        } else {
+            // إضافة بند جديد
+            ProjectItem::create([
+                'project_id' => $project->id,
+                'work_item_id' => $item['work_item_id'],
+                'total_quantity' => $item['total_quantity'],
+                'completed_quantity' => 0,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+                'daily_quantity' => round($dailyQuantity, 2),
+            ]);
+        }
     }
+
+    // حذف البنود اللي اتشالت من الفورم
+    $project->items()
+        ->whereNotIn('work_item_id', collect($request->items)->pluck('work_item_id'))
+        ->delete();
 
     return redirect()
         ->route('projects.show', $project->id)
         ->with('success', 'تم تحديث المشروع بنجاح');
 }
-
 
     public function destroy(Project $project)
     {
@@ -255,15 +374,33 @@ public function update(Request $request, Project $project)
 
         // حساب التقدم لكل بند
         foreach ($project->items as $item) {
-            $totalCompleted = $item->dailyProgress->sum('quantity');
+            $today = \Carbon\Carbon::today()->format('Y-m-d');
+            $previousQuantity = $item->dailyProgress
+                ->where('progress_date', '<', $today)
+                ->sum('quantity');
+
+            $todayQuantity = $item->dailyProgress
+                ->where('progress_date', $today)
+                ->sum('quantity');
+
+            $totalCompleted = $previousQuantity + $todayQuantity;
+
             $item->completed_quantity = $totalCompleted;
-            $item->progress_percentage = $item->total_quantity > 0 ? round(($totalCompleted / $item->total_quantity) * 100, 2) : 0;
+            // Calculate progress percentage without storing it on the model
+            $progressPercentage = $item->total_quantity > 0
+                ? round(($totalCompleted / $item->total_quantity) * 100, 2)
+                : 0;
+
+            // Add as a custom attribute for view usage
+            $item->progress_percentage = $progressPercentage;
         }
 
         // حساب التقدم العام للمشروع
         $totalProjectQuantity = $project->items->sum('total_quantity');
         $totalCompletedQuantity = $project->items->sum('completed_quantity');
-        $projectProgress = $totalProjectQuantity > 0 ? round(($totalCompletedQuantity / $totalProjectQuantity) * 100, 2) : 0;
+        $projectProgress = $totalProjectQuantity > 0
+            ? round(($totalCompletedQuantity / $totalProjectQuantity) * 100, 2)
+            : 0;
 
         return view('projects.progress', compact('project', 'projectProgress'));
     }

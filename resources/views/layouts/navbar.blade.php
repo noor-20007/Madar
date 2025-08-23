@@ -1,4 +1,4 @@
-<nav class="main-header navbar navbar-expand-sm navbar-dark bg-dark">
+<nav class="main-header navbar navbar-expand-sm navbar-light bg-light">
     <div class="container-fluid">
         <a class="navbar-brand" href="{{ url('/') }}">
             <i class="fas fa-hard-hat me-2"></i> {{ __('general.system_name') }}
@@ -12,7 +12,7 @@
         <div class="collapse navbar-collapse " id="navbarNav">
             <ul class="navbar-nav {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'ar' ? 'me-auto' : 'ms-auto' }}">
                  <li class="nav-item">
-                <a class="nav-link text-white" href="{{ route('daily-progress.create') }}">
+                <a class="nav-link text-dark" href="{{ route('daily-progress.create') }}">
                     <i class="fas fa-calendar-day me-2"></i> {{ __('general.daily_progress') }}
                 </a>
             </li>

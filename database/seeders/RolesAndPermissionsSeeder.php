@@ -17,11 +17,12 @@ class RolesAndPermissionsSeeder extends Seeder
         // الصلاحيات مقسمة حسب الكاتيجوري
         $permissionsByCategory = [
             'users' => ['list', 'create', 'edit', 'delete'],
-            'projects' => ['list', 'create', 'edit', 'delete', 'view', 'progress'],
+            'projects' => ['list','view-all','create', 'edit', 'delete', 'view', 'progress' ],
             'employees' => ['list', 'create','permissions', 'edit', 'delete'],
             'dailyprogress' => ['list', 'create', 'edit', 'delete'],
             'items' => ['list', 'create', 'edit', 'delete'],
-            'dashboard' => ['view']
+            'dashboard' => ['view'],
+            'project-templates' => ['list', 'create', 'edit', 'delete' , 'view'],
         ];
 
         // إنشاء الصلاحيات مع guard_name

@@ -23,7 +23,7 @@ class ProjectItem extends Model
 
     public function workItem()
     {
-        return $this->belongsTo(WorkItem::class);
+        return $this->belongsTo(WorkItem::class)->withTrashed();;
     }
 
     public function dailyProgress()

@@ -8,7 +8,7 @@
         @can('projects-create')
         <a href="{{ route('projects.create') }}" class="btn btn-primary">
             <i class="fas fa-plus me-1"></i> {{ __('projects.new') }}
-        </a>            
+        </a>
         @endcan
 
     </div>
@@ -22,6 +22,8 @@
                             <th>#</th>
                             <th>{{ __('projects.name') }}</th>
                             <th>{{ __('projects.client') }}</th>
+                            <th>{{ __('general.status') }}</th>
+                            <th>{{ __('general.type_of_project') }}</th>
                             <th>{{ __('projects.start_date') }}</th>
                             <th>{{ __('projects.end_date') }}</th>
                             @canany(['projects-view', 'projects-edit', 'projects-progress', 'projects-delete'])
@@ -35,6 +37,20 @@
                                 <td>{{ $loop->iteration }}</td>
                                 <td>{{ $project->name }}</td>
                                 <td>{{ $project->client->name }}</td>
+                                <td>
+                                    @switch($project->status)
+                                        @case('active')
+                                            <span class="badge bg-success">{{ __('general.active') }}</span>
+                                            @break
+                                        @case('completed')
+                                            <span class="badge bg-secondary">{{ __('general.completed') }}</span>
+                                            @break
+                                        @case('pending')
+                                            <span class="badge bg-warning">{{ __('general.pending') }}</span>
+                                            @break
+                                    @endswitch
+                                </td>
+                                <td>{{ $project->project_type ?? __('general.not_specified') }}</td>
                                 <td>{{ $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('Y-m-d') : '' }}</td>
                                 <td>{{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('Y-m-d') : '' }}</td>
                                 @canany (abilities: ['projects-view', 'projects-edit', 'projects-progress', 'projects-delete'])
