@@ -6,9 +6,9 @@
     <div class="  m-2 text-center d-flex justify-content-between align-items-center">
         <h5 class="mb-0">{{ __('employees.list') }}</h5>
         @can('employees-create')
-        <a href="{{ route('employees.create') }}" class="btn btn-primary">
-            <i class="fas fa-plus me-1"></i> {{ __('employees.new') }}
-        </a>
+            <a href="{{ route('employees.create') }}" class="btn btn-primary">
+                <i class="fas fa-plus me-1"></i> {{ __('employees.new') }}
+            </a>
         @endcan
     </div>
     <div class="card ">
@@ -25,7 +25,7 @@
                             <th>{{ __('employees.phone') }}</th>
                             <th>{{ __('employees.email') }}</th>
                             @canany(['employees-edit', 'employees-permissions', 'employees-delete'])
-                            <th>{{ __('employees.actions') }}</th>
+                                <th>{{ __('employees.actions') }}</th>
                             @endcanany
                         </tr>
                     </thead>
@@ -38,32 +38,34 @@
                                 <td>{{ $employee->phone }}</td>
                                 <td>{{ $employee->email }}</td>
                                 @canany(['employees-edit', 'employees-permissions', 'employees-delete'])
-                                <td>
-                                    @can('employees-edit')
-                                    <a href="{{ route('employees.edit', $employee) }}" style="10px"
-                                        class="btn btn-sm btn-success">
-                                        <i class="fas fa-edit"></i>
-                                    </a>                                        
-                                    @endcan
-                                     @can('employees-permissions')
-                                    <a href="{{ route('employees.permissions', $employee->id) }}"
-                                        class="btn btn-sm btn-dark">
-                                        <i class="fas fa-lock"></i> 
-                                    </a>
-                                    @endcan
-                                    @can('employees-delete')
-                                    <form action="{{ route('employees.destroy', $employee) }}" method="POST"
-                                        class="d-inline">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-danger"
-                                            onclick="return confirm('{{ __('employees.confirm_delete') }}')">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </form>                                        
-                                    @endcan
+                                    <td>
+                                        @can('employees-edit')
+                                            <a href="{{ route('employees.edit', $employee) }}" style="10px"
+                                                class="btn btn-sm btn-success">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                        @endcan
+                                        @can('employees-permissions')
+                                            @if ($employee->user)
+                                                <a href="{{ route('employees.permissions', $employee->user->id) }}"
+                                                    class="btn btn-sm btn-dark">
+                                                    <i class="fas fa-lock"></i>
+                                                </a>
+                                            @endif
+                                        @endcan
+                                        @can('employees-delete')
+                                            <form action="{{ route('employees.destroy', $employee) }}" method="POST"
+                                                class="d-inline">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-danger"
+                                                    onclick="return confirm('{{ __('employees.confirm_delete') }}')">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        @endcan
 
-                                </td>
+                                    </td>
                                 @endcanany
                             </tr>
                         @endforeach

@@ -34,22 +34,34 @@ class EmployeeController extends Controller
         return view('employees.create', compact('projects'));
     }
 
-    public function store(Request $request)
-    {
+   public function store(Request $request)
+{
+    $request->validate([
+        'name'     => 'required|string|max:255',
+        'position' => 'required|string|max:255',
+        'phone'    => 'required|string|max:20',
+        'email'    => 'nullable|email|unique:employees,email|unique:users,email',
+    ]);
 
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'position' => 'required|string|max:255',
-            'phone' => 'required|string|max:20',
-            'email' => 'nullable|email|unique:employees,email',
+    // 1. إنشاء مستخدم جديد مربوط بالموظف
+    $user = User::create([
+        'name'     => $request->name,
+        'email'    => $request->email,
+        'password' => bcrypt('123456'), // باسورد افتراضي
+    ]);
 
-        ]);
+    // 2. إنشاء الموظف وربطه بالـ user_id
+    Employee::create([
+        'name'     => $request->name,
+        'position' => $request->position,
+        'phone'    => $request->phone,
+        'email'    => $request->email,
+        'user_id'  => $user->id,
+    ]);
 
-        Employee::create($request->all());
-
-        return redirect()->route('employees.index')
-            ->with('success', 'تم إضافة الموظف بنجاح');
-    }
+    return redirect()->route('employees.index')
+        ->with('success', 'تم إضافة الموظف بنجاح');
+}
 
     public function show(Employee $employee)
     {
@@ -61,23 +73,35 @@ class EmployeeController extends Controller
         $projects = \App\Models\Project::all();
         return view('employees.edit', compact('employee', 'projects'));
     }
+public function update(Request $request, Employee $employee)
+{
+    $request->validate([
+        'name'     => 'required|string|max:255',
+        'position' => 'required|string|max:255',
+        'phone'    => 'required|string|max:20',
+        'email'    => 'nullable|email|unique:employees,email,' . $employee->id . '|unique:users,email,' . $employee->user_id,
+    ]);
 
-    public function update(Request $request, Employee $employee)
-    {
+    // تحديث بيانات الموظف
+    $employee->update([
+        'name'     => $request->name,
+        'position' => $request->position,
+        'phone'    => $request->phone,
+        'email'    => $request->email,
+    ]);
 
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'position' => 'required|string|max:255',
-            'phone' => 'required|string|max:20',
-            'email' => 'nullable|email|unique:employees,email,' . $employee->id,
-            // 'project_id' => 'required|exists:projects,id',
+    // لو عنده مستخدم مربوط نعدّله برضه
+    if ($employee->user) {
+        $employee->user->update([
+            'name'  => $request->name,
+            'email' => $request->email,
         ]);
-
-        $employee->update($request->all());
-
-        return redirect()->route('employees.index')
-            ->with('success', 'تم تحديث بيانات الموظف بنجاح');
     }
+
+    return redirect()->route('employees.index')
+        ->with('success', 'تم تحديث بيانات الموظف بنجاح');
+}
+
 
     public function destroy(Employee $employee)
     {

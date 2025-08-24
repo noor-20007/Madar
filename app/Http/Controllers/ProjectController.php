@@ -28,30 +28,30 @@ class ProjectController extends Controller
 
 public function index()
 {
-    // إذا كان المستخدم لديه دور المدير أو الإدمن، عرض جميع المشاريع
-    if (Auth::user()->hasRole('admin') || Auth::user()->hasRole('manager')) {
-        $projects = Project::with('client')
+  if (
+    Auth::user()->hasRole('admin') ||
+    Auth::user()->hasRole('manager') ||
+    Auth::user()->can('projects-view-all') // صلاحية عامة لمشاهدة كل المشاريع
+) {
+    $projects = Project::with('client')
+        ->withCount('items')
+        ->latest()
+        ->get();
+} else {
+    $employee = Auth::user()->employee;
+
+    if (!$employee) {
+        $projects = collect();
+    } else {
+        $projects = Project::whereHas('employees', function($query) use ($employee) {
+                $query->where('employee_id', $employee->id);
+            })
+            ->with('client')
             ->withCount('items')
             ->latest()
             ->get();
-    } else {
-        // إذا كان المستخدم موظفاً عادياً، عرض المشاريع المرتبطة به فقط
-        $employee = Auth::user()->employee;
-
-        // التحقق إذا كان المستخدم له موظف مرتبط
-        if (!$employee) {
-            // إذا لم يكن مرتبطاً بأي موظف، لا تظهر أي مشاريع
-            $projects = collect();
-        } else {
-            $projects = Project::whereHas('employees', function($query) use ($employee) {
-                    $query->where('employee_id', $employee->id);
-                })
-                ->with('client')
-                ->withCount('items')
-                ->latest()
-                ->get();
-        }
     }
+}
 
     return view('projects.index', compact('projects'));
 }
@@ -140,8 +140,12 @@ public function index()
 
 public function show(Project $project)
 {
-    // التحقق من أن المستخدم الحالي لديه دور المدير أو الإدمن
-    if (!(Auth::user()->hasRole('admin') || Auth::user()->hasRole('manager'))) {
+    // التحقق من أن المستخدم الحالي لديه دور المدير أو الإدمن أو صلاحية عرض كل المشاريع
+    if (
+        !(Auth::user()->hasRole('admin') ||
+          Auth::user()->hasRole('manager') ||
+          Auth::user()->can('projects-view-all'))
+    ) {
         $employee = Auth::user()->employee;
 
         // التحقق إذا كان المستخدم له موظف مرتبط
@@ -149,20 +153,19 @@ public function show(Project $project)
             abort(403, 'لا يوجد موظف مرتبط بحسابك');
         }
 
-        if (!$project->employees->contains($employee)) {
+        if (!$project->employees->contains($employee->id)) {
             abort(403, 'غير مصرح لك بالوصول إلى هذا المشروع');
         }
     }
 
-    // باقي الكود كما هو...
-    // Load relations
+    // تحميل العلاقات المرتبطة
     $project->load([
-        'client' => function($query) {
+        'client' => function ($query) {
             $query->withDefault([
                 'name' => 'عميل غير معروف'
             ]);
         },
-        'items.workItem' => function($query) {
+        'items.workItem' => function ($query) {
             $query->withDefault([
                 'name' => 'عنصر عمل غير معروف'
             ]);
@@ -170,44 +173,46 @@ public function show(Project $project)
         'items' => function ($query) {
             $query->withSum('dailyProgress', 'quantity');
         },
-        'items.dailyProgress' => function($query) {
+        'items.dailyProgress' => function ($query) {
             $query->orderBy('progress_date', 'desc')
-                  ->limit(5)
-                  ->with(['employee' => function($q) {
-                      $q->withDefault([
-                          'name' => 'موظف غير معروف'
-                      ]);
-                  }]);
+                ->limit(5)
+                ->with(['employee' => function ($q) {
+                    $q->withDefault([
+                        'name' => 'موظف غير معروف'
+                    ]);
+                }]);
         },
-        'dailyProgress.employee' => function($query) {
+        'dailyProgress.employee' => function ($query) {
             $query->withDefault([
                 'name' => 'موظف غير معروف'
             ]);
         }
     ]);
 
-    // Calculate progress for each item and overall progress
+    // حساب نسب الإنجاز
     $totalQuantity = 0;
     $totalCompleted = 0;
 
     foreach ($project->items as $item) {
         $item->completed_quantity = $item->daily_progress_sum_quantity ?? 0;
         $item->remaining_quantity = $item->total_quantity - $item->completed_quantity;
-        // Calculate completion percentage without storing it on the model
+
+        // حساب نسبة الإنجاز
         $completionPercentage = $item->total_quantity > 0
             ? ($item->completed_quantity / $item->total_quantity) * 100
             : 0;
 
-        // Add as a custom attribute for view usage
         $item->completion_percentage = $completionPercentage;
 
         $totalQuantity += $item->total_quantity;
         $totalCompleted += $item->completed_quantity;
     }
 
-    $overallProgress = $totalQuantity > 0 ? ($totalCompleted / $totalQuantity) * 100 : 0;
+    $overallProgress = $totalQuantity > 0
+        ? ($totalCompleted / $totalQuantity) * 100
+        : 0;
 
-    // Get employees
+    // جلب الموظفين
     $employees = Employee::all();
 
     if ($employees->isEmpty()) {
@@ -216,6 +221,7 @@ public function show(Project $project)
 
     return view('projects.show', compact('project', 'employees', 'overallProgress'));
 }
+
     public function edit(Project $project)
     {
         $initialItems = $project->items->map(function($item) {

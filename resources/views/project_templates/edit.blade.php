@@ -22,7 +22,7 @@
                     <div class="mb-4">
                         <label for="name" class="form-label fw-semibold">{{ __('general.template_name') }}</label>
                         <input type="text" name="name" class="form-control rounded-3 shadow-sm"
-                               value="{{ old('name', $project_template->name) }}" required>
+                            value="{{ old('name', $project_template->name) }}" required>
                     </div>
 
                     {{-- البنود --}}
@@ -31,7 +31,8 @@
                     </h6>
 
                     <div class="table-responsive">
-                        <table class="table table-bordered table-hover table-striped align-middle rounded-3 overflow-hidden" id="itemsTable">
+                        <table class="table table-bordered table-hover table-striped align-middle rounded-3 overflow-hidden"
+                            id="itemsTable">
                             <thead class="table-light">
                                 <tr class="text-center">
                                     <th>{{ __('general.item_name') }}</th>
@@ -42,40 +43,42 @@
                             </thead>
                             <tbody>
                                 @foreach ($project_template->items as $index => $item)
-                                <tr>
-                                    {{-- work_item select --}}
-                                    <td>
-                                        <select name="items[{{ $index }}][work_item_id]" class="form-select rounded-3" required>
-                                            <option value="">{{ __('general.choose_item') }}</option>
-                                            @foreach($workItems as $workItem)
-                                                <option value="{{ $workItem->id }}"
-                                                    {{ $item->work_item_id == $workItem->id ? 'selected' : '' }}>
-                                                    {{ $workItem->name }}
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                    </td>
+                                    <tr>
+                                        {{-- work_item select --}}
+                                        <td>
+                                            <select name="items[{{ $index }}][work_item_id]"
+                                                class="form-select rounded-3" required>
+                                                <option value="">{{ __('general.choose_item') }}</option>
+                                                @foreach ($workItems as $workItem)
+                                                    <option value="{{ $workItem->id }}"
+                                                        {{ $item->work_item_id == $workItem->id ? 'selected' : '' }}>
+                                                        {{ $workItem->name }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </td>
 
-                                    {{-- الوحدة --}}
-                                    <td>
-                                        <input type="text" class="form-control bg-light rounded-3"
-                                               value="{{ $item->workItem->unit }}" disabled>
-                                    </td>
+                                        {{-- الوحدة --}}
+                                        <td>
+                                            <input type="text" class="form-control bg-light rounded-3"
+                                                value="{{ $item->workItem?->unit ?? 'غير محدد' }}" disabled>
+                                        </td>
 
-                                    {{-- الكمية الافتراضية --}}
-                                    <td>
-                                        <input type="number" name="items[{{ $index }}][default_quantity]"
-                                               class="form-control rounded-3" value="{{ $item->default_quantity }}"
-                                               step="0.01">
-                                    </td>
+                                        {{-- الكمية الافتراضية --}}
+                                        <td>
+                                            <input type="number" name="items[{{ $index }}][default_quantity]"
+                                                class="form-control rounded-3" value="{{ $item->default_quantity }}"
+                                                step="0.01">
+                                        </td>
 
-                                    {{-- زر الحذف --}}
-                                    <td class="text-center">
-                                        <button type="button" class="btn btn-outline-danger btn-sm rounded-3 removeRow">
-                                            <i class="fa-solid fa-trash"></i>
-                                        </button>
-                                    </td>
-                                </tr>
+                                        {{-- زر الحذف --}}
+                                        <td class="text-center">
+                                            <button type="button"
+                                                class="btn btn-outline-danger btn-sm rounded-3 removeRow">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
                                 @endforeach
                             </tbody>
                         </table>
@@ -98,19 +101,19 @@
 @endsection
 
 @push('scripts')
-<script>
-    let rowCount = {{ $project_template->items->count() }};
-    let workItems = @json($workItems);
+    <script>
+        let rowCount = {{ $project_template->items->count() }};
+        let workItems = @json($workItems);
 
-    // إضافة صف جديد
-    document.getElementById('addRow').addEventListener('click', function() {
-        let table = document.querySelector('#itemsTable tbody');
-        let options = `<option value="">{{ __('general.choose_item') }}</option>`;
-        workItems.forEach(wi => {
-            options += `<option value="${wi.id}">${wi.name}</option>`;
-        });
+        // إضافة صف جديد
+        document.getElementById('addRow').addEventListener('click', function() {
+            let table = document.querySelector('#itemsTable tbody');
+            let options = `<option value="">{{ __('general.choose_item') }}</option>`;
+            workItems.forEach(wi => {
+                options += `<option value="${wi.id}">${wi.name}</option>`;
+            });
 
-        let row = `
+            let row = `
             <tr>
                 <td>
                     <select name="items[${rowCount}][work_item_id]" class="form-select rounded-3" required>
@@ -130,22 +133,22 @@
                 </td>
             </tr>
         `;
-        table.insertAdjacentHTML('beforeend', row);
-        rowCount++;
-    });
+            table.insertAdjacentHTML('beforeend', row);
+            rowCount++;
+        });
 
-    // حذف الصف
-    document.addEventListener('click', function(e) {
-        if(e.target.closest('.removeRow')) {
-            e.target.closest('tr').remove();
-            rowCount--;
-            // إعادة ترقيم الصفوف
-            document.querySelectorAll('#itemsTable tbody tr').forEach((tr, index) => {
-                tr.querySelector('select').name = `items[${index}][work_item_id]`;
-                tr.querySelector('input[type="number"]').name = `items[${index}][default_quantity]`;
-            });
-            rowCount = document.querySelectorAll('#itemsTable tbody tr').length;
-        }
-    });
-</script>
+        // حذف الصف
+        document.addEventListener('click', function(e) {
+            if (e.target.closest('.removeRow')) {
+                e.target.closest('tr').remove();
+                rowCount--;
+                // إعادة ترقيم الصفوف
+                document.querySelectorAll('#itemsTable tbody tr').forEach((tr, index) => {
+                    tr.querySelector('select').name = `items[${index}][work_item_id]`;
+                    tr.querySelector('input[type="number"]').name = `items[${index}][default_quantity]`;
+                });
+                rowCount = document.querySelectorAll('#itemsTable tbody tr').length;
+            }
+        });
+    </script>
 @endpush

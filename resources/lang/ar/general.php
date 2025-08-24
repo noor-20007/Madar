@@ -312,6 +312,7 @@ return [
     'total_qty_completed' => 'إجمالي الكمية المكتملة',
     'target_completion_date' => 'تاريخ الإكمال المستهدف',
     'total_executed' => 'إجمالي المنفذ',
+    'view-all' => 'عرض الكل',
         // مفاتيح الترجمة للصفحة الحالية
     'create_project_template' => 'إنشاء قالب مشروع',
     'please_review_errors' => 'من فضلك راجعي الأخطاء التالية:',
