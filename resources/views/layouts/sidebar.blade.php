@@ -43,6 +43,14 @@
                 </li>
             @endcan
 
+            <!-- Activity Logs -->
+            <li class="nav-item">
+                <a class="nav-link text-dark" href="{{ route('activity-logs.index') }}">
+                    <i class="fas fa-history"></i> {{ __('activity-logs.activity_logs_nav') }}
+                </a>
+            </li>
+
+     
 
         </ul>
     </div>

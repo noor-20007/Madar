@@ -98,3 +98,17 @@ Route::prefix('api')->middleware('auth')->group(function () {
     Route::get('/project-items/{project}', [App\Http\Controllers\ProjectItemController::class, 'getByProject']);
     Route::get('/daily-progress/executed-today', [App\Http\Controllers\DailyProgressController::class, 'executedToday']);
 });
+
+// Activity Log Routes
+Route::prefix('activity-logs')->middleware('auth')->name('activity-logs.')->group(function () {
+    Route::get('/', [App\Http\Controllers\ActivityLogController::class, 'index'])->name('index');
+    Route::get('/{activity}', [App\Http\Controllers\ActivityLogController::class, 'show'])->name('show');
+    Route::get('/user/{userId}/activities', [App\Http\Controllers\ActivityLogController::class, 'userActivities'])->name('user-activities');
+    Route::get('/subject/{subjectType}/{subjectId}/activities', [App\Http\Controllers\ActivityLogController::class, 'subjectActivities'])->name('subject-activities');
+    Route::get('/api/activities', [App\Http\Controllers\ActivityLogController::class, 'getActivities'])->name('api.activities');
+});
+
+// Test Activity Logs Route
+Route::get('/test-activity-logs', function () {
+    return view('activity-logs.test');
+})->middleware('auth')->name('test-activity-logs');
