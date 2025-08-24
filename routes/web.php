@@ -12,7 +12,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LangController;
 use App\Http\Controllers\LocalizationController;
 use App\Http\Controllers\ProjectTemplateController;
-
+use App\Http\Controllers\ProjectTypeController;
 
 
 use Spatie\Permission\Models\Permission;
@@ -22,6 +22,8 @@ Route::get('/project-templates/{id}/items', function ($id) {
     $template = \App\Models\ProjectTemplate::with('items')->findOrFail($id);
     return response()->json($template->items);
 });
+Route::resource('project_types', ProjectTypeController::class);
+
 // JSON: جلب بنود القالب للاستخدام في AJAX عند إنشاء مشروع
 Route::get('project-templates/{project_template}/items', [ProjectTemplateController::class, 'items'])
     ->name('project-templates.items');

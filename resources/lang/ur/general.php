@@ -380,7 +380,8 @@ return [
     'daily_forms' => 'روزانی فارم',
     'total_projects' => 'کل پروجیکٹس',
     'view_all' => 'سب دیکھیں',
-
+    'project_type' => 'پروجیکٹ کا نوع',
+    'select_project_type' => 'نوع منتخب کریں',
     'view-all' => 'سب دیکھیں',
 
     'overall_progress' => 'مجموعی پیشرفت',
