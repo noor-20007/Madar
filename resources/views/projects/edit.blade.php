@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', __('general.edit_project'))
@@ -37,13 +36,16 @@
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">{{ __('general.status') }}</label>
                         <select name="status" id="status" class="form-select shadow-sm">
-                            <option value="pending" {{ old('status', $project->status ?? '') == 'pending' ? 'selected' : '' }}>
+                            <option value="pending"
+                                {{ old('status', $project->status ?? '') == 'pending' ? 'selected' : '' }}>
                                 {{ __('general.status_pending') }}
                             </option>
-                            <option value="active" {{ old('status', $project->status ?? '') == 'active' ? 'selected' : '' }}>
+                            <option value="active"
+                                {{ old('status', $project->status ?? '') == 'active' ? 'selected' : '' }}>
                                 {{ __('general.status_active') }}
                             </option>
-                            <option value="completed" {{ old('status', $project->status ?? '') == 'completed' ? 'selected' : '' }}>
+                            <option value="completed"
+                                {{ old('status', $project->status ?? '') == 'completed' ? 'selected' : '' }}>
                                 {{ __('general.status_completed') }}
                             </option>
                         </select>
@@ -59,13 +61,17 @@
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">{{ __('general.start_date') }}</label>
                         <input type="date" name="start_date" class="form-control shadow-sm"
-                            value="{{ old('start_date', optional($project->start_date)->format('Y-m-d') ?? '') }}" required>
+                            value="{{ old('start_date', $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('Y-m-d') : '') }}"
+                            required>
                     </div>
+
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">{{ __('general.end_date') }}</label>
                         <input type="date" name="end_date" class="form-control shadow-sm"
-                            value="{{ old('end_date', optional($project->end_date)->format('Y-m-d') ?? '') }}" required>
+                            value="{{ old('end_date', $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('Y-m-d') : '') }}"
+                            required>
                     </div>
+
                 </div>
 
                 <div class="mb-4">
@@ -79,14 +85,14 @@
                 <div class="row g-3 mb-4">
                     <div class="col-md-4">
                         <label class="form-label fw-semibold">{{ __('general.working_days_per_week') }}</label>
-                        <input type="number" name="working_days" class="form-control shadow-sm" min="1" max="7"
-                            value="{{ old('working_days', $project->working_days ?? 5) }}" required>
+                        <input type="number" name="working_days" class="form-control shadow-sm" min="1"
+                            max="7" value="{{ old('working_days', $project->working_days ?? 5) }}" required>
                         <small class="text-muted">{{ __('general.working_days_note') }}</small>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label fw-semibold">{{ __('general.daily_work_hours') }}</label>
-                        <input type="number" name="daily_work_hours" class="form-control shadow-sm" min="1" max="24"
-                            value="{{ old('daily_work_hours', $project->daily_work_hours ?? 8) }}" required>
+                        <input type="number" name="daily_work_hours" class="form-control shadow-sm" min="1"
+                            max="24" value="{{ old('daily_work_hours', $project->daily_work_hours ?? 8) }}" required>
                         <small class="text-muted">{{ __('general.daily_hours_note') }}</small>
                     </div>
                     <div class="col-md-4">
@@ -98,7 +104,8 @@
                 </div>
 
                 <div class="alert alert-info shadow-sm rounded-3">
-                    <h6 class="fw-bold"><i class="fas fa-hourglass-half me-2"></i>{{ __('general.actual_project_duration') }}</h6>
+                    <h6 class="fw-bold"><i
+                            class="fas fa-hourglass-half me-2"></i>{{ __('general.actual_project_duration') }}</h6>
                     <div id="project-duration-calculation">
                         {{ __('general.project_duration_placeholder') }}
                     </div>
@@ -106,7 +113,8 @@
 
                 {{-- Template Selection --}}
                 <hr class="my-4">
-                <h6 class="fw-bold text-primary"><i class="fas fa-layer-group me-2"></i>{{ __('general.choose_template') }}</h6>
+                <h6 class="fw-bold text-primary"><i class="fas fa-layer-group me-2"></i>{{ __('general.choose_template') }}
+                </h6>
                 <div class="mb-4">
                     <select id="template_id" class="form-select shadow-sm">
                         <option value="">-- {{ __('general.choose') }} --</option>
@@ -123,7 +131,8 @@
                 </div>
 
                 {{-- Work Items --}}
-                <h6 class="fw-bold text-primary"><i class="fas fa-tasks me-2"></i>{{ __('general.select_items_for_project') }}</h6>
+                <h6 class="fw-bold text-primary"><i
+                        class="fas fa-tasks me-2"></i>{{ __('general.select_items_for_project') }}</h6>
                 <select id="work-items-select" class="form-select shadow-sm mb-3" multiple>
                     @foreach ($workItems as $item)
                         <option value="{{ $item->id }}" data-unit="{{ $item->unit }}"
@@ -309,7 +318,8 @@
                 }
 
                 if (startDate > endDate) {
-                    document.getElementById('project-duration-calculation').innerHTML = translations.end_date_after_start;
+                    document.getElementById('project-duration-calculation').innerHTML = translations
+                        .end_date_after_start;
                     return;
                 }
 
@@ -373,5 +383,27 @@
             calculateProjectDuration();
         });
     </script>
-    <style> .form-check { padding: 8px 10px; border-bottom: 1px solid #eee; } .form-check:hover { background-color: #f8f9fa; } .form-check-input:checked { background-color: #0d6efd; border-color: #0d6efd; } .item-card { transition: all 0.3s ease; } .item-card:hover { box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15); } </style>
+    <style>
+        .form-check {
+            padding: 8px 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .form-check:hover {
+            background-color: #f8f9fa;
+        }
+
+        .form-check-input:checked {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+        }
+
+        .item-card {
+            transition: all 0.3s ease;
+        }
+
+        .item-card:hover {
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
+    </style>
 @endsection
