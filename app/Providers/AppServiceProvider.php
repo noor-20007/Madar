@@ -5,6 +5,12 @@ namespace App\Providers;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Blade;
 use App\Helpers\LocaleHelper;
+use App\Models\Project;
+use App\Models\Employee;
+use App\Models\Client;
+use App\Observers\ProjectObserver;
+use App\Observers\EmployeeObserver;
+use App\Observers\ClientObserver;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -40,5 +46,10 @@ class AppServiceProvider extends ServiceProvider
             // تعيين اللغة للتطبيق
             app()->setLocale($currentLocale);
         });
+        
+        // تسجيل Observers لتسجيل الأنشطة
+        Project::observe(ProjectObserver::class);
+        Employee::observe(EmployeeObserver::class);
+        Client::observe(ClientObserver::class);
     }
 }
