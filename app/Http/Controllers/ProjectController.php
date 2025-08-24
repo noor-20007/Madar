@@ -11,6 +11,7 @@ use App\Models\ProjectItem;
 use App\Models\Employee;
 use App\Models\ProjectTemplate;
 use Illuminate\Http\Request;
+use App\Models\ProjectType;
 
 use Carbon\Carbon;
 
@@ -61,6 +62,7 @@ public function index()
         $workItems = WorkItem::all();
         $employees = Employee::all();
         $templates = ProjectTemplate::with(['items.workItem'])->get();
+        $projectTypes = ProjectType::all();
 
         $templates = $templates->map(function ($template) {
             return [
@@ -77,7 +79,7 @@ public function index()
             ];
         });
 
-        return view('projects.create', compact('clients', 'workItems', 'employees', 'templates'));
+        return view('projects.create', compact('clients', 'workItems', 'employees', 'templates', 'projectTypes'));
     }
 
     public function store(Request $request)
@@ -94,6 +96,8 @@ public function index()
             'items' => 'required|array|min:1',
             'items.*.work_item_id' => 'required|exists:work_items,id',
             'items.*.total_quantity' => 'required|numeric|min:0.01',
+            'project_type_id' => 'required|exists:project_types,id',
+
         ]);
 
         // إنشاء المشروع
@@ -105,7 +109,7 @@ public function index()
             'end_date' => $validated['end_date'],
              'status' => $validated['status'],
             'working_zone' => $validated['working_zone'],
-            'project_type' => $validated['project_type'], // ✅ أهو اللي ناقص
+        'project_type_id' => $validated['project_type_id'], // ✅ بقى id
         ]);
 
         // إضافة بنود المشروع
@@ -238,6 +242,7 @@ public function show(Project $project)
         $workItems = WorkItem::all();
         $employees = Employee::all();
         $templates = ProjectTemplate::all();
+        $projectTypes = ProjectType::all();
 
         return view('projects.edit', compact(
             'project',
@@ -245,7 +250,8 @@ public function show(Project $project)
             'workItems',
             'employees',
             'templates',
-            'initialItems'
+            'initialItems',
+            'projectTypes'
         ));
     }
 
@@ -263,6 +269,8 @@ public function update(Request $request, Project $project)
         'items' => 'required|array|min:1',
         'items.*.work_item_id' => 'required|exists:work_items,id',
         'items.*.total_quantity' => 'required|numeric|min:0.01',
+        'project_type_id' => 'required|exists:project_types,id',
+
     ]);
 
     // تحديث بيانات المشروع
@@ -274,7 +282,7 @@ public function update(Request $request, Project $project)
         'start_date' => $validated['start_date'],
         'end_date' => $validated['end_date'],
         'working_zone' => $validated['working_zone'],
-        'project_type' => $validated['project_type'], // ✅ أهو اللي ناقص
+        'project_type_id' => $validated['project_type_id'], // ✅ أهو اللي ناقص
     ]);
 
     // تحديث الموظفين المرتبطين

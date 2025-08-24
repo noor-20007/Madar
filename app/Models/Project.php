@@ -31,6 +31,11 @@ public function employees()
     return $this->belongsToMany(Employee::class, 'employee_project', 'project_id', 'employee_id');
 }
 
+public function type()
+{
+    return $this->belongsTo(ProjectType::class, 'project_type_id');
+}
+
 
 
     public function client()
