@@ -375,12 +375,13 @@ return [
     'apply_filters' => 'فلٹرز لگائیں',
     'filtering' => 'فلٹر ہو رہا ہے...',
     'filter_error' => 'فلٹر کرتے وقت ایک خرابی پیش آئی',
-
+    'view-all' => 'سب دیکھیں',
     'total_items' => 'کل اشیاء',
     'daily_forms' => 'روزانی فارم',
     'total_projects' => 'کل پروجیکٹس',
-
     'view_all' => 'سب دیکھیں',
+
+    'view-all' => 'سب دیکھیں',
 
     'overall_progress' => 'مجموعی پیشرفت',
     'completed_of_all_projects' => 'تمام منصوبوں میں سے مکمل',

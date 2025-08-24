@@ -22,6 +22,7 @@ return [
     'actual_work_days' => 'Actual Work Days',
     'total_work_hours' => 'Total Work Hours',
     'days' => 'Days',
+    'view-all' => 'View All',
     'hours' => 'Hours',
     'type_of_project' => 'Type of Project',
     'all_types' => 'All Types',

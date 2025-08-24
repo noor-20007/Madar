@@ -318,6 +318,7 @@ return [
     'choose_item' => '-- चुनें आइटम --',
     'delete' => 'हटाना',
     'add_item' => 'आइटम जोड़ें',
+    'view-all' => 'सभी देखें',
     'edit_template' => 'संपादित करें टेम्पलेट',
     'template_name' => 'टेम्पलेट का नाम',
     'items' => 'आइटम',
