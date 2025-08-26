@@ -2,6 +2,7 @@
 
 return [
 
+
      'create' => 'Create Project',
     'status' => 'Status',
     'status_pending' => 'Pending',
@@ -30,6 +31,7 @@ return [
     'select_project_type' => 'Select Project Type',
     'not_specified' => 'Not Specified',
         'status' => 'Status',
+    'enter_quantity'=>'Enter Quantity',
     'status_pending' => 'Pending',
     'status_active' => 'Active',
     'status_completed' => 'Completed',
@@ -48,10 +50,22 @@ return [
     'hours' => 'Hours',
     'project_types' => 'Project Types',
     'add_project_type' => 'Add Project Type',
+    'edit_project_type'=> 'Edit Project Type',
     'name' => 'Name',
     'actions' => 'Actions',
     'edit' => 'Edit',
     'delete' => 'Delete',
+    // -----------------------------------------------------------------------------------------------------
+    'planned_qty' => 'Planned Qty',
+    'qty_actual_previous' => 'Qty Actual ',
+    'planned_percentage' => 'Planned %',
+    'actual_previous_percentage' => 'Actual % ',
+    'planned_qty'=>'Planned Qty',
+    'qty_actual_today' => 'Qty Actual',
+    'planned_percentage' => 'Planned % ',
+    'actual_today_percentage' => 'Actual % ',
+    
+    // ----------------------------------------------------------------------------------------
     'confirm_delete' => 'Are you sure you want to delete?',
     'no_project_types' => 'No project types added',
     'close' => 'Close',

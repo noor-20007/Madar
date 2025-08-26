@@ -278,7 +278,7 @@
             font-weight: 600;
             transition: var(--transition);
             /* height: 100%;
-        width: 100%; */
+            width: 100%; */
             box-shadow: 0 4px 6px rgba(67, 97, 238, 0.2);
         }
 
@@ -561,17 +561,37 @@
                             </button>
                         </div>
                         <div class="col-md-3">
-                            <label for="typeFilter" class="form-label">{{ __('general.type_of_project') }}</label>
-                            <select class="form-select" id="typeFilter" name="project_type">
-                                <option value="all">{{ __('general.all_types') }}</option>
+                            <label class="form-label fw-semibold">{{ __('general.project__type') }}</label>
+                            <select name="project_type" class="form-select shadow-sm rounded-pill">
+                                <option value="all">{{ __('general.all') }}</option>
                                 @foreach ($projectTypes as $type)
-                                    <option value="{{ $type }}"
-                                        {{ request('project_type') == $type ? 'selected' : '' }}>
-                                        {{ $type }}
-                                    </option>
+                                    <option value="{{ $type->id }}">{{ $type->name }}</option>
                                 @endforeach
                             </select>
                         </div>
+                            {{-- فلتر المشروع --}}
+    <div class="col-md-3">
+        <select name="project_id" class="form-select">
+            <option value="">{{ __('اختر المشروع') }}</option>
+            @foreach($allProjects as $project)
+                <option value="{{ $project->id }}" {{ request('project_id') == $project->id ? 'selected' : '' }}>
+                    {{ $project->name }}
+                </option>
+            @endforeach
+        </select>
+    </div>
+
+    {{-- فلتر البند --}}
+    <div class="col-md-3">
+        <select name="item_id" class="form-select">
+            <option value="">{{ __('اختر البند') }}</option>
+            @foreach($allItems as $item)
+                <option value="{{ $item->id }}" {{ request('item_id') == $item->id ? 'selected' : '' }}>
+                    {{ $item->name }}
+                </option>
+            @endforeach
+        </select>
+    </div>
 
                     </div>
                 </form>

@@ -60,16 +60,18 @@
                         </tr>
                         <tr class="table-header">
                             <!-- Previous subheaders -->
-                            <th class="expected-subheader">{{ __('general.expected_qty') }}</th>
-                            <th class="previous-subheader">{{ __('general.qty_completed_previous') }}</th>
-                            <th class="expected-subheader">{{ __('general.expected_percentage') }}</th>
-                            <th class="previous-subheader">{{ __('general.completed_previous_percentage') }}</th>
+                            <th class="expected-subheader">{{ __('general.planned_qty') }}</th>
+                            <th class="expected-subheader">{{ __('general.planned_percentage') }}</th>
+                            <th class="previous-subheader">{{ __('general.qty_actual_previous') }}</th>
+
+                            <th class="previous-subheader">{{ __('general.actual_previous_percentage') }}</th>
 
                             <!-- Current subheaders -->
-                            <th class="expected-subheader">{{ __('general.expected_qty') }}</th>
-                            <th class="current-subheader">{{ __('general.qty_completed_today') }}</th>
-                            <th class="expected-subheader">{{ __('general.expected_percentage') }}</th>
-                            <th class="current-subheader">{{ __('general.completed_today_percentage') }}</th>
+                            <th class="expected-subheader">{{ __('general.planned_qty') }}</th>
+
+                            <th class="expected-subheader">{{ __('general.planned_percentage') }}</th>
+                            <th class="current-subheader">{{ __('general.qty_actual_today') }}</th>
+                            <th class="current-subheader">{{ __('general.actual_today_percentage') }}</th>
 
                             <!-- Completed subheaders -->
                             <th class="completed-subheader">{{ __('general.total_qty_completed') }}</th>
@@ -167,14 +169,16 @@
 
                                 <!-- Previous progress with expected -->
                                 <td class="expected-cell">{{ number_format($expectedPrevious, 2) }}</td>
-                                <td class="previous-cell {{ $prevQtyClass }}">{{ number_format($previousQuantity, 2) }}</td>
                                 <td class="expected-cell">{{ $expectedPreviousPercentage }}%</td>
+                                <td class="previous-cell {{ $prevQtyClass }}">{{ number_format($previousQuantity, 2) }}</td>
+
                                 <td class="previous-cell {{ $prevQtyClass }}">{{ $previousPercentage }}%</td>
 
                                 <!-- Current progress with expected -->
                                 <td class="expected-cell">{{ number_format($expectedToday, 2) }}</td>
+                                 <td class="expected-cell">{{ $expectedTodayPercentage }}%</td>
                                 <td class="current-cell {{ $todayQtyClass }}">{{ number_format($todayQuantity, 2) }}</td>
-                                <td class="expected-cell">{{ $expectedTodayPercentage }}%</td>
+
                                 <td class="current-cell {{ $todayQtyClass }}">{{ $todayPercentage }}%</td>
 
                                 <!-- Completed -->
