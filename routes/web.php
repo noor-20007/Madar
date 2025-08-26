@@ -23,6 +23,7 @@ Route::get('/project-templates/{id}/items', function ($id) {
     return response()->json($template->items);
 });
 Route::resource('project_types', ProjectTypeController::class);
+Route::resource('daily-progress', DailyProgressController::class);
 
 // JSON: جلب بنود القالب للاستخدام في AJAX عند إنشاء مشروع
 Route::get('project-templates/{project_template}/items', [ProjectTemplateController::class, 'items'])

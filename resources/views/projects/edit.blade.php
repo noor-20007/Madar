@@ -35,7 +35,7 @@
                 <div class="row g-3 mb-4">
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">{{ __('general.status') }}</label>
-                        <select name="status" id="status" class="form-select shadow-sm">
+                        <select name="status" id="status" class="form-select shadow-sm rounded-pill">
                             <option value="pending"
                                 {{ old('status', $project->status ?? '') == 'pending' ? 'selected' : '' }}>
                                 {{ __('general.status_pending') }}
@@ -50,12 +50,22 @@
                             </option>
                         </select>
                     </div>
+
                     <div class="col-md-6">
-                        <label for="project_type" class="form-label fw-semibold">{{ __('general.project_type') }}</label>
-                        <input type="text" name="project_type" id="project_type" class="form-control shadow-sm"
-                            value="{{ old('project_type', $project->project_type ?? '') }}">
+                        <label class="form-label fw-semibold">{{ __('general.project__type') }}</label>
+                        <select name="project_type_id" id="project_type_id" class="form-select shadow-sm rounded-pill"
+                            required>
+                            <option value="">{{ __('general.select_project_type') }}</option>
+                            @foreach ($projectTypes as $type)
+                                <option value="{{ $type->id }}"
+                                    {{ old('project_type_id', $project->project_type_id ?? '') == $type->id ? 'selected' : '' }}>
+                                    {{ $type->name }}
+                                </option>
+                            @endforeach
+                        </select>
                     </div>
                 </div>
+
 
                 <div class="row g-3 mb-4">
                     <div class="col-md-6">
