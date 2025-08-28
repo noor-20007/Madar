@@ -23,6 +23,8 @@
                                     'dailyprogress' => ['list', 'create', 'edit', 'delete'],
                                     'items' => ['list', 'create', 'edit', 'delete'],
                                     'dashboard' => ['view'],
+                                    'project-types' => ['list', 'create', 'edit', 'delete'],
+                                    'activity-logs' => ['list', 'view', 'delete'],
                                 ];
 
                                 // كل الأكشنز الفريدة

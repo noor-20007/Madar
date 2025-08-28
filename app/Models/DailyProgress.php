@@ -13,15 +13,13 @@ class DailyProgress extends Model
         'progress_date',
         'quantity',
         'notes',
-        'completion_percentage',
     ];
 
-    protected $appends = ['auto_completion_percentage'];
-
-    // أضف هذه الخاصية لتحويل التواريخ إلى كائنات Carbon
     protected $casts = [
         'progress_date' => 'date',
     ];
+
+    protected $appends = ['completion_percentage'];
 
     public function project()
     {
@@ -46,7 +44,8 @@ class DailyProgress extends Model
         ]);
     }
 
-    public function getAutoCompletionPercentageAttribute()
+    // ✅ هنا هنحسب نسبة الإنجاز للبند المرتبط بالـ DailyProgress
+    public function getCompletionPercentageAttribute()
     {
         if ($this->projectItem && $this->projectItem->total_quantity > 0) {
             return round(($this->projectItem->completed_quantity / $this->projectItem->total_quantity) * 100, 2);
