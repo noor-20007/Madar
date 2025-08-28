@@ -21,12 +21,18 @@
         </div>
 
         <!-- Filter Form -->
+       <!-- Filter Form -->
         <form method="GET" action="{{ route('projects.progress', $project->id) }}"
             class="row g-2 align-items-end mb-4 no-print">
             <div class="col-md-3">
-                <label class="form-label fw-semibold">{{ __('general.date') }}</label>
-                <input type="date" name="filter_date" class="form-control"
-                    value="{{ request('filter_date', \Carbon\Carbon::today()->format('Y-m-d')) }}">
+                <label class="form-label fw-semibold">{{ __('general.from_date') }}</label>
+                <input type="date" name="from_date" class="form-control"
+                    value="{{ request('from_date', \Carbon\Carbon::today()->subWeek()->format('Y-m-d')) }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">{{ __('general.to_date') }}</label>
+                <input type="date" name="to_date" class="form-control"
+                    value="{{ request('to_date', \Carbon\Carbon::today()->format('Y-m-d')) }}">
             </div>
             <div class="col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-primary">
@@ -86,100 +92,72 @@
                         </thead>
                         <tbody>
                             @foreach ($project->items as $index => $item)
-                                @php
-                                    $selectedDate = request('filter_date')
-                                        ? \Carbon\Carbon::parse(request('filter_date'))->startOfDay()
-                                        : \Carbon\Carbon::today()->startOfDay();
+                      @php
+    // استخدام البيانات المفلترة بدلاً من الحساب داخل القالب
+    $previousQuantity = $item->previous_progress;
+    $todayQuantity = $item->period_progress;
+    $totalCompleted = $item->total_completed;
+    $remaining = max($item->total_quantity - $totalCompleted, 0);
 
-                                    // الكميات الفعلية
-                                    $previousQuantity = $item->dailyProgress
-                                        ->filter(fn($p) => \Carbon\Carbon::parse($p->progress_date)->lt($selectedDate))
-                                        ->sum('quantity');
+    // النسب المئوية
+    $previousPercentage = $item->total_quantity > 0
+        ? round(($previousQuantity / $item->total_quantity) * 100, 2)
+        : 0;
 
-                                    $todayQuantity = $item->dailyProgress
-                                        ->filter(
-                                            fn($p) => \Carbon\Carbon::parse($p->progress_date)->isSameDay(
-                                                $selectedDate,
-                                            ),
-                                        )
-                                        ->sum('quantity');
+    $todayPercentage = $item->total_quantity > 0
+        ? round(($todayQuantity / $item->total_quantity) * 100, 2)
+        : 0;
 
-                                    $totalCompleted = abs($previousQuantity + $todayQuantity);
-                                    $remaining = max($item->total_quantity - $totalCompleted, 0);
+    $totalCompletedPercentage = $item->total_quantity > 0
+        ? round(($totalCompleted / $item->total_quantity) * 100, 2)
+        : 0;
 
-                                    // النسب الفعلية
-                                    $previousPercentage =
-                                        $item->total_quantity > 0
-                                            ? round(($previousQuantity / $item->total_quantity) * 100, 2)
-                                            : 0;
-                                    $todayPercentage =
-                                        $item->total_quantity > 0
-                                            ? round(($todayQuantity / $item->total_quantity) * 100, 2)
-                                            : 0;
-                                    $totalCompletedPercentage =
-                                        $item->total_quantity > 0
-                                            ? round(($totalCompleted / $item->total_quantity) * 100, 2)
-                                            : 0;
-                                    $remainingPercentage =
-                                        $item->total_quantity > 0
-                                            ? round(($remaining / $item->total_quantity) * 100, 2)
-                                            : 0;
+    $remainingPercentage = $item->total_quantity > 0
+        ? round(($remaining / $item->total_quantity) * 100, 2)
+        : 0;
 
-                                    // المخطط (باستخدام selectedDate مش yesterday)
-                                    $startDate = \Carbon\Carbon::parse($project->start_date)->startOfDay();
-                                    $endDate = $project->end_date ? \Carbon\Carbon::parse($project->end_date) : null;
-                                    $totalDays = $startDate && $endDate ? $startDate->diffInDays($endDate) : 1;
+    // حساب الكميات المخططة
+    $startDate = \Carbon\Carbon::parse($project->start_date)->startOfDay();
+    $endDate = $project->end_date ? \Carbon\Carbon::parse($project->end_date) : null;
 
-                                    $daysCompleted =
-                                        $startDate && $selectedDate
-                                            ? $startDate->diffInDays(min($selectedDate->copy()->subDay(), $endDate))
-                                            : 0;
+    if ($startDate && $endDate) {
+        $totalDays = $startDate->diffInDays($endDate);
+        $daysUntilFromDate = $startDate->diffInDays(\Carbon\Carbon::parse($fromDate));
+        $daysInPeriod = \Carbon\Carbon::parse($fromDate)->diffInDays(\Carbon\Carbon::parse($toDate)) + 1;
 
-                                    $expectedPrevious =
-                                        $totalDays > 0
-                                            ? round(($daysCompleted / $totalDays) * $item->total_quantity, 2)
-                                            : 0;
+        $expectedPrevious = min(round(($daysUntilFromDate / $totalDays) * $item->total_quantity, 2), $item->total_quantity);
+        $expectedToday = min(round(($daysInPeriod / $totalDays) * $item->total_quantity, 2), $item->total_quantity - $expectedPrevious);
+    } else {
+        $expectedPrevious = 0;
+        $expectedToday = 0;
+    }
 
-                                    $expectedToday =
-                                        $totalDays > 0 ? round((1 / $totalDays) * $item->total_quantity, 2) : 0;
+    // النسب المخططة
+    $previousPlannedPercentage = $item->total_quantity > 0
+        ? min(round(($expectedPrevious / $item->total_quantity) * 100, 2), 100)
+        : 0;
 
-                                    // ما يتعداش الكمية الكلية
-                                    $expectedPrevious = min($expectedPrevious, $item->total_quantity);
-                                    $expectedToday = min($expectedToday, $item->total_quantity - $expectedPrevious);
+    $todayPlannedPercentage = $item->total_quantity > 0
+        ? min(round(($expectedToday / $item->total_quantity) * 100, 2), 100)
+        : 0;
 
-                                    $previousPlannedPercentage =
-                                        $item->total_quantity > 0
-                                            ? min(round(($expectedPrevious / $item->total_quantity) * 100, 2), 100)
-                                            : 0;
-                                    $todayPlannedPercentage =
-                                        $item->total_quantity > 0
-                                            ? min(round(($expectedToday / $item->total_quantity) * 100, 2), 100)
-                                            : 0;
-                                    $completedPlannedPercentage =
-                                        $item->total_quantity > 0
-                                            ? min(
-                                                round(
-                                                    (($expectedPrevious + $expectedToday) / $item->total_quantity) *
-                                                        100,
-                                                    2,
-                                                ),
-                                                100,
-                                            )
-                                            : 0;
+    $completedPlannedPercentage = $item->total_quantity > 0
+        ? min(round((($expectedPrevious + $expectedToday) / $item->total_quantity) * 100, 2), 100)
+        : 0;
 
-                                    // الألوان حسب الأداء
-                                    $prevQtyClass = match ($previousQuantity <=> $expectedPrevious) {
-                                        1 => 'above-expected',
-                                        -1 => 'below-expected',
-                                        default => 'equal-expected',
-                                    };
-                                    $todayQtyClass = match ($todayQuantity <=> $expectedToday) {
-                                        1 => 'above-expected',
-                                        -1 => 'below-expected',
-                                        default => 'equal-expected',
-                                    };
-                                @endphp
+    // تحديد لون الأداء
+    $prevQtyClass = match (true) {
+        $previousQuantity > $expectedPrevious => 'above-expected',
+        $previousQuantity < $expectedPrevious => 'below-expected',
+        default => 'equal-expected',
+    };
 
+    $todayQtyClass = match (true) {
+        $todayQuantity > $expectedToday => 'above-expected',
+        $todayQuantity < $expectedToday => 'below-expected',
+        default => 'equal-expected',
+    };
+@endphp
                                 <tr>
                                     <td class="sl-cell">{{ $index + 1 }}</td>
                                     <td class="activity-cell">{{ $item->workItem->name }}</td>

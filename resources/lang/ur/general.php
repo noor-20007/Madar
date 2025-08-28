@@ -536,8 +536,13 @@ return [
     'actual_work_days' => 'اصل کام کے دن',
     'total_work_hours' => 'کل کام کے گھنٹے',
     'hours' => 'گھنٹے',
+'from_date' => 'من تاريخ',
+'to_date' => 'إلى تاريخ',
+    'select_type' => 'قسم منتخب کریں',
     'end_date_after_start_date' => 'اختتامی تاریخ شروعاتی تاریخ کے بعد ہونی چاہیے',
     'select_at_least_one_employee' => 'براہ کرم کم از کم ایک ملازم منتخب کریں',
     'calculated_automatically' => 'خود بخود حساب ہوگا',
+    'last_x_days' => 'آخری X دن',
     'fill_all_required_fields' => 'براہ کرم تمام ضروری فیلڈز بھریں',
+    'total_employees'=>'کل ملازمین'
 ];

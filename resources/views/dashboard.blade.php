@@ -560,7 +560,7 @@
 
                             <!-- فلتر نوع المشروع -->
                             <div class="col-md-2">
-                                <label for="type_id" class="form-label">{{ __('general.project_type') }}</label>
+                                <label for="type_id" class="form-label">{{ __('general.project__type') }}</label>
                                 <select name="type_id" id="type_id" class="form-select">
                                     <option value="">{{ __('general.select_type') }}</option>
                                     @foreach ($projectTypes as $type)
@@ -628,10 +628,10 @@
                 <div class="col-md-4">
                     <div class="stats-card">
                         <i class="fas fa-box icon"></i>
-                        <div class="label">{{ __('general.total_items') }}</div>
-                        <div class="value" id="itemsCount">{{ $itemsCount }}</div>
+                        <div class="label">{{ __('general.total_employees') }}</div>
+                        <div class="value" id="itemsCount">{{$teamMembersCount }}</div>
                         <div class="footer">
-                            <a href="{{ route('work-items.index') }}">
+                            <a href="{{ route('employees.index') }}">
                                 {{ __('general.view_all') }} <i class="fas fa-arrow-right"></i>
                             </a>
                         </div>
