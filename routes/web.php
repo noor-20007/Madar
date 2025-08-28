@@ -49,7 +49,7 @@ Route::get('/projects/{project}/progress', [ProjectController::class, 'progress'
     ->name('projects.progress');
 
 // Route::post('/dashboard/filter', [DashboardController::class, 'filter'])->name('dashboard.filter');
-
+Route::get('/projects/{project}/progress/export', [ProjectController::class, 'export'])->name('projects.progress.export');
 // Logout Route
 Route::post('/logout', [App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout')->middleware('auth');
 
