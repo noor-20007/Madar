@@ -8,9 +8,12 @@
         <div class="card-header text-white d-flex justify-content-between align-items-center"
              style="background: linear-gradient(120deg, #2c7be5 0%, #1a56ce 100%); border-radius: 0.75rem 0.75rem 0 0;">
             <h5 class="mb-0"><i class="fas fa-tasks me-2"></i> {{ __('general.daily_progress_title') }}</h5>
+            @can('dailyprogress-list')
             <a href="{{ route('daily-progress.index') }}" class="btn btn-light btn-sm">
                 <i class="fas fa-arrow-left me-1"></i> {{ __('general.back_to_list') }}
             </a>
+            @endcan
+
         </div>
 
         <div class="card-body bg-light">
@@ -64,9 +67,6 @@
                 </div>
 
                 <div class="d-flex justify-content-between mt-4">
-                    <a href="{{ route('daily-progress.index') }}" class="btn btn-outline-secondary">
-                        <i class="fas fa-list me-2"></i> {{ __('general.back_to_list') }}
-                    </a>
                     <button type="submit" class="btn btn-primary px-4">
                         <i class="fas fa-save me-2"></i> {{ __('general.save_progress') }}
                     </button>

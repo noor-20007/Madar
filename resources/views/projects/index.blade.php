@@ -10,7 +10,6 @@
             <i class="fas fa-plus me-1"></i> {{ __('projects.new') }}
         </a>
         @endcan
-
     </div>
 
     <div class="card border-0 rounded-0">
@@ -50,7 +49,9 @@
                                             @break
                                     @endswitch
                                 </td>
-                                <td>{{ $project->project_type ?? __('general.not_specified') }}</td>
+                                <td>
+                                    {{ $project->type ? $project->type->name : __('general.not_specified') }}
+                                </td>
                                 <td>{{ $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('Y-m-d') : '' }}</td>
                                 <td>{{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('Y-m-d') : '' }}</td>
                                 @canany (abilities: ['projects-view', 'projects-edit', 'projects-progress', 'projects-delete'])
@@ -92,6 +93,5 @@
                 </table>
             </div>
         </div>
-    </div>
     </div>
 @endsection

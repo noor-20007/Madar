@@ -82,65 +82,82 @@ public function index()
         return view('projects.create', compact('clients', 'workItems', 'employees', 'templates', 'projectTypes'));
     }
 
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'client_id' => 'required|exists:clients,id',
-            'start_date' => 'nullable|date',
-            'project_type' => 'nullable|string|max:255',
-            'status' => 'required|in:active,completed,pending',
-            'end_date' => 'nullable|date|after_or_equal:start_date',
-            'working_zone' => 'required|string|max:255',
-            'items' => 'required|array|min:1',
-            'items.*.work_item_id' => 'required|exists:work_items,id',
-            'items.*.total_quantity' => 'required|numeric|min:0.01',
-            'project_type_id' => 'required|exists:project_types,id',
+public function store(Request $request)
+{
+    $validated = $request->validate([
+        'name' => 'required|string|max:255',
+        'description' => 'nullable|string',
+        'client_id' => 'required|exists:clients,id',
+        'start_date' => 'required|date',
+        'project_type' => 'nullable|string|max:255',
+        'status' => 'required|in:active,completed,pending',
+        'end_date' => 'nullable|date|after_or_equal:start_date',
+        'working_zone' => 'required|string|max:255',
+        'items' => 'required|array|min:1',
+        'items.*.work_item_id' => 'required|exists:work_items,id',
+        'items.*.total_quantity' => 'required|numeric|min:0.01',
+        'items.*.estimated_daily_qty' => 'required|numeric|min:0.01',
+        'project_type_id' => 'required|exists:project_types,id',
+        'working_days' => 'required|integer|min:1|max:7',
+        'daily_work_hours' => 'required|integer|min:1|max:24',
+        'holidays' => 'nullable|integer|min:0',
+        'employees' => 'required|array',
+        'employees.*' => 'exists:employees,id',
+    ]);
 
-        ]);
-
-        // إنشاء المشروع
-        $project = Project::create([
-            'name' => $validated['name'],
-            'description' => $validated['description'],
-            'client_id' => $validated['client_id'],
-            'start_date' => $validated['start_date'],
-            'end_date' => $validated['end_date'],
-             'status' => $validated['status'],
-            'working_zone' => $validated['working_zone'],
-        'project_type_id' => $validated['project_type_id'], // ✅ بقى id
-        ]);
-
-        // إضافة بنود المشروع
-        foreach ($request->items as $item) {
-            $startDate = $validated['start_date'];
-            $endDate = $validated['end_date'];
-            $days = $startDate && $endDate ? Carbon::parse($startDate)->diffInDays(Carbon::parse($endDate)) + 1 : 1;
-            $dailyQuantity = $item['total_quantity'] / max($days, 1);
-
-            ProjectItem::create([
-                'project_id' => $project->id,
-                'work_item_id' => $item['work_item_id'],
-                'total_quantity' => $item['total_quantity'],
-                'completed_quantity' => 0,
-                'start_date' => $startDate,
-                'end_date' => $endDate,
-                'daily_quantity' => round($dailyQuantity, 2),
-                // Remove completion_percentage if it doesn't exist in the database
-            ]);
+    // حساب تاريخ الانتهاء بناءً على أطول بند
+    $maxDuration = 0;
+    foreach ($validated['items'] as $item) {
+        $duration = ceil($item['total_quantity'] / $item['estimated_daily_qty']);
+        if ($duration > $maxDuration) {
+            $maxDuration = $duration;
         }
-
-        // ربط الموظفين بالمشروع
-        if ($request->has('employees')) {
-            $project->employees()->sync($request->employees);
-        }
-
-        return redirect()
-            ->route('projects.show', $project->id)
-            ->with('success', 'تم إضافة المشروع بنجاح');
     }
 
+    $endDate = $maxDuration > 0
+        ? Carbon::parse($validated['start_date'])->addDays($maxDuration)
+        : null;
+
+    // إنشاء المشروع
+    $project = Project::create([
+        'name' => $validated['name'],
+        'description' => $validated['description'] ?? null,
+        'client_id' => $validated['client_id'],
+        'start_date' => $validated['start_date'],
+        'end_date' => $endDate,
+        'status' => $validated['status'],
+        'working_zone' => $validated['working_zone'],
+        'project_type_id' => $validated['project_type_id'],
+        'working_days' => $validated['working_days'],
+        'daily_work_hours' => $validated['daily_work_hours'],
+        'holidays' => $validated['holidays'] ?? 0,
+    ]);
+
+    // إضافة بنود المشروع
+    foreach ($validated['items'] as $item) {
+        $plannedEndDate = Carbon::parse($validated['start_date'])
+            ->addDays(ceil($item['total_quantity'] / $item['estimated_daily_qty']));
+
+        $project->items()->create([
+            'project_id' => $project->id,
+            'work_item_id' => $item['work_item_id'],
+            'total_quantity' => $item['total_quantity'],
+            'estimated_daily_qty' => $item['estimated_daily_qty'],
+            'completed_quantity' => 0,
+            'remaining_quantity' => $item['total_quantity'],
+            'start_date' => $validated['start_date'],
+            'end_date' => $plannedEndDate,
+            'planned_end_date' => $plannedEndDate,
+        ]);
+    }
+
+    // ربط الموظفين بالمشروع
+    $project->employees()->sync($validated['employees']);
+
+    return redirect()
+        ->route('projects.show', $project->id)
+        ->with('success', 'تم إضافة المشروع بنجاح');
+}
 
 public function show(Project $project)
 {
@@ -378,44 +395,49 @@ public function update(Request $request, Project $project)
         // سيتم تنفيذه لاحقاً
     }
 
-    public function progress(Project $project)
-    {
-        $project->load([
-            'client',
-            'items.workItem',
-            'items.dailyProgress.employee'
-        ]);
+public function progress(Project $project, Request $request)
+{
+    $project->load([
+        'client',
+        'items.workItem',
+        'items.dailyProgress.employee'
+    ]);
 
-        // حساب التقدم لكل بند
-        foreach ($project->items as $item) {
-            $today = \Carbon\Carbon::today()->format('Y-m-d');
-            $previousQuantity = $item->dailyProgress
-                ->where('progress_date', '<', $today)
-                ->sum('quantity');
+    // التاريخ المختار من الفلتر أو تاريخ اليوم
+    $selectedDate = $request->has('filter_date')
+        ? \Carbon\Carbon::parse($request->get('filter_date'))->format('Y-m-d')
+        : \Carbon\Carbon::today()->format('Y-m-d');
 
-            $todayQuantity = $item->dailyProgress
-                ->where('progress_date', $today)
-                ->sum('quantity');
+    // حساب التقدم لكل بند
+    foreach ($project->items as $item) {
+        $previousQuantity = $item->dailyProgress
+            ->where('progress_date', '<', $selectedDate)
+            ->sum('quantity');
 
-            $totalCompleted = $previousQuantity + $todayQuantity;
+        $todayQuantity = $item->dailyProgress
+            ->where('progress_date', $selectedDate)
+            ->sum('quantity');
 
-            $item->completed_quantity = $totalCompleted;
-            // Calculate progress percentage without storing it on the model
-            $progressPercentage = $item->total_quantity > 0
-                ? round(($totalCompleted / $item->total_quantity) * 100, 2)
-                : 0;
+        $totalCompleted = $previousQuantity + $todayQuantity;
 
-            // Add as a custom attribute for view usage
-            $item->progress_percentage = $progressPercentage;
-        }
+        $item->completed_quantity = $totalCompleted;
 
-        // حساب التقدم العام للمشروع
-        $totalProjectQuantity = $project->items->sum('total_quantity');
-        $totalCompletedQuantity = $project->items->sum('completed_quantity');
-        $projectProgress = $totalProjectQuantity > 0
-            ? round(($totalCompletedQuantity / $totalProjectQuantity) * 100, 2)
+        // نسبة التقدم
+        $progressPercentage = $item->total_quantity > 0
+            ? round(($totalCompleted / $item->total_quantity) * 100, 2)
             : 0;
 
-        return view('projects.progress', compact('project', 'projectProgress'));
+        $item->progress_percentage = $progressPercentage;
     }
+
+    // حساب التقدم العام للمشروع
+    $totalProjectQuantity = $project->items->sum('total_quantity');
+    $totalCompletedQuantity = $project->items->sum('completed_quantity');
+    $projectProgress = $totalProjectQuantity > 0
+        ? round(($totalCompletedQuantity / $totalProjectQuantity) * 100, 2)
+        : 0;
+
+    return view('projects.progress', compact('project', 'projectProgress', 'selectedDate'));
+}
+
 }

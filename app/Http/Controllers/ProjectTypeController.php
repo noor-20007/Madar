@@ -6,6 +6,14 @@ use Illuminate\Http\Request;
 use App\Models\ProjectType;
 class ProjectTypeController extends Controller
 {
+        public function __construct()
+{
+    $this->middleware('can:project-types-list')->only('index');
+    $this->middleware('can:project-types-create')->only(['create', 'store']);
+    $this->middleware('can:project-types-edit')->only(['edit', 'update']);
+    $this->middleware('can:project-types-delete')->only('destroy');
+    // $this->middleware('can:employees-permissions')->only('assignPermissions');
+}
     public function index()
     {
         $types = ProjectType::all();

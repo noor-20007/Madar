@@ -58,139 +58,152 @@
                             <option value="">{{ __('general.select_project_type') }}</option>
                             @foreach ($projectTypes as $type)
                                 <option value="{{ $type->id }}"
-                                    {{ old('project_type_id', $project->project_type_id ?? '') == $type->id ? 'selected' : '' }}>
+                                    {{ (old('project_type_id') ?? $project->project_type_id) == $type->id ? 'selected' : '' }}>
                                     {{ $type->name }}
                                 </option>
                             @endforeach
                         </select>
                     </div>
-                </div>
 
 
-                <div class="row g-3 mb-4">
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">{{ __('general.start_date') }}</label>
-                        <input type="date" name="start_date" class="form-control shadow-sm"
-                            value="{{ old('start_date', $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('Y-m-d') : '') }}"
-                            required>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ __('general.start_date') }}</label>
+                            <input type="date" name="start_date" class="form-control shadow-sm"
+                                value="{{ old('start_date', $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('Y-m-d') : '') }}"
+                                required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ __('general.end_date') }}</label>
+                            <input type="date" name="end_date" class="form-control shadow-sm"
+                                value="{{ old('end_date', $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('Y-m-d') : '') }}"
+                                required>
+                        </div>
+
                     </div>
 
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">{{ __('general.end_date') }}</label>
-                        <input type="date" name="end_date" class="form-control shadow-sm"
-                            value="{{ old('end_date', $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('Y-m-d') : '') }}"
-                            required>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">{{ __('general.description') }}</label>
+                        <textarea name="description" class="form-control shadow-sm" rows="3">{{ old('description', $project->description ?? '') }}</textarea>
                     </div>
 
-                </div>
-
-                <div class="mb-4">
-                    <label class="form-label fw-semibold">{{ __('general.description') }}</label>
-                    <textarea name="description" class="form-control shadow-sm" rows="3">{{ old('description', $project->description ?? '') }}</textarea>
-                </div>
-
-                {{-- Work Settings --}}
-                <hr class="my-4">
-                <h6 class="fw-bold text-primary"><i class="fas fa-cogs me-2"></i>{{ __('general.work_settings') }}</h6>
-                <div class="row g-3 mb-4">
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">{{ __('general.working_days_per_week') }}</label>
-                        <input type="number" name="working_days" class="form-control shadow-sm" min="1"
-                            max="7" value="{{ old('working_days', $project->working_days ?? 5) }}" required>
-                        <small class="text-muted">{{ __('general.working_days_note') }}</small>
+                    {{-- Work Settings --}}
+                    <hr class="my-4">
+                    <h6 class="fw-bold text-primary"><i class="fas fa-cogs me-2"></i>{{ __('general.work_settings') }}</h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">{{ __('general.working_days_per_week') }}</label>
+                            <input type="number" name="working_days" class="form-control shadow-sm" min="1"
+                                max="7" value="{{ old('working_days', $project->working_days ?? 5) }}" required>
+                            <small class="text-muted">{{ __('general.working_days_note') }}</small>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">{{ __('general.daily_work_hours') }}</label>
+                            <input type="number" name="daily_work_hours" class="form-control shadow-sm" min="1"
+                                max="24" value="{{ old('daily_work_hours', $project->daily_work_hours ?? 8) }}"
+                                required>
+                            <small class="text-muted">{{ __('general.daily_hours_note') }}</small>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">{{ __('general.public_holidays') }}</label>
+                            <input type="number" name="holidays" class="form-control shadow-sm" min="0"
+                                value="{{ old('holidays', $project->holidays ?? 0) }}">
+                            <small class="text-muted">{{ __('general.holidays_note') }}</small>
+                        </div>
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">{{ __('general.daily_work_hours') }}</label>
-                        <input type="number" name="daily_work_hours" class="form-control shadow-sm" min="1"
-                            max="24" value="{{ old('daily_work_hours', $project->daily_work_hours ?? 8) }}" required>
-                        <small class="text-muted">{{ __('general.daily_hours_note') }}</small>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">{{ __('general.public_holidays') }}</label>
-                        <input type="number" name="holidays" class="form-control shadow-sm" min="0"
-                            value="{{ old('holidays', $project->holidays ?? 0) }}">
-                        <small class="text-muted">{{ __('general.holidays_note') }}</small>
-                    </div>
-                </div>
 
-                <div class="alert alert-info shadow-sm rounded-3">
-                    <h6 class="fw-bold"><i
-                            class="fas fa-hourglass-half me-2"></i>{{ __('general.actual_project_duration') }}</h6>
-                    <div id="project-duration-calculation">
-                        {{ __('general.project_duration_placeholder') }}
+                    <div class="alert alert-info shadow-sm rounded-3">
+                        <h6 class="fw-bold"><i
+                                class="fas fa-hourglass-half me-2"></i>{{ __('general.actual_project_duration') }}</h6>
+                        <div id="project-duration-calculation">
+                            {{ __('general.project_duration_placeholder') }}
+                        </div>
                     </div>
-                </div>
 
-                {{-- Template Selection --}}
-                <hr class="my-4">
-                <h6 class="fw-bold text-primary"><i class="fas fa-layer-group me-2"></i>{{ __('general.choose_template') }}
-                </h6>
-                <div class="mb-4">
-                    <select id="template_id" class="form-select shadow-sm">
-                        <option value="">-- {{ __('general.choose') }} --</option>
-                        @foreach ($templates as $template)
-                            <option value="{{ $template['id'] }}" data-items='@json($template['items'])'
-                                @if (old('template_id', $project->template_id ?? '') == $template['id']) selected @endif>
-                                {{ $template['name'] }}
+                    {{-- Template Selection --}}
+                    <hr class="my-4">
+                    <h6 class="fw-bold text-primary"><i
+                            class="fas fa-layer-group me-2"></i>{{ __('general.choose_template') }}
+                    </h6>
+                    <div class="mb-4">
+                        <select id="template_id" class="form-select shadow-sm">
+                            <option value="">-- {{ __('general.choose') }} --</option>
+                            @foreach ($templates as $template)
+                                <option value="{{ $template['id'] }}" data-items='@json($template['items'])'
+                                    @if (old('template_id', $project->template_id ?? '') == $template['id']) selected @endif>
+                                    {{ $template['name'] }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <input type="hidden" name="template_id" id="template_id_input"
+                            value="{{ old('template_id', $project->template_id ?? '') }}">
+                        <small class="text-muted d-block mt-1">{{ __('general.template_note') }}</small>
+                    </div>
+
+                    {{-- Work Items --}}
+                    <h6 class="fw-bold text-primary"><i
+                            class="fas fa-tasks me-2"></i>{{ __('general.select_items_for_project') }}</h6>
+                    <select id="work-items-select" class="form-select shadow-sm mb-3" multiple>
+                        @foreach ($workItems as $item)
+                            <option value="{{ $item->id }}" data-unit="{{ $item->unit }}"
+                                @if (in_array($item->id, old('items') ? array_keys(old('items')) : $project->items->pluck('id')->toArray() ?? [])) selected @endif>
+                                {{ $item->name }} ({{ $item->unit }})
                             </option>
                         @endforeach
                     </select>
-                    <input type="hidden" name="template_id" id="template_id_input"
-                        value="{{ old('template_id', $project->template_id ?? '') }}">
-                    <small class="text-muted d-block mt-1">{{ __('general.template_note') }}</small>
-                </div>
+                    <small class="text-muted">{{ __('general.select_multiple_items') }}</small>
+                    <table class="table table-bordered table-striped align-middle shadow-sm" id="selected-items-table">
+                        <thead class="table-primary">
+                            <tr>
+                                <th>{{ __('general.item_name') }}</th>
+                                <th>{{ __('general.unit') }}</th>
+                                <th>{{ __('general.total_quantity') }}</th>
+                                <th>{{ __('general.actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="selected-items-container"></tbody>
+                    </table>
+                    >
 
-                {{-- Work Items --}}
-                <h6 class="fw-bold text-primary"><i
-                        class="fas fa-tasks me-2"></i>{{ __('general.select_items_for_project') }}</h6>
-                <select id="work-items-select" class="form-select shadow-sm mb-3" multiple>
-                    @foreach ($workItems as $item)
-                        <option value="{{ $item->id }}" data-unit="{{ $item->unit }}"
-                            @if (in_array($item->id, old('items') ? array_keys(old('items')) : $project->items->pluck('id')->toArray() ?? [])) selected @endif>
-                            {{ $item->name }} ({{ $item->unit }})
-                        </option>
-                    @endforeach
-                </select>
-                <small class="text-muted">{{ __('general.select_multiple_items') }}</small>
-                <div id="selected-items-container" class="mt-3"></div>
-
-                {{-- Working Zone & Employees --}}
-                <hr class="my-4">
-                <div class="mb-4">
-                    <label for="working_zone" class="form-label fw-semibold">{{ __('general.working_zone') }}</label>
-                    <input type="text" class="form-control shadow-sm" id="working_zone" name="working_zone"
-                        value="{{ old('working_zone', $project->working_zone ?? '') }}" required>
-                </div>
-
-                <div class="mb-4">
-                    <label class="form-label fw-semibold">{{ __('general.employees') }}</label>
-                    <div class="border rounded-3 p-3 bg-light shadow-sm" style="max-height: 200px; overflow-y: auto;">
-                        @foreach ($employees as $employee)
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="employees[]"
-                                    id="employee_{{ $employee->id }}" value="{{ $employee->id }}"
-                                    @if (in_array($employee->id, old('employees', $project->employees->pluck('id')->toArray()))) checked @endif>
-                                <label class="form-check-label" for="employee_{{ $employee->id }}">
-                                    {{ $employee->name }}
-                                    @if ($employee->position)
-                                        <small class="text-muted">({{ $employee->position }})</small>
-                                    @endif
-                                </label>
-                            </div>
-                        @endforeach
+                    {{-- Working Zone & Employees --}}
+                    <hr class="my-4">
+                    <div class="mb-4">
+                        <label for="working_zone" class="form-label fw-semibold">{{ __('general.working_zone') }}</label>
+                        <input type="text" class="form-control shadow-sm" id="working_zone" name="working_zone"
+                            value="{{ old('working_zone', $project->working_zone ?? '') }}" required>
                     </div>
-                    <small class="text-muted">{{ __('general.select_multiple_by_clicking') }}</small>
-                </div>
 
-                {{-- Buttons --}}
-                <div class="text-end">
-                    <button type="submit" class="btn btn-success shadow-sm px-4">
-                        <i class="fas fa-save me-1"></i> {{ __('general.save_changes') }}
-                    </button>
-                    <a href="{{ route('projects.index') }}" class="btn btn-secondary shadow-sm px-4">
-                        <i class="fas fa-times me-1"></i> {{ __('general.cancel') }}
-                    </a>
-                </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">{{ __('general.employees') }}</label>
+                        <div class="border rounded-3 p-3 bg-light shadow-sm" style="max-height: 200px; overflow-y: auto;">
+                            @foreach ($employees as $employee)
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="employees[]"
+                                        id="employee_{{ $employee->id }}" value="{{ $employee->id }}"
+                                        @if (in_array($employee->id, old('employees', $project->employees->pluck('id')->toArray()))) checked @endif>
+                                    <label class="form-check-label" for="employee_{{ $employee->id }}">
+                                        {{ $employee->name }}
+                                        @if ($employee->position)
+                                            <small class="text-muted">({{ $employee->position }})</small>
+                                        @endif
+                                    </label>
+                                </div>
+                            @endforeach
+                        </div>
+                        <small class="text-muted">{{ __('general.select_multiple_by_clicking') }}</small>
+                    </div>
+
+                    {{-- Buttons --}}
+                    <div class="text-end">
+                        <button type="submit" class="btn btn-success shadow-sm px-4">
+                            <i class="fas fa-save me-1"></i> {{ __('general.save_changes') }}
+                        </button>
+                        <a href="{{ route('projects.index') }}" class="btn btn-secondary shadow-sm px-4">
+                            <i class="fas fa-times me-1"></i> {{ __('general.cancel') }}
+                        </a>
+                    </div>
             </form>
         </div>
     </div>
@@ -221,48 +234,44 @@
             const templateHiddenInput = document.getElementById('template_id_input');
             let currentTemplateId = templateHiddenInput.value || null;
 
-            // دالة لإضافة عنصر إلى الحاوية (نفسها الموجودة في صفحة create)
+            // دالة لإضافة عنصر إلى الجدول (نفسها الموجودة في صفحة create)
             function addItemToContainer(itemId, quantity = '', fallback = null, source = null) {
-                if (document.querySelector(`.item-card[data-item-id="${itemId}"]`)) return;
+                if (document.querySelector(`#selected-items-container tr[data-item-id="${itemId}"]`)) return;
 
                 const item = workItems.find(i => i.id == itemId) || fallback;
                 const name = item?.name || `Item #${itemId}`;
                 const unit = item?.unit || '';
 
-                const card = document.createElement('div');
-                card.className = 'card shadow-sm mb-3 item-card';
-                card.dataset.itemId = itemId;
-                if (source) card.dataset.templateSource = source;
+                const row = document.createElement('tr');
+                row.dataset.itemId = itemId;
+                if (source) row.dataset.templateSource = source;
 
-                card.innerHTML = `
-            <div class="card-body">
-                <input type="hidden" name="items[${itemId}][work_item_id]" value="${itemId}">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h6 class="mb-0 fw-bold">${name} ${unit ? `(${unit})` : ''}</h6>
+                row.innerHTML = `
+                <td>
+                    ${name}
+                    <input type="hidden" name="items[${itemId}][work_item_id]" value="${itemId}">
+                </td>
+                <td>${unit}</td>
+                <td>
+                    <input type="number" step="0.01" min="0"
+                           name="items[${itemId}][total_quantity]"
+                           class="form-control"
+                           value="${quantity || ''}" required>
+                </td>
+                <td>
                     <button type="button" class="btn btn-sm btn-outline-danger remove-item">
-                        <i class="fas fa-times"></i>
+                        <i class="fas fa-trash"></i>
                     </button>
-                </div>
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <label class="form-label">${translations.total_quantity}</label>
-                        <input type="number" step="0.01" min="0"
-                               name="items[${itemId}][total_quantity]"
-                               class="form-control"
-                               value="${quantity || ''}"
-                               required>
-                    </div>
-                </div>
-            </div>
-        `;
+                </td>
+            `;
 
-                container.appendChild(card);
+                container.appendChild(row);
 
                 const option = [...workItemsSelect.options].find(o => o.value == itemId);
                 if (option) option.selected = true;
 
-                card.querySelector('.remove-item').addEventListener('click', function() {
-                    card.remove();
+                row.querySelector('.remove-item').addEventListener('click', function() {
+                    row.remove();
                     const option = [...workItemsSelect.options].find(o => o.value == itemId);
                     if (option) option.selected = false;
                 });
@@ -280,10 +289,11 @@
                 const templateId = this.value;
                 templateHiddenInput.value = templateId || '';
 
+                // امسح العناصر المضافة من التيمبلت السابق
                 if (currentTemplateId) {
                     document.querySelectorAll(
-                        `.item-card[data-template-source="template-${currentTemplateId}"]`).forEach(
-                        el => el.remove());
+                        `#selected-items-container tr[data-template-source="template-${currentTemplateId}"]`
+                    ).forEach(el => el.remove());
                 }
 
                 if (!templateId) {
@@ -348,8 +358,8 @@
 
                 document.getElementById('project-duration-calculation').innerHTML =
                     `<p>${translations.total_days}: ${diffDays} ${translations.days}</p>
-                     <p>${translations.actual_work_days}: ${actualDays} ${translations.days}</p>
-                     <p>${translations.total_work_hours}: ${totalHours} ${translations.hours}</p>`;
+                 <p>${translations.actual_work_days}: ${actualDays} ${translations.days}</p>
+                 <p>${translations.total_work_hours}: ${totalHours} ${translations.hours}</p>`;
             }
 
             // أحداث لحساب المدة
@@ -393,6 +403,7 @@
             calculateProjectDuration();
         });
     </script>
+
     <style>
         .form-check {
             padding: 8px 10px;

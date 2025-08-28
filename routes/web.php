@@ -8,7 +8,7 @@ use App\Http\Controllers\WorkItemController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ProjectItemController;
-use App\Http\Controllers\DashboardController;
+
 use App\Http\Controllers\LangController;
 use App\Http\Controllers\LocalizationController;
 use App\Http\Controllers\ProjectTemplateController;
@@ -16,6 +16,9 @@ use App\Http\Controllers\ProjectTypeController;
 
 
 use Spatie\Permission\Models\Permission;
+use App\Http\Controllers\DashboardController;
+
+Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
 Route::resource('project-templates', ProjectTemplateController::class);
 Route::get('/project-templates/{id}/items', function ($id) {
@@ -42,8 +45,10 @@ Route::middleware(['guest'])->group(function () {
     Route::post('/password/reset', [App\Http\Controllers\Auth\ResetPasswordController::class, 'reset'])->name('password.update');
 });
 
+Route::get('/projects/{project}/progress', [ProjectController::class, 'progress'])
+    ->name('projects.progress');
 
-Route::post('/dashboard/filter', [DashboardController::class, 'filter'])->name('dashboard.filter');
+// Route::post('/dashboard/filter', [DashboardController::class, 'filter'])->name('dashboard.filter');
 
 // Logout Route
 Route::post('/logout', [App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout')->middleware('auth');

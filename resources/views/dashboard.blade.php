@@ -278,7 +278,7 @@
             font-weight: 600;
             transition: var(--transition);
             /* height: 100%;
-            width: 100%; */
+                    width: 100%; */
             box-shadow: 0 4px 6px rgba(67, 97, 238, 0.2);
         }
 
@@ -526,76 +526,102 @@
         <div class="container mb-5">
             <!-- Filters Section -->
             <div class="filter-section">
-                <form id="filterForm" action="{{ route('dashboard.filter') }}" method="GET">
-                    <div class="row g-3">
-                        <div class="col-md-3">
-                            <label for="dateRangeFilter" class="form-label">{{ __('general.date_range') }}</label>
-                            <select class="form-select" id="dateRangeFilter" name="date_range">
-                                <option value="7">{{ __('general.last_7_days') }}</option>
-                                <option value="30" selected>{{ __('general.last_30_days') }}</option>
-                                <option value="90">{{ __('general.last_90_days') }}</option>
-                                <option value="365">{{ __('general.this_year') }}</option>
-                            </select>
-                        </div>
-                        <div class="col-md-3">
-                            <label for="statusFilter" class="form-label">{{ __('general.project_status') }}</label>
-                            <select class="form-select" id="statusFilter" name="status">
-                                <option value="all">{{ __('general.all_statuses') }}</option>
-                                <option value="active">{{ __('general.active') }}</option>
-                                <option value="completed">{{ __('general.completed') }}</option>
-                                <option value="pending">{{ __('general.pending') }}</option>
-                            </select>
-                        </div>
-                        <div class="col-md-3">
-                            <label for="teamFilter" class="form-label">{{ __('general.team_member') }}</label>
-                            <select class="form-select" id="teamFilter" name="team_member">
-                                <option value="all">{{ __('general.all_members') }}</option>
-                                @foreach ($teamMembers as $member)
-                                    <option value="{{ $member->id }}">{{ $member->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-3 d-flex align-items-end">
-                            <button type="submit" class="btn btn-sm btn-filter" id="applyFilters">
-                                <i class="fas fa-filter me-2"></i>{{ __('general.apply_filters') }}
-                            </button>
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label fw-semibold">{{ __('general.project__type') }}</label>
-                            <select name="project_type" class="form-select shadow-sm rounded-pill">
-                                <option value="all">{{ __('general.all') }}</option>
-                                @foreach ($projectTypes as $type)
-                                    <option value="{{ $type->id }}">{{ $type->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                            {{-- فلتر المشروع --}}
-    <div class="col-md-3">
-        <select name="project_id" class="form-select">
-            <option value="">{{ __('اختر المشروع') }}</option>
-            @foreach($allProjects as $project)
-                <option value="{{ $project->id }}" {{ request('project_id') == $project->id ? 'selected' : '' }}>
-                    {{ $project->name }}
-                </option>
-            @endforeach
-        </select>
-    </div>
+                <div class="filter-section">
+                    <form action="{{ route('dashboard') }}" method="GET" id="filterForm">
+                        <div class="row g-3">
+                            <!-- فلتر الحالة -->
+                            <div class="col-md-2">
+                                <label for="status" class="form-label">{{ __('general.status') }}</label>
+                                <select name="status" id="status" class="form-select">
+                                    <option value="all" {{ request('status') == 'all' ? 'selected' : '' }}>
+                                        {{ __('general.all') }}</option>
+                                    <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>
+                                        {{ __('general.active') }}</option>
+                                    <option value="completed" {{ request('status') == 'completed' ? 'selected' : '' }}>
+                                        {{ __('general.completed') }}</option>
+                                    <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>
+                                        {{ __('general.pending') }}</option>
+                                </select>
+                            </div>
 
-    {{-- فلتر البند --}}
-    <div class="col-md-3">
-        <select name="item_id" class="form-select">
-            <option value="">{{ __('اختر البند') }}</option>
-            @foreach($allItems as $item)
-                <option value="{{ $item->id }}" {{ request('item_id') == $item->id ? 'selected' : '' }}>
-                    {{ $item->name }}
-                </option>
-            @endforeach
-        </select>
-    </div>
+                            <!-- فلتر الموظف -->
+                            <div class="col-md-2">
+                                <label for="employee_id" class="form-label">{{ __('general.employee') }}</label>
+                                <select name="employee_id" id="employee_id" class="form-select">
+                                    <option value="">{{ __('general.select_employee') }}</option>
+                                    @foreach ($teamMembers as $member)
+                                        <option value="{{ $member->id }}"
+                                            {{ request('employee_id') == $member->id ? 'selected' : '' }}>
+                                            {{ $member->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
 
-                    </div>
-                </form>
+                            <!-- فلتر نوع المشروع -->
+                            <div class="col-md-2">
+                                <label for="type_id" class="form-label">{{ __('general.project_type') }}</label>
+                                <select name="type_id" id="type_id" class="form-select">
+                                    <option value="">{{ __('general.select_type') }}</option>
+                                    @foreach ($projectTypes as $type)
+                                        <option value="{{ $type->id }}"
+                                            {{ request('type_id') == $type->id ? 'selected' : '' }}>
+                                            {{ $type->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <!-- فلتر المشروع -->
+                            <div class="col-md-2">
+                                <label for="project_id" class="form-label">{{ __('general.project') }}</label>
+                                <select name="project_id" id="project_id" class="form-select">
+                                    <option value="">{{ __('general.select_project') }}</option>
+                                    @foreach ($allProjects as $proj)
+                                        <option value="{{ $proj->id }}"
+                                            {{ request('project_id') == $proj->id ? 'selected' : '' }}>
+                                            {{ $proj->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <!-- فلتر البند -->
+                            <div class="col-md-2">
+                                <label for="item_id" class="form-label">{{ __('general.item') }}</label>
+                                <select name="item_id" id="item_id" class="form-select">
+                                    <option value="">{{ __('general.select_item') }}</option>
+                                    @foreach ($allItems as $item)
+                                        <option value="{{ $item->id }}"
+                                            {{ request('item_id') == $item->id ? 'selected' : '' }}>
+                                            {{ $item->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <!-- فلتر النطاق الزمني -->
+                            <div class="col-md-2">
+                                <label for="date_range" class="form-label">{{ __('general.date_range') }}</label>
+                                <input type="number" name="date_range" id="date_range" class="form-control"
+                                    placeholder="{{ __('general.last_x_days') }}" value="{{ request('date_range') }}">
+                            </div>
+
+                            <!-- زر التطبيق -->
+                            <div class="col-md-12 text-end mt-3">
+                                <button type="submit" class="btn btn-filter" id="applyFilters">
+                                    <i class="fas fa-filter me-2"></i>{{ __('general.apply_filters') }}
+                                </button>
+                                <a href="{{ route('dashboard') }}" class="btn btn-secondary ms-2">
+                                    <i class="fas fa-times me-2"></i>{{ __('general.reset') }}
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
             </div>
+
 
             <!-- Stats Cards -->
             <div class="row">
@@ -829,18 +855,22 @@
 
                     // Collect form data
                     const formData = new FormData(this);
+                    const params = new URLSearchParams(formData);
 
                     // Send AJAX request
-                    fetch('{{ route('dashboard.filter') }}', {
-                            method: 'POST',
+                    fetch('{{ route('dashboard') }}?' + params.toString(), {
+                            method: 'GET',
                             headers: {
-                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                                'Accept': 'application/json',
-                                'X-Requested-With': 'XMLHttpRequest'
-                            },
-                            body: formData
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Accept': 'application/json'
+                            }
                         })
-                        .then(response => response.json())
+                        .then(response => {
+                            if (!response.ok) {
+                                throw new Error('Network response was not ok');
+                            }
+                            return response.json();
+                        })
                         .then(data => {
                             // Update stats cards
                             document.getElementById('itemsCount').textContent = data.itemsCount;
@@ -865,27 +895,31 @@
                             let tableBody = '';
                             data.projects.forEach(project => {
                                 tableBody += `
-                            <tr>
-                                <td class="fw-semibold">${project.name}</td>
-                                <td>${project.start_date ? new Date(project.start_date).toLocaleDateString() : '—'}</td>
-                                <td>${project.end_date ? new Date(project.end_date).toLocaleDateString() : '—'}</td>
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        <div class="progress flex-grow-1 me-2">
-                                            <div class="progress-bar" style="width: ${project.progress}%"></div>
-                                        </div>
-                                        <small class="fw-semibold">${project.progress}%</small>
+                        <tr>
+                            <td class="fw-semibold">${project.name}</td>
+                            <td>${project.start_date ? new Date(project.start_date).toLocaleDateString() : '—'}</td>
+                            <td>${project.end_date ? new Date(project.end_date).toLocaleDateString() : '—'}</td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="progress flex-grow-1 me-2">
+                                        <div class="progress-bar" style="width: ${project.progress}%"></div>
                                     </div>
-                                </td>
-                                <td>
-                                    <span class="badge badge-status ${getStatusClass(project.status)}">
-                                        ${getStatusText(project.status)}
-                                    </span>
-                                </td>
-                            </tr>
-                        `;
+                                    <small class="fw-semibold">${project.progress}%</small>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge badge-status ${getStatusClass(project.status)}">
+                                    ${getStatusText(project.status)}
+                                </span>
+                            </td>
+                        </tr>
+                    `;
                             });
                             document.getElementById('projectsTableBody').innerHTML = tableBody;
+
+                            // Update URL without reloading page
+                            window.history.replaceState({}, '', '{{ route('dashboard') }}?' + params
+                                .toString());
 
                             // Restore button state
                             button.innerHTML = originalText;

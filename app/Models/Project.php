@@ -22,7 +22,7 @@ class Project extends Model{
         'end_date',
         'status',
         'working_zone',
-         'project_type'
+        'project_type_id',
     ];
 
  // في موديل Project

@@ -16,223 +16,139 @@ use Illuminate\Database\Eloquent\Builder;
 
 class DashboardController extends Controller
 {
-    public function index()
-    {
-        $progress = $this->calculateOverallProgress();
-        $itemsCount = WorkItem::count();
-        $dailyFormsCount = DailyProgress::distinct('progress_date')->count();
-        $projectsCount = Project::count();
-            $allProjects = Project::all();
-    $allItems = WorkItem::all();
-        // بيانات المخططات
-        $projectProgressData = $this->getProjectProgressData();
-        $projectStatusData = $this->getProjectStatusData();
+public function index(Request $request)
+{
+    // قاعدة الاستعلام الأساسية
+    $query = Project::query();
 
-        // بيانات الجدول
-        $projects = Project::withCount('items')
-            ->withSum('dailyProgress', 'quantity')
-            ->get()
-            ->map(function($project) {
-                $totalQuantity = $project->items->sum('total_quantity');
-                $completedQuantity = $project->daily_progress_sum_quantity;
-
-                $project->progress = $totalQuantity > 0
-                    ? round(($completedQuantity / $totalQuantity) * 100)
-                    : 0;
-
-                $project->total_quantity = $totalQuantity;
-                return $project;
-            });
-            $projectTypes = ProjectType::all();
-
-
-
-        // أعضاء الفريق للفلتر
-        $teamMembers = Employee::all();
-
-        return view('dashboard', compact(
-            'progress',
-            'itemsCount',
-            'dailyFormsCount',
-            'projectsCount',
-            'projectProgressData',
-            'projectStatusData',
-            'projects',
-            'teamMembers',
-            'projectTypes',
-            'allProjects',
-            'allItems',
-            'allItems'
-        ));
+    // فلترة حسب الحالة
+    if ($request->status && $request->status != 'all') {
+        $query->where('status', $request->status);
     }
 
+    // فلترة حسب الموظف
+  // فلترة حسب الموظف
+if ($request->employee_id) {
+    $query->whereHas('employees', function($q) use ($request) {
+        $q->where('employees.id', $request->employee_id);
+    });
+}
 
-public function filter(Request $request)
-{
-    Log::info('==== FILTER FUNCTION STARTED ====');
+    // فلترة حسب نوع المشروع
+    if ($request->type_id) {
+        $query->where('project_type_id', $request->type_id);
+    }
 
-    try {
-        // 1. فلترة حسب النطاق الزمني
-        $dateRange = (int) $request->input('date_range', 30);
-        $startDate = Carbon::now()->subDays($dateRange);
+    // فلترة حسب المشروع
+    if ($request->project_id) {
+        $query->where('id', $request->project_id);
+    }
 
-        Log::info("Date range: {$dateRange} days, Start date: {$startDate}");
+    // فلترة حسب البند
+    if ($request->item_id) {
+        $query->whereHas('items', function($q) use ($request) {
+            $q->where('work_item_id', $request->item_id);
+        });
+    }
 
-        // 2. فلترة حسب الحالة
-        $status = $request->input('status', 'all');
-        Log::info("Status filter: {$status}");
+    // فلترة حسب النطاق الزمني
+    if ($request->date_range) {
+        $query->where('created_at', '>=', now()->subDays($request->date_range));
+    }
 
-        // 3. فلترة حسب الموظف
-        $teamMemberId = $request->input('team_member', 'all');
-        Log::info("Team member filter: {$teamMemberId}");
+    // جلب المشاريع مع حساب التقدم
+    $projects = $query->with(['items', 'dailyProgress'])->get()->map(function ($project) {
+        $totalQuantity = $project->items->sum('total_quantity');
+        $completedQuantity = $project->dailyProgress->sum('quantity');
 
-        // 4. فلترة حسب نوع المشروع
-        $projectType = $request->input('project_type', 'all');
-        Log::info("Project type filter: {$projectType}");
+        $project->progress = $totalQuantity > 0
+            ? round(($completedQuantity / $totalQuantity) * 100)
+            : 0;
 
-        // 5. فلترة حسب مشروع معيّن
-        $projectId = $request->input('project_id', 'all');
-        Log::info("Project ID filter: {$projectId}");
+        $project->total_quantity = $totalQuantity;
+        return $project;
+    });
 
-        // 6. فلترة حسب البند
-        $itemId = $request->input('item_id', 'all');
-        Log::info("Item ID filter: {$itemId}");
+    // الحسابات العامة
+    $progress = $this->calculateOverallProgress();
+    $itemsCount = WorkItem::count();
+    $dailyFormsCount = DailyProgress::distinct('progress_date')->count();
+    $projectsCount = Project::count();
 
-        // 7. بناء الاستعلام الأساسي مع العلاقات
-        $projectsQuery = Project::with([
-            'items',
-            'dailyProgress' => function($query) use ($startDate) {
-                $query->where('progress_date', '>=', $startDate);
-            }
-        ]);
+    // بيانات المخططات
+    $projectProgressData = $this->getProjectProgressData($query);
+    $projectStatusData = $this->getProjectStatusData($query);
 
-        // ✅ تطبيق فلترة الحالة
-        if ($status !== 'all') {
-            $projectsQuery->where('status', $status);
-        }
+    // باقي البيانات للفلترة
+    $teamMembers = Employee::all();
+    $projectTypes = ProjectType::all();
+    $allProjects = Project::all();
+    $allItems = WorkItem::all();
 
-        // ✅ تطبيق فلترة الموظف
-        if ($teamMemberId !== 'all') {
-            $projectsQuery->whereHas('employees', function($query) use ($teamMemberId) {
-                $query->where('employees.id', $teamMemberId);
-            });
-        }
-
-        // ✅ تطبيق فلترة نوع المشروع
-        if ($projectType !== 'all') {
-            $projectsQuery->where('project_type_id', $projectType);
-        }
-
-        // ✅ تطبيق فلترة مشروع محدد
-        if ($projectId !== 'all') {
-            $projectsQuery->where('id', $projectId);
-        }
-
-        // ✅ تطبيق فلترة البند
-        if ($itemId !== 'all') {
-            $projectsQuery->whereHas('items', function ($q) use ($itemId) {
-                $q->where('work_item_id', $itemId);
-            });
-        }
-
-        // 8. جلب المشاريع مع العلاقات
-        $projects = $projectsQuery->get();
-        Log::info("Found {$projects->count()} projects after filters");
-
-        // 9. تجهيز بيانات المشاريع
-        $projectsWithData = [];
-
-        foreach ($projects as $project) {
-            try {
-                $totalQuantity = $project->items->sum('total_quantity');
-                $completedQuantity = $project->dailyProgress->sum('quantity');
-
-                $progress = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100) : 0;
-
-                $projectsWithData[] = [
-                    'id' => $project->id,
-                    'name' => $project->name,
-                    'start_date' => $project->start_date,
-                    'end_date' => $project->end_date,
-                    'status' => $project->status,
-                    'project_type' => $project->project_type, // لازم العلاقة تبقى معرفة في الموديل
-                    'progress' => $progress,
-                    'total_quantity' => $totalQuantity,
-                    'completed_quantity' => $completedQuantity
-                ];
-            } catch (\Exception $e) {
-                Log::warning("Error processing project {$project->id}: " . $e->getMessage());
-                continue;
-            }
-        }
-
-        Log::info("Processed " . count($projectsWithData) . " projects successfully");
-
-        // 10. حساب الإحصائيات العامة
-        $itemsCount = WorkItem::count();
-
-        $dailyFormsCount = DailyProgress::where('progress_date', '>=', $startDate)
-            ->distinct('progress_date')
-            ->count('progress_date');
-
-        $projectsCount = count($projectsWithData);
-
-        $totalQuantity = ProjectItem::sum('total_quantity');
-        $completedQuantity = DailyProgress::where('progress_date', '>=', $startDate)->sum('quantity');
-        $overallProgress = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100) : 0;
-
-        // 11. تجهيز بيانات المخططات
-        $projectProgressData = [
-            'labels' => array_column($projectsWithData, 'name'),
-            'data' => array_column($projectsWithData, 'progress')
-        ];
-
-        $statusCounts = [
-            'active' => 0,
-            'completed' => 0,
-            'pending' => 0
-        ];
-
-        foreach ($projectsWithData as $project) {
-            if (isset($statusCounts[$project['status']])) {
-                $statusCounts[$project['status']]++;
-            }
-        }
-
-        $projectStatusData = [
-            $statusCounts['active'],
-            $statusCounts['completed'],
-            $statusCounts['pending']
-        ];
-
-        Log::info('==== FILTER COMPLETED SUCCESSFULLY ====');
-
+    // إذا كان الطلب AJAX، إرجاع بيانات JSON
+    if ($request->ajax()) {
         return response()->json([
-            'success' => true,
             'itemsCount' => $itemsCount,
             'dailyFormsCount' => $dailyFormsCount,
             'projectsCount' => $projectsCount,
-            'progress' => $overallProgress,
+            'progress' => $progress,
             'projectProgressData' => $projectProgressData,
             'projectStatusData' => $projectStatusData,
-            'projects' => $projectsWithData
+            'projects' => $projects
         ]);
-
-    } catch (\Exception $e) {
-        Log::error('FILTER ERROR: ' . $e->getMessage());
-        Log::error('File: ' . $e->getFile());
-        Log::error('Line: ' . $e->getLine());
-
-        return response()->json([
-            'success' => false,
-            'message' => 'Error filtering data: ' . $e->getMessage()
-        ], 500);
     }
+
+    return view('dashboard', compact(
+        'progress',
+        'itemsCount',
+        'dailyFormsCount',
+        'projectsCount',
+        'projectProgressData',
+        'projectStatusData',
+        'projects',
+        'teamMembers',
+        'projectTypes',
+        'allProjects',
+        'allItems',
+        'request'
+    ));
 }
 
+private function getProjectProgressData($query = null)
+{
+    $projects = $query ? $query->with(['items', 'dailyProgress'])->get() : Project::with(['items', 'dailyProgress'])->get();
 
+    $labels = [];
+    $data = [];
 
+    foreach ($projects as $project) {
+        $totalQuantity = $project->items->sum('total_quantity');
+        $completedQuantity = $project->dailyProgress->sum('quantity');
 
+        $labels[] = $project->name;
+        $data[] = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100) : 0;
+    }
+
+    return [
+        'labels' => $labels,
+        'data' => $data
+    ];
+}
+
+private function getProjectStatusData($query = null)
+{
+    if ($query) {
+        $active = (clone $query)->where('status', 'active')->count();
+        $completed = (clone $query)->where('status', 'completed')->count();
+        $pending = (clone $query)->where('status', 'pending')->count();
+    } else {
+        $active = Project::where('status', 'active')->count();
+        $completed = Project::where('status', 'completed')->count();
+        $pending = Project::where('status', 'pending')->count();
+    }
+
+    return [$active, $completed, $pending];
+}
     private function calculateOverallProgress()
     {
         $totalQuantity = ProjectItem::sum('total_quantity');
@@ -240,34 +156,33 @@ public function filter(Request $request)
 
         return $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100) : 0;
     }
+    // private function getProjectProgressData()
+    // {
+    //     $projects = Project::with(['items', 'dailyProgress'])->get();
 
-    private function getProjectProgressData()
-    {
-        $projects = Project::with(['items', 'dailyProgress'])->get();
+    //     $labels = [];
+    //     $data = [];
 
-        $labels = [];
-        $data = [];
+    //     foreach ($projects as $project) {
+    //         $totalQuantity = $project->items->sum('total_quantity');
+    //         $completedQuantity = $project->dailyProgress->sum('quantity');
 
-        foreach ($projects as $project) {
-            $totalQuantity = $project->items->sum('total_quantity');
-            $completedQuantity = $project->dailyProgress->sum('quantity');
+    //         $labels[] = $project->name;
+    //         $data[] = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100) : 0;
+    //     }
 
-            $labels[] = $project->name;
-            $data[] = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100) : 0;
-        }
+    //     return [
+    //         'labels' => $labels,
+    //         'data' => $data
+    //     ];
+    // }
 
-        return [
-            'labels' => $labels,
-            'data' => $data
-        ];
-    }
-
-    private function getProjectStatusData()
-    {
-        return [
-            Project::where('status', 'active')->count(),
-            Project::where('status', 'completed')->count(),
-            Project::where('status', 'pending')->count()
-        ];
-    }
+    // private function getProjectStatusData()
+    // {
+    //     return [
+    //         Project::where('status', 'active')->count(),
+    //         Project::where('status', 'completed')->count(),
+    //         Project::where('status', 'pending')->count()
+    //     ];
+    // }
 }

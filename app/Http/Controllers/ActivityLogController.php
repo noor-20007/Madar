@@ -9,6 +9,10 @@ use Illuminate\Support\Facades\Auth;
 
 class ActivityLogController extends Controller
 {
+    public function __construct(){
+        $this->middleware('can:activity-logs-list')->only('index');
+
+    }
     /**
      * Display a listing of the activities.
      */
@@ -51,10 +55,10 @@ class ActivityLogController extends Controller
 
         // Get available log names for filter
         $logNames = Activity::distinct()->pluck('log_name')->filter()->values();
-        
+
         // Get available events for filter
         $events = Activity::distinct()->pluck('event')->filter()->values();
-        
+
         // Get available subject types for filter
         $subjectTypes = Activity::distinct()->pluck('subject_type')->filter()->values();
 
@@ -68,9 +72,9 @@ class ActivityLogController extends Controller
     {
         $userId = $userId ?? Auth::id();
         $user = \App\Models\User::findOrFail($userId);
-        
+
         $activities = ActivityLogService::getUserActivities($user, $request->log_name);
-        
+
         return view('activity-logs.user-activities', compact('activities', 'user'));
     }
 
@@ -81,7 +85,7 @@ class ActivityLogController extends Controller
     {
         $subject = $subjectType::findOrFail($subjectId);
         $activities = ActivityLogService::getSubjectActivities($subject, $request->log_name);
-        
+
         return view('activity-logs.subject-activities', compact('activities', 'subject'));
     }
 
@@ -91,7 +95,7 @@ class ActivityLogController extends Controller
     public function show(Activity $activity)
     {
         $activity->load(['causer', 'subject']);
-        
+
         return view('activity-logs.show', compact('activity'));
     }
 
