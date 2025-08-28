@@ -294,7 +294,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // حساب تاريخ نهاية المشروع
+    // حساب تاريخ نهاية المشروع (الجزء المعدل)
     function calculateProjectEndDate() {
         const startDate = new Date(startDateInput.value);
         if (isNaN(startDate)) return;
@@ -311,8 +311,11 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        let workingDays = parseInt(document.querySelector('input[name="working_days"]').value) || 5;
+        let workingDaysPerWeek = parseInt(document.querySelector('input[name="working_days"]').value) || 5;
         let holidays = parseInt(document.querySelector('input[name="holidays"]').value || 0);
+
+        // تحديد أيام العمل بناءً على عدد أيام العمل في الأسبوع
+        let workDaysMap = getWorkDaysMap(workingDaysPerWeek);
 
         let remainingDays = maxDurationDays;
         let currentDate = new Date(startDate);
@@ -321,18 +324,34 @@ document.addEventListener('DOMContentLoaded', function () {
             currentDate.setDate(currentDate.getDate() + 1);
 
             const dayOfWeek = currentDate.getDay(); // 0 الأحد .. 6 السبت
-            if (workingDays < 7) {
-                const weekends = [5, 6]; // افتراض الجمعة+السبت إجازة
-                if (weekends.includes(dayOfWeek)) continue;
-            }
 
-            if (holidays > 0) { holidays--; continue; }
+            // التحقق إذا كان اليوم من أيام العمل المحددة
+            if (!workDaysMap[dayOfWeek]) continue;
+
+            // التحقق إذا كان هناك إجازات متبقية
+            if (holidays > 0) {
+                holidays--;
+                continue;
+            }
 
             remainingDays--;
         }
 
         endDateInput.value = currentDate.toISOString().split('T')[0];
         calculateProjectDuration();
+    }
+
+    // دالة مساعدة لتحديد أيام العمل بناءً على عدد أيام العمل في الأسبوع
+    function getWorkDaysMap(workingDaysPerWeek) {
+        // في هذا المثال، نعتبر أول X أيام من الأسبوع أيام عمل
+        // يمكنك تعديل هذا المنطق حسب احتياجاتك
+        let workDaysMap = {};
+
+        for (let i = 0; i < 7; i++) {
+            workDaysMap[i] = i < workingDaysPerWeek;
+        }
+
+        return workDaysMap;
     }
 
     // حساب مدة المشروع

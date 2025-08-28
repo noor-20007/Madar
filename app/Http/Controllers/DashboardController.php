@@ -74,6 +74,7 @@ if ($request->employee_id) {
     $itemsCount = WorkItem::count();
     $dailyFormsCount = DailyProgress::distinct('progress_date')->count();
     $projectsCount = Project::count();
+    $teamMembersCount = Employee::count();
 
     // بيانات المخططات
     $projectProgressData = $this->getProjectProgressData($query);
@@ -110,7 +111,8 @@ if ($request->employee_id) {
         'projectTypes',
         'allProjects',
         'allItems',
-        'request'
+        'request',
+        'teamMembersCount'
     ));
 }
 

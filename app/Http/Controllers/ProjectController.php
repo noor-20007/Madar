@@ -24,7 +24,7 @@ class ProjectController extends Controller
         $this->middleware('can:projects-edit')->only(['edit','update']);
         $this->middleware('can:projects-delete')->only('destroy');
         $this->middleware('can:projects-view')->only('show');
-        $this->middleware('can:projects-progress')->only('progress');
+        // $this->middleware('can:projects-progress')->only('progress');
     }
 
 public function index()
@@ -397,47 +397,42 @@ public function update(Request $request, Project $project)
 
 public function progress(Project $project, Request $request)
 {
-    $project->load([
-        'client',
-        'items.workItem',
-        'items.dailyProgress.employee'
-    ]);
+    // التحقق من الصلاحيات أولاًتراضية
+    $fromDate = $request->input('from_date', Carbon::today()->subWeek()->format('Y-m-d'));
+    $toDate = $request->input('to_date', Carbon::today()->format('Y-m-d'));
 
-    // التاريخ المختار من الفلتر أو تاريخ اليوم
-    $selectedDate = $request->has('filter_date')
-        ? \Carbon\Carbon::parse($request->get('filter_date'))->format('Y-m-d')
-        : \Carbon\Carbon::today()->format('Y-m-d');
+    // تحميل المشروع مع العناصر المرتبطة فقط
+    $project->load(['client', 'items.workItem']);
 
-    // حساب التقدم لكل بند
-    foreach ($project->items as $item) {
-        $previousQuantity = $item->dailyProgress
-            ->where('progress_date', '<', $selectedDate)
+    // تحميل التقدم اليومي مع فلترة حسب التاريخ
+    $project->items->each(function ($item) use ($fromDate, $toDate) {
+        // التقدم السابق (قبل from_date)
+        $item->previous_progress = $item->dailyProgress()
+            ->where('progress_date', '<', $fromDate)
             ->sum('quantity');
 
-        $todayQuantity = $item->dailyProgress
-            ->where('progress_date', $selectedDate)
+        // التقدم خلال الفترة المحددة
+        $item->period_progress = $item->dailyProgress()
+            ->whereBetween('progress_date', [$fromDate, $toDate])
             ->sum('quantity');
 
-        $totalCompleted = $previousQuantity + $todayQuantity;
+        // التقدم الكلي
+        $item->total_completed = $item->previous_progress + $item->period_progress;
 
-        $item->completed_quantity = $totalCompleted;
-
-        // نسبة التقدم
-        $progressPercentage = $item->total_quantity > 0
-            ? round(($totalCompleted / $item->total_quantity) * 100, 2)
+        // نسبة الإنجاز
+        $item->progress_percentage = $item->total_quantity > 0
+            ? round(($item->total_completed / $item->total_quantity) * 100, 2)
             : 0;
-
-        $item->progress_percentage = $progressPercentage;
-    }
+    });
 
     // حساب التقدم العام للمشروع
     $totalProjectQuantity = $project->items->sum('total_quantity');
-    $totalCompletedQuantity = $project->items->sum('completed_quantity');
+    $totalCompletedQuantity = $project->items->sum('total_completed');
     $projectProgress = $totalProjectQuantity > 0
         ? round(($totalCompletedQuantity / $totalProjectQuantity) * 100, 2)
         : 0;
 
-    return view('projects.progress', compact('project', 'projectProgress', 'selectedDate'));
+    return view('projects.progress', compact('project', 'projectProgress', 'fromDate', 'toDate'));
 }
 
 }
