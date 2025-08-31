@@ -595,6 +595,7 @@ return [
        'from_date' => 'From date',
     'to_date' => ' To date',
     'hours' => 'Hours',
+    'export_excel' => 'Export Excel',
     'end_date_after_start_date' => 'End date must be after start date',
     'select_at_least_one_employee' => 'Please select at least one employee',
     'calculated_automatically' => 'Will be calculated automatically',

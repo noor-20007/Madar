@@ -537,6 +537,7 @@ return [
     'total_work_hours' => 'کل کام کے گھنٹے',
     'hours' => 'گھنٹے',
 'from_date' => 'من تاريخ',
+'export_excel' => 'تصدير إلى Excel',
 'to_date' => 'إلى تاريخ',
     'select_type' => 'قسم منتخب کریں',
     'end_date_after_start_date' => 'اختتامی تاریخ شروعاتی تاریخ کے بعد ہونی چاہیے',
