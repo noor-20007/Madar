@@ -11,9 +11,10 @@
                 <h5 class="text-muted">{{ $project->name }} - {{ \Carbon\Carbon::now()->format('d-M-Y') }}</h5>
             </div>
             <div>
-                <button onclick="window.print()" class="btn btn-primary me-2">
-                    <i class="fas fa-print me-2"></i>{{ __('general.print_report') }}
-                </button>
+             <a href="{{ route('projects.progress.export', ['project' => $project->id, 'from_date' => $fromDate, 'to_date' => $toDate]) }}"
+   class="btn btn-success me-2">
+    <i class="fas fa-file-excel me-2"></i>{{ __('general.export_excel') }}
+</a>
                 <a href="{{ route('projects.show', $project) }}" class="btn btn-secondary">
                     <i class="fas fa-arrow-left me-2"></i>{{ __('general.back') }}
                 </a>
@@ -21,18 +22,17 @@
         </div>
 
         <!-- Filter Form -->
-       <!-- Filter Form -->
         <form method="GET" action="{{ route('projects.progress', $project->id) }}"
             class="row g-2 align-items-end mb-4 no-print">
             <div class="col-md-3">
                 <label class="form-label fw-semibold">{{ __('general.from_date') }}</label>
                 <input type="date" name="from_date" class="form-control"
-                    value="{{ request('from_date', \Carbon\Carbon::today()->subWeek()->format('Y-m-d')) }}">
+                    value="{{ request('from_date', $fromDate) }}">
             </div>
             <div class="col-md-3">
                 <label class="form-label fw-semibold">{{ __('general.to_date') }}</label>
                 <input type="date" name="to_date" class="form-control"
-                    value="{{ request('to_date', \Carbon\Carbon::today()->format('Y-m-d')) }}">
+                    value="{{ request('to_date', $toDate) }}">
             </div>
             <div class="col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-primary">
@@ -48,6 +48,45 @@
         <div class="working-zone-display no-print mb-4 p-3 border rounded">
             <i class="fas fa-map-marker-alt me-2"></i>
             <strong>{{ __('general.working_zone') }}:</strong> {{ $project->working_zone ?? __('general.all') }}
+        </div>
+
+        <!-- Report Period -->
+        <div class="alert alert-info no-print mb-4">
+            <i class="fas fa-calendar-alt me-2"></i>
+            <strong>{{ __('general.report_period') }}:</strong>
+            {{ \Carbon\Carbon::parse($fromDate)->format('d-M-Y') }}
+            {{ __('general.to') }}
+            {{ \Carbon\Carbon::parse($toDate)->format('d-M-Y') }}
+        </div>
+
+        <!-- Performance Indicators -->
+        <div class="row no-print mb-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title">{{ __('general.performance_indicators') }}</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex gap-4">
+                            <div class="d-flex align-items-center">
+                                <span class="key-color me-2" style="background-color: #dcfce7;"></span>
+                                <span>{{ __('general.above_expected') }}</span>
+                                <i class="fas fa-arrow-up text-success ms-2"></i>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <span class="key-color me-2" style="background-color: #fee2e2;"></span>
+                                <span>{{ __('general.below_expected') }}</span>
+                                <i class="fas fa-arrow-down text-danger ms-2"></i>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <span class="key-color me-2" style="background-color: #fef3c7;"></span>
+                                <span>{{ __('general.equal_expected') }}</span>
+                                <i class="fas fa-equals text-warning ms-2"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Progress Table -->
@@ -86,102 +125,146 @@
                                 <th class="remaining-cell">{{ __('general.qty_remaining') }}</th>
                                 <th class="remaining-cell">{{ __('general.percent_remaining') }}</th>
                             </tr>
-
-
-
                         </thead>
                         <tbody>
                             @foreach ($project->items as $index => $item)
-                      @php
-    // استخدام البيانات المفلترة بدلاً من الحساب داخل القالب
-    $previousQuantity = $item->previous_progress;
-    $todayQuantity = $item->period_progress;
-    $totalCompleted = $item->total_completed;
-    $remaining = max($item->total_quantity - $totalCompleted, 0);
+                                @php
+                                    // Get progress data for the period from daily progress form
+                                    $periodProgress = $item->period_progress ?? 0;
 
-    // النسب المئوية
-    $previousPercentage = $item->total_quantity > 0
-        ? round(($previousQuantity / $item->total_quantity) * 100, 2)
-        : 0;
+                                    // Get progress before the from_date from daily progress form
+                                    $previousProgress = $item->previous_progress ?? 0;
 
-    $todayPercentage = $item->total_quantity > 0
-        ? round(($todayQuantity / $item->total_quantity) * 100, 2)
-        : 0;
+                                    // Total completed until to_date
+                                    $totalCompleted = $item->total_completed ?? 0;
+                                    $remaining = max($item->total_quantity - $totalCompleted, 0);
 
-    $totalCompletedPercentage = $item->total_quantity > 0
-        ? round(($totalCompleted / $item->total_quantity) * 100, 2)
-        : 0;
+                                    // Calculate planned values
+                                    $startDate = \Carbon\Carbon::parse($project->start_date)->startOfDay();
+                                    $endDate = $project->end_date ? \Carbon\Carbon::parse($project->end_date) : null;
+                                    $totalDays = $startDate && $endDate ? $startDate->diffInDays($endDate) : 1;
 
-    $remainingPercentage = $item->total_quantity > 0
-        ? round(($remaining / $item->total_quantity) * 100, 2)
-        : 0;
+                                    $fromDateObj = \Carbon\Carbon::parse($fromDate);
+                                    $toDateObj = \Carbon\Carbon::parse($toDate);
 
-    // حساب الكميات المخططة
-    $startDate = \Carbon\Carbon::parse($project->start_date)->startOfDay();
-    $endDate = $project->end_date ? \Carbon\Carbon::parse($project->end_date) : null;
+                                    // Days in the selected period
+                                    $daysInPeriod = $fromDateObj->diffInDays($toDateObj) + 1;
 
-    if ($startDate && $endDate) {
-        $totalDays = $startDate->diffInDays($endDate);
-        $daysUntilFromDate = $startDate->diffInDays(\Carbon\Carbon::parse($fromDate));
-        $daysInPeriod = \Carbon\Carbon::parse($fromDate)->diffInDays(\Carbon\Carbon::parse($toDate)) + 1;
+                                    // Days from project start to end of period
+                                    $daysUntilToDate = $startDate && $toDateObj
+                                        ? $startDate->diffInDays(min($toDateObj, $endDate ?? $toDateObj))
+                                        : 0;
 
-        $expectedPrevious = min(round(($daysUntilFromDate / $totalDays) * $item->total_quantity, 2), $item->total_quantity);
-        $expectedToday = min(round(($daysInPeriod / $totalDays) * $item->total_quantity, 2), $item->total_quantity - $expectedPrevious);
-    } else {
-        $expectedPrevious = 0;
-        $expectedToday = 0;
-    }
+                                    // Days from project start to beginning of period
+                                    $daysUntilFromDate = $startDate && $fromDateObj
+                                        ? $startDate->diffInDays(max($fromDateObj->copy()->subDay(), $startDate))
+                                        : 0;
 
-    // النسب المخططة
-    $previousPlannedPercentage = $item->total_quantity > 0
-        ? min(round(($expectedPrevious / $item->total_quantity) * 100, 2), 100)
-        : 0;
+                                    // Planned quantity for the period
+                                    $plannedPeriodQuantity = $totalDays > 0
+                                        ? round(($daysInPeriod / $totalDays) * $item->total_quantity, 2)
+                                        : 0;
 
-    $todayPlannedPercentage = $item->total_quantity > 0
-        ? min(round(($expectedToday / $item->total_quantity) * 100, 2), 100)
-        : 0;
+                                    // Planned quantity until to_date
+                                    $plannedTotalQuantity = $totalDays > 0
+                                        ? round(($daysUntilToDate / $totalDays) * $item->total_quantity, 2)
+                                        : 0;
 
-    $completedPlannedPercentage = $item->total_quantity > 0
-        ? min(round((($expectedPrevious + $expectedToday) / $item->total_quantity) * 100, 2), 100)
-        : 0;
+                                    // Planned quantity until from_date
+                                    $plannedUntilFromDate = $totalDays > 0
+                                        ? round(($daysUntilFromDate / $totalDays) * $item->total_quantity, 2)
+                                        : 0;
 
-    // تحديد لون الأداء
-    $prevQtyClass = match (true) {
-        $previousQuantity > $expectedPrevious => 'above-expected',
-        $previousQuantity < $expectedPrevious => 'below-expected',
-        default => 'equal-expected',
-    };
+                                    // Percentages
+                                    $periodProgressPercentage = $item->total_quantity > 0
+                                        ? min(round(($periodProgress / $item->total_quantity) * 100, 2), 100)
+                                        : 0;
 
-    $todayQtyClass = match (true) {
-        $todayQuantity > $expectedToday => 'above-expected',
-        $todayQuantity < $expectedToday => 'below-expected',
-        default => 'equal-expected',
-    };
-@endphp
+                                    $previousProgressPercentage = $item->total_quantity > 0
+                                        ? min(round(($previousProgress / $item->total_quantity) * 100, 2), 100)
+                                        : 0;
+
+                                    $totalCompletedPercentage = $item->total_quantity > 0
+                                        ? min(round(($totalCompleted / $item->total_quantity) * 100, 2), 100)
+                                        : 0;
+
+                                    $remainingPercentage = $item->total_quantity > 0
+                                        ? round(($remaining / $item->total_quantity) * 100, 2)
+                                        : 0;
+
+                                    $plannedPeriodPercentage = $item->total_quantity > 0
+                                        ? min(round(($plannedPeriodQuantity / $item->total_quantity) * 100, 2), 100)
+                                        : 0;
+
+                                    $plannedTotalPercentage = $item->total_quantity > 0
+                                        ? min(round(($plannedTotalQuantity / $item->total_quantity) * 100, 2), 100)
+                                        : 0;
+
+                                    $plannedUntilFromDatePercentage = $item->total_quantity > 0
+                                        ? min(round(($plannedUntilFromDate / $item->total_quantity) * 100, 2), 100)
+                                        : 0;
+
+                                    // Performance comparison
+                                    $periodQtyClass = match (true) {
+                                        $periodProgress > $plannedPeriodQuantity => 'above-expected',
+                                        $periodProgress < $plannedPeriodQuantity => 'below-expected',
+                                        default => 'equal-expected',
+                                    };
+
+                                    $periodQtyIcon = match (true) {
+                                        $periodProgress > $plannedPeriodQuantity => 'fa-arrow-up',
+                                        $periodProgress < $plannedPeriodQuantity => 'fa-arrow-down',
+                                        default => 'fa-equals',
+                                    };
+
+                                    $periodQtyColor = match (true) {
+                                        $periodProgress > $plannedPeriodQuantity => 'text-success',
+                                        $periodProgress < $plannedPeriodQuantity => 'text-danger',
+                                        default => 'text-warning',
+                                    };
+                                @endphp
+
                                 <tr>
                                     <td class="sl-cell">{{ $index + 1 }}</td>
                                     <td class="activity-cell">{{ $item->workItem->name }}</td>
                                     <td class="quantity-cell">{{ number_format($item->total_quantity, 2) }}</td>
                                     <td class="unit-cell">{{ strtoupper($item->workItem->unit) }}</td>
 
-                                    <td class="prev-planned">{{ number_format($expectedPrevious, 2) }}</td>
-                                    <td class="prev-planned-percent">{{ $previousPlannedPercentage }}%</td>
-                                    <td class="prev-actual {{ $prevQtyClass }}">{{ number_format($previousQuantity, 2) }}
+                                    <!-- Previous (until from_date) -->
+                                    <td class="prev-planned">{{ number_format($plannedUntilFromDate, 2) }}</td>
+                                    <td class="prev-planned-percent">
+                                        {{ $plannedUntilFromDatePercentage }}%
                                     </td>
-                                    <td class="prev-actual {{ $prevQtyClass }}">{{ $previousPercentage }}%</td>
+                                    <td class="prev-actual">
+                                        {{ number_format($previousProgress, 2) }}
+                                    </td>
+                                    <td class="prev-actual">
+                                        {{ $previousProgressPercentage }}%
+                                    </td>
 
-                                    <td class="curr-planned">{{ number_format($expectedToday, 2) }}</td>
-                                    <td class="curr-planned-percent">{{ $todayPlannedPercentage }}%</td>
-                                    <td class="curr-actual {{ $todayQtyClass }}">{{ number_format($todayQuantity, 2) }}
+                                    <!-- Current (from_date to to_date) -->
+                                    <td class="curr-planned">{{ number_format($plannedPeriodQuantity, 2) }}</td>
+                                    <td class="curr-planned-percent">{{ $plannedPeriodPercentage }}%</td>
+                                    <td class="curr-actual {{ $periodQtyClass }}">
+                                        <div class="d-flex align-items-center justify-content-center">
+                                            {{ number_format($periodProgress, 2) }}
+                                            <i class="fas {{ $periodQtyIcon }} {{ $periodQtyColor }} ms-1"></i>
+                                        </div>
                                     </td>
-                                    <td class="curr-actual {{ $todayQtyClass }}">{{ $todayPercentage }}%</td>
+                                    <td class="curr-actual {{ $periodQtyClass }}">
+                                        <div class="d-flex align-items-center justify-content-center">
+                                            {{ $periodProgressPercentage }}%
+                                            <i class="fas {{ $periodQtyIcon }} {{ $periodQtyColor }} ms-1"></i>
+                                        </div>
+                                    </td>
 
-                                    <td class="comp-planned">{{ number_format($expectedPrevious + $expectedToday, 2) }}
-                                    </td>
-                                    <td class="comp-planned-percent">{{ $completedPlannedPercentage }}%</td>
+                                    <!-- Completed (total until to_date) -->
+                                    <td class="comp-planned">{{ number_format($plannedTotalQuantity, 2) }}</td>
+                                    <td class="comp-planned-percent">{{ $plannedTotalPercentage }}%</td>
                                     <td class="comp-actual">{{ number_format($totalCompleted, 2) }}</td>
                                     <td class="comp-actual">{{ $totalCompletedPercentage }}%</td>
 
+                                    <!-- Remaining -->
                                     <td class="remaining-cell">{{ number_format($remaining, 2) }}</td>
                                     <td class="remaining-cell">{{ $remainingPercentage }}%</td>
 
@@ -191,7 +274,6 @@
                                 </tr>
                             @endforeach
                         </tbody>
-
                     </table>
                 </div>
             </div>
@@ -235,24 +317,6 @@
                         <td><input type="color" id="targetHeaderColor" value="#f472b6"
                                 class="form-control form-control-color p-0"></td>
                     </tr>
-                    {{-- الأعمدة الجديدة --}}
-                    <tr>
-                        <td><label>{{ __('general.planned_qty_day_header') }}</label></td>
-                        <td><input type="color" id="plannedQtyDayHeaderColor" value="#93c5fd"
-                                class="form-control form-control-color p-0"></td>
-                        <td><label>{{ __('general.actual_qty_day_header') }}</label></td>
-                        <td><input type="color" id="actualQtyDayHeaderColor" value="#fdba74"
-                                class="form-control form-control-color p-0"></td>
-                        <td><label>{{ __('general.planned_end_date_header') }}</label></td>
-                        <td><input type="color" id="plannedEndDateHeaderColor" value="#6ee7b7"
-                                class="form-control form-control-color p-0"></td>
-                    </tr>
-                    <tr>
-                        <td><label>{{ __('general.actual_end_date_header') }}</label></td>
-                        <td><input type="color" id="actualEndDateHeaderColor" value="#fca5a5"
-                                class="form-control form-control-color p-0"></td>
-                    </tr>
-
                     <tr>
                         <td><label>{{ __('general.sl_column') }}</label></td>
                         <td><input type="color" id="slColor" value="#fef3c7"
@@ -308,28 +372,9 @@
                         <td><input type="color" id="compPlannedPercentColor" value="#ffedd5"
                                 class="form-control form-control-color p-0"></td>
                     </tr>
-                    {{-- الأعمدة الجديدة (أعمدة البيانات) --}}
-                    <tr>
-                        <td><label>{{ __('general.planned_qty_day_column') }}</label></td>
-                        <td><input type="color" id="plannedQtyDayColor" value="#dbeafe"
-                                class="form-control form-control-color p-0"></td>
-                        <td><label>{{ __('general.actual_qty_day_column') }}</label></td>
-                        <td><input type="color" id="actualQtyDayColor" value="#fde68a"
-                                class="form-control form-control-color p-0"></td>
-                        <td><label>{{ __('general.planned_end_date_column') }}</label></td>
-                        <td><input type="color" id="plannedEndDateColor" value="#bbf7d0"
-                                class="form-control form-control-color p-0"></td>
-                    </tr>
-                    <tr>
-                        <td><label>{{ __('general.actual_end_date_column') }}</label></td>
-                        <td><input type="color" id="actualEndDateColor" value="#fecaca"
-                                class="form-control form-control-color p-0"></td>
-                    </tr>
                 </tbody>
             </table>
-
         </div>
-
     </div>
 
     <style>
@@ -355,6 +400,18 @@
         .activity-cell {
             text-align: right;
             padding-right: 10px;
+        }
+
+        .above-expected {
+            background-color: #dcfce7 !important;
+        }
+
+        .below-expected {
+            background-color: #fee2e2 !important;
+        }
+
+        .equal-expected {
+            background-color: #fef3c7 !important;
         }
 
         .key-color {
@@ -406,7 +463,7 @@
                 target: document.getElementById('targetHeaderColor').value,
             };
 
-            // نطبق الألوان على الـ thead
+            // Apply colors to thead
             document.querySelectorAll('.progress-table thead tr:first-child th').forEach((th, index) => {
                 switch (index) {
                     case 0:
@@ -467,22 +524,8 @@
                 .currPlannedPercent);
             document.querySelectorAll('.comp-planned-percent').forEach(el => el.style.backgroundColor = colors
                 .compPlannedPercent);
-            // تلوين الـ thead زي tbody
-            document.querySelectorAll('.prev-planned').forEach(el => el.style.backgroundColor = colors.prevPlanned);
-            document.querySelectorAll('.prev-planned-percent').forEach(el => el.style.backgroundColor = colors
-                .prevPlannedPercent);
-            document.querySelectorAll('.prev-actual').forEach(el => el.style.backgroundColor = colors.prevActual);
-            document.querySelectorAll('.curr-planned').forEach(el => el.style.backgroundColor = colors.currPlanned);
-            document.querySelectorAll('.curr-planned-percent').forEach(el => el.style.backgroundColor = colors
-                .currPlannedPercent);
-            document.querySelectorAll('.curr-actual').forEach(el => el.style.backgroundColor = colors.currActual);
-            document.querySelectorAll('.comp-planned').forEach(el => el.style.backgroundColor = colors.compPlanned);
-            document.querySelectorAll('.comp-planned-percent').forEach(el => el.style.backgroundColor = colors
-                .compPlannedPercent);
-            document.querySelectorAll('.comp-actual').forEach(el => el.style.backgroundColor = colors.compActual);
-            document.querySelectorAll('.remaining-cell').forEach(el => el.style.backgroundColor = colors.remaining);
-
         }
+
         document.querySelectorAll(
             '#slHeaderColor,#activityHeaderColor,#totalQtyHeaderColor,#unitHeaderColor,#prevHeaderColor,#currHeaderColor,#compHeaderColor,#remainingHeaderColor,#targetHeaderColor'
         ).forEach(input => input.addEventListener('input', applyColors));

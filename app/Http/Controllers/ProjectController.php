@@ -12,11 +12,152 @@ use App\Models\Employee;
 use App\Models\ProjectTemplate;
 use Illuminate\Http\Request;
 use App\Models\ProjectType;
-
+use Carbon\Traits\Boundaries;
 use Carbon\Carbon;
+use Rap2hpoutre\FastExcel\FastExcel;
+use Illuminate\Support\Facades\Storage;
 
 class ProjectController extends Controller
 {
+
+
+
+
+
+
+
+public function export(Project $project, Request $request)
+{
+    try {
+        $toDate = $request->input('to_date', Carbon::today()->format('Y-m-d'));
+        $fromDate = $request->input('from_date', Carbon::parse($toDate)->subWeek()->format('Y-m-d'));
+
+        // Load data with relationships
+        $project->load(['client', 'items.workItem', 'items.dailyProgress']);
+
+        // Calculate progress for each item
+        $project->items->each(function ($item) use ($fromDate, $toDate, $project) {
+            // Progress during the specified period
+            $item->period_progress = max($item->dailyProgress
+                ->whereBetween('progress_date', [$fromDate, $toDate])
+                ->sum('quantity'), 0);
+
+            // Progress before from_date
+            $item->previous_progress = max($item->dailyProgress
+                ->where('progress_date', '<', $fromDate)
+                ->sum('quantity'), 0);
+
+            // Total progress until to_date
+            $item->total_completed = max($item->dailyProgress
+                ->where('progress_date', '<=', $toDate)
+                ->sum('quantity'), 0);
+
+            // Calculate planned values
+            $startDate = $project->start_date ? Carbon::parse($project->start_date) : now();
+            $endDate = $project->end_date ? Carbon::parse($project->end_date) : now()->addYear();
+
+            $totalDays = $startDate->diffInDays($endDate);
+            $daysUntilFromDate = $startDate->diffInDays(Carbon::parse($fromDate));
+            $daysInPeriod = Carbon::parse($fromDate)->diffInDays(Carbon::parse($toDate)) + 1;
+            $daysUntilToDate = $daysUntilFromDate + $daysInPeriod;
+
+            $item->planned_previous = $totalDays > 0 ? ($daysUntilFromDate / $totalDays) * $item->total_quantity : 0;
+            $item->planned_period = $totalDays > 0 ? ($daysInPeriod / $totalDays) * $item->total_quantity : 0;
+            $item->planned_total = $totalDays > 0 ? ($daysUntilToDate / $totalDays) * $item->total_quantity : 0;
+
+            // Percentages
+            $item->planned_previous_percent = $item->total_quantity > 0
+                ? round(($item->planned_previous / $item->total_quantity) * 100, 2)
+                : 0;
+
+            $item->previous_progress_percent = $item->total_quantity > 0
+                ? round(($item->previous_progress / $item->total_quantity) * 100, 2)
+                : 0;
+
+            $item->planned_period_percent = $item->total_quantity > 0
+                ? round(($item->planned_period / $item->total_quantity) * 100, 2)
+                : 0;
+
+            $item->period_progress_percent = $item->total_quantity > 0
+                ? round(($item->period_progress / $item->total_quantity) * 100, 2)
+                : 0;
+
+            $item->planned_total_percent = $item->total_quantity > 0
+                ? round(($item->planned_total / $item->total_quantity) * 100, 2)
+                : 0;
+
+            $item->total_completed_percent = $item->total_quantity > 0
+                ? round(($item->total_completed / $item->total_quantity) * 100, 2)
+                : 0;
+
+            $item->remaining = max($item->total_quantity - $item->total_completed, 0);
+            $item->remaining_percent = $item->total_quantity > 0
+                ? round(($item->remaining / $item->total_quantity) * 100, 2)
+                : 0;
+        });
+
+        // Prepare data for export
+        $exportData = [];
+
+        // Add main headers
+        $exportData[] = ['Project Progress Report'];
+        $exportData[] = ['Project: ' . $project->name];
+        $exportData[] = ['Period: From ' . Carbon::parse($fromDate)->format('d/m/Y') . ' To ' . Carbon::parse($toDate)->format('d/m/Y')];
+        $exportData[] = ['Export Date: ' . Carbon::now()->format('d/m/Y')];
+        $exportData[] = []; // Empty row
+
+        // Add column headers (two rows like in the HTML table)
+        $exportData[] = [
+            'SL', 'Activity Description', 'Total Quantity', 'Unit',
+            'Planned Qty', 'Planned %', 'Actual Qty', 'Actual %', // Previous
+            'Planned Qty', 'Planned %', 'Actual Qty', 'Actual %', // Current
+            'Planned Qty', 'Planned %', 'Actual Qty', 'Actual %', // Completed
+            'Qty Remaining', '% Remaining', 'Target Completion Date'
+        ];
+
+        $exportData[] = [
+            '', '', '', '',
+            'Previous', 'Previous', 'Previous', 'Previous', // Previous section
+            'Current', 'Current', 'Current', 'Current', // Current section
+            'Completed', 'Completed', 'Completed', 'Completed', // Completed section
+            '', '', '' // Remaining and target date
+        ];
+
+        // Add data rows
+        foreach ($project->items as $index => $item) {
+            $exportData[] = [
+                $index + 1,
+                $item->workItem->name,
+                $item->total_quantity,
+                strtoupper($item->workItem->unit),
+                $item->planned_previous,
+                $item->planned_previous_percent . '%',
+                $item->previous_progress,
+                $item->previous_progress_percent . '%',
+                $item->planned_period,
+                $item->planned_period_percent . '%',
+                $item->period_progress,
+                $item->period_progress_percent . '%',
+                $item->planned_total,
+                $item->planned_total_percent . '%',
+                $item->total_completed,
+                $item->total_completed_percent . '%',
+                $item->remaining,
+                $item->remaining_percent . '%',
+                $item->end_date ? Carbon::parse($item->end_date)->format('d/m/Y') : 'N/A'
+            ];
+        }
+
+        // File name
+        $fileName = 'Progress_Report_' . $project->name . '_' . now()->format('Y_m_d_His') . '.xlsx';
+
+        // Export using FastExcel
+        return (new FastExcel(collect($exportData)))->download($fileName);
+
+    } catch (\Exception $e) {
+        return back()->with('error', 'Error exporting project report: ' . $e->getMessage());
+    }
+}
     public function __construct()
     {
         $this->middleware('can:projects-list')->only('index');
@@ -397,31 +538,44 @@ public function update(Request $request, Project $project)
 
 public function progress(Project $project, Request $request)
 {
-    // التحقق من الصلاحيات أولاًتراضية
-    $fromDate = $request->input('from_date', Carbon::today()->subWeek()->format('Y-m-d'));
+    // التحقق من الصلاحيات أولاً
+    // $this->authorize('view', $project);
+
+    // استخدام تاريخ اليوم كقيمة افتراضية لـ to_date
     $toDate = $request->input('to_date', Carbon::today()->format('Y-m-d'));
+
+    // استخدام أسبوع قبل to_date كقيمة افتراضية لـ from_date
+    $fromDate = $request->input('from_date', Carbon::parse($toDate)->subWeek()->format('Y-m-d'));
 
     // تحميل المشروع مع العناصر المرتبطة فقط
     $project->load(['client', 'items.workItem']);
 
     // تحميل التقدم اليومي مع فلترة حسب التاريخ
     $project->items->each(function ($item) use ($fromDate, $toDate) {
-        // التقدم السابق (قبل from_date)
-        $item->previous_progress = $item->dailyProgress()
-            ->where('progress_date', '<', $fromDate)
-            ->sum('quantity');
-
-        // التقدم خلال الفترة المحددة
-        $item->period_progress = $item->dailyProgress()
+        // التقدم خلال الفترة المحددة (من from_date إلى to_date)
+        $item->period_progress = max($item->dailyProgress()
             ->whereBetween('progress_date', [$fromDate, $toDate])
-            ->sum('quantity');
+            ->sum('quantity'), 0); // منع القيم السالبة
 
-        // التقدم الكلي
-        $item->total_completed = $item->previous_progress + $item->period_progress;
+        // التقدم قبل from_date (التراكمي حتى from_date)
+        $item->previous_progress = max($item->dailyProgress()
+            ->where('progress_date', '<', $fromDate)
+            ->sum('quantity'), 0); // منع القيم السالبة
+
+        // التقدم الكلي حتى to_date
+        $item->total_completed = max($item->dailyProgress()
+            ->where('progress_date', '<=', $toDate)
+            ->sum('quantity'), 0); // منع القيم السالبة
+
+        // التأكد من أن total_completed = previous_progress + period_progress
+        // (قد يكون هناك اختلاف بسيط بسبب التواريخ)
+        if ($item->total_completed != ($item->previous_progress + $item->period_progress)) {
+            $item->total_completed = $item->previous_progress + $item->period_progress;
+        }
 
         // نسبة الإنجاز
         $item->progress_percentage = $item->total_quantity > 0
-            ? round(($item->total_completed / $item->total_quantity) * 100, 2)
+            ? min(round(($item->total_completed / $item->total_quantity) * 100, 2), 100) // عدم تجاوز 100%
             : 0;
     });
 
@@ -429,10 +583,9 @@ public function progress(Project $project, Request $request)
     $totalProjectQuantity = $project->items->sum('total_quantity');
     $totalCompletedQuantity = $project->items->sum('total_completed');
     $projectProgress = $totalProjectQuantity > 0
-        ? round(($totalCompletedQuantity / $totalProjectQuantity) * 100, 2)
+        ? min(round(($totalCompletedQuantity / $totalProjectQuantity) * 100, 2), 100) // عدم تجاوز 100%
         : 0;
 
     return view('projects.progress', compact('project', 'projectProgress', 'fromDate', 'toDate'));
 }
-
 }

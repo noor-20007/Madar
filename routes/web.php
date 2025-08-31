@@ -13,10 +13,15 @@ use App\Http\Controllers\LangController;
 use App\Http\Controllers\LocalizationController;
 use App\Http\Controllers\ProjectTemplateController;
 use App\Http\Controllers\ProjectTypeController;
-
+use Illuminate\Support\Facades\Config;
 
 use Spatie\Permission\Models\Permission;
 use App\Http\Controllers\DashboardController;
+use Illuminate\Support\Facades\Mail;
+
+// حل رقم 1: تجربة SMTP Gmail بـ SSL بدلاً من TLS
+ 
+
 
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -49,7 +54,7 @@ Route::get('/projects/{project}/progress', [ProjectController::class, 'progress'
     ->name('projects.progress');
 
 // Route::post('/dashboard/filter', [DashboardController::class, 'filter'])->name('dashboard.filter');
-
+Route::get('/projects/{project}/progress/export', [ProjectController::class, 'export'])->name('projects.progress.export');
 // Logout Route
 Route::post('/logout', [App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout')->middleware('auth');
 

@@ -545,6 +545,7 @@ return [
     'from_date' => 'से तारीख',
     'to_date' => 'तक तारीख',
     'last_x_days' => 'पिछले X दिन',
+    'export_excel' => 'Excel में निर्यात करें',
     'end_date_after_start_date' => 'समाप्ति तिथि प्रारंभ तिथि के बाद होनी चाहिए',
     'select_at_least_one_employee' => 'कृपया कम से कम एक कर्मचारी चुनें',
     'calculated_automatically' => 'स्वचालित रूप से गणना की जाएगी',
