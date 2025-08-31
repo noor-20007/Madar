@@ -561,6 +561,7 @@ return [
     'hours' => 'ساعات',
     'from_date' => 'من تاريخ',
     'to_date' => 'إلى تاريخ',
+    'export_excel' => 'تصدير إلى Excel',
     'last_x_days' => 'آخر أيام',
     'end_date_after_start_date' => 'يجب أن يكون تاريخ الانتهاء بعد تاريخ البدء',
     'select_at_least_one_employee' => 'يجب اختيار موظف واحد على الأقل',
