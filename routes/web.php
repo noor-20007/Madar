@@ -20,7 +20,7 @@ use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Mail;
 
 // حل رقم 1: تجربة SMTP Gmail بـ SSL بدلاً من TLS
- 
+
 
 
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -40,8 +40,9 @@ Route::middleware(['guest'])->group(function () {
     Route::get('/login', [App\Http\Controllers\Auth\LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [App\Http\Controllers\Auth\LoginController::class, 'login']);
 
-    Route::get('/register', [App\Http\Controllers\Auth\RegisterController::class, 'showRegistrationForm'])->name('register');
-    Route::post('/register', [App\Http\Controllers\Auth\RegisterController::class, 'register']);
+    // Route::get('/register', [App\Http\Controllers\Auth\RegisterController::class, 'showRegistrationForm'])->name('register');
+    // Route::post('/register', [App\Http\Controllers\Auth\RegisterController::class, 'register']);
+Auth::routes(['register' => false]);
 
     // Password Reset Routes
     Route::get('/password/reset', [App\Http\Controllers\Auth\ForgotPasswordController::class, 'showLinkRequestForm'])->name('password.request');

@@ -559,6 +559,7 @@ return [
     'actual_work_days' => 'أيام العمل الفعلية',
     'total_work_hours' => 'إجمالي ساعات العمل',
     'hours' => 'ساعات',
+
     'from_date' => 'من تاريخ',
     'to_date' => 'إلى تاريخ',
     'export_excel' => 'تصدير إلى Excel',
@@ -567,5 +568,6 @@ return [
     'select_at_least_one_employee' => 'يجب اختيار موظف واحد على الأقل',
     'calculated_automatically' => 'سيتم حسابه تلقائياً',
     'fill_all_required_fields' => 'يرجى ملء جميع الحقول المطلوبة',
+    'back' => 'رجوع'
 
 ];
