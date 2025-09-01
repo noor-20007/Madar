@@ -6,7 +6,7 @@
         <div class="col-md-6 col-lg-5">
             <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
                 <!-- Header with gradient background -->
-                <div class="card-header text-center text-white rounded-0 border-0 py-4" 
+                <div class="card-header text-center text-white rounded-0 border-0 py-4"
                      style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
                     <div class="mb-3">
                         <i class="fas fa-user-circle fa-3x text-white-50"></i>
@@ -28,10 +28,10 @@
                                 <span class="input-group-text bg-light border-end-0">
                                     <i class="fas fa-envelope text-muted"></i>
                                 </span>
-                                <input id="email" type="email" 
-                                       class="form-control border-start-0 @error('email') is-invalid @enderror" 
-                                       name="email" value="{{ old('email') }}" required 
-                                       autocomplete="email" autofocus 
+                                <input id="email" type="email"
+                                       class="form-control border-start-0 @error('email') is-invalid @enderror"
+                                       name="email" value="{{ old('email') }}" required
+                                       autocomplete="email" autofocus
                                        placeholder="أدخل بريدك الإلكتروني">
                             </div>
                             @error('email')
@@ -48,11 +48,11 @@
                                 <span class="input-group-text bg-light border-end-0">
                                     <i class="fas fa-lock text-muted"></i>
                                 </span>
-                                <input id="password" type="password" 
-                                       class="form-control border-start-0 @error('password') is-invalid @enderror" 
-                                       name="password" required autocomplete="current-password" 
+                                <input id="password" type="password"
+                                       class="form-control border-start-0 @error('password') is-invalid @enderror"
+                                       name="password" required autocomplete="current-password"
                                        placeholder="أدخل كلمة المرور">
-                                <button class="btn btn-outline-secondary border-start-0" type="button" 
+                                <button class="btn btn-outline-secondary border-start-0" type="button"
                                         id="togglePassword" style="border-left: 0;">
                                     <i class="fas fa-eye" id="toggleIcon"></i>
                                 </button>
@@ -65,7 +65,7 @@
                         <!-- Remember Me & Forgot Password -->
                         <div class="d-flex justify-content-between align-items-center mb-4">
                             <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="remember" id="remember" 
+                                <input class="form-check-input" type="checkbox" name="remember" id="remember"
                                        {{ old('remember') ? 'checked' : '' }}>
                                 <label class="form-check-label text-muted" for="remember">
                                     <i class="fas fa-check-circle me-1"></i>{{ __('تذكرني') }}
@@ -80,13 +80,13 @@
 
                         <!-- Login Button -->
                         <div class="d-grid mb-4">
-                            <button type="submit" class="btn btn-lg text-white fw-bold py-3" 
+                            <button type="submit" class="btn btn-lg text-white fw-bold py-3"
                                     style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; transition: all 0.3s ease;">
                                 <i class="fas fa-sign-in-alt me-2"></i>{{ __('تسجيل الدخول') }}
                             </button>
                         </div>
 
-                        <!-- Divider -->
+                        {{-- <!-- Divider -->
                         <div class="text-center mb-4">
                             <div class="position-relative">
                                 <hr class="text-muted">
@@ -99,11 +99,11 @@
                         <!-- Register Link -->
                         <div class="text-center">
                             <span class="text-muted">{{ __("ليس لديك حساب؟") }}</span>
-                            <a href="{{ route('register') }}" class="text-decoration-none fw-bold ms-1" 
+                            <a href="{{ route('register') }}" class="text-decoration-none fw-bold ms-1"
                                style="color: #667eea;">
                                 <i class="fas fa-user-plus me-1"></i>{{ __('إنشاء حساب جديد') }}
                             </a>
-                        </div>
+                        </div> --}}
                     </form>
                 </div>
             </div>
@@ -152,7 +152,7 @@
     .card-body {
         padding: 1.5rem !important;
     }
-    
+
     .input-group-lg > .form-control,
     .input-group-lg > .input-group-text {
         font-size: 1rem;
@@ -171,7 +171,7 @@ document.addEventListener('DOMContentLoaded', function() {
     togglePassword.addEventListener('click', function() {
         const type = password.getAttribute('type') === 'password' ? 'text' : 'password';
         password.setAttribute('type', type);
-        
+
         if (type === 'text') {
             toggleIcon.classList.remove('fa-eye');
             toggleIcon.classList.add('fa-eye-slash');

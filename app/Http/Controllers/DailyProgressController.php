@@ -83,49 +83,57 @@ class DailyProgressController extends Controller
     /**
      * حفظ تقرير يومي جديد
      */
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'project_id'   => 'required|exists:projects,id',
-            'progress_date'=> 'required|date',
-            'quantities'   => 'required|array',
-            'quantities.*' => 'required|numeric|min:0',
-            'notes'        => 'nullable|string'
+
+public function store(Request $request)
+{
+    $validated = $request->validate([
+        'project_id'   => 'required|exists:projects,id',
+        'progress_date'=> 'required|date',
+        'quantities'   => 'required|array',
+        'quantities.*' => 'required|numeric|min:0',
+        'notes'        => 'nullable|string'
+    ]);
+
+    $employee = Employee::where('user_id', Auth::id())->first();
+    if (!$employee) {
+        return back()->withErrors(['msg' => 'الموظف غير مرتبط بهذا المستخدم']);
+    }
+
+    foreach ($validated['quantities'] as $itemId => $qty) {
+        $item = ProjectItem::find($itemId);
+        if (!$item) continue;
+
+        $newCompleted = $item->completed_quantity + $qty;
+        $completionPercentage = $item->total_quantity > 0
+            ? min(100, round(($newCompleted / $item->total_quantity) * 100, 2))
+            : 0;
+
+        DailyProgress::create([
+            'project_id'            => $validated['project_id'],
+            'project_item_id'       => $itemId,
+            'progress_date'         => $validated['progress_date'],
+            'quantity'              => $qty,
+            'notes'                 => $validated['notes'] ?? null,
+            'employee_id'           => $employee->id,
+            'completion_percentage' => $completionPercentage
         ]);
 
-        $employee = Employee::where('user_id', Auth::id())->first();
-        if (!$employee) {
-            return back()->withErrors(['msg' => 'الموظف غير مرتبط بهذا المستخدم']);
-        }
+        $item->update([
+            'completed_quantity'    => $newCompleted,
+            'completion_percentage' => $completionPercentage
+        ]);
+    }
 
-        foreach ($validated['quantities'] as $itemId => $qty) {
-            $item = ProjectItem::find($itemId);
-            if (!$item) continue;
-
-            $newCompleted = $item->completed_quantity + $qty;
-            $completionPercentage = $item->total_quantity > 0
-                ? min(100, round(($newCompleted / $item->total_quantity) * 100, 2))
-                : 0;
-
-            DailyProgress::create([
-                'project_id'            => $validated['project_id'],
-                'project_item_id'       => $itemId,
-                'progress_date'         => $validated['progress_date'],
-                'quantity'              => $qty,
-                'notes'                 => $validated['notes'] ?? null,
-                'employee_id'           => $employee->id,
-                'completion_percentage' => $completionPercentage
-            ]);
-
-            $item->update([
-                'completed_quantity'    => $newCompleted,
-                'completion_percentage' => $completionPercentage
-            ]);
-        }
-
+    // ✅ التحقق من الصلاحية
+    if (Auth::user()->can('can:dailyprogress-list')) {
         return redirect()->route('daily-progress.index')
             ->with('success', 'تم تسجيل التقدم اليومي بنجاح');
     }
+
+    // لو معندوش صلاحية → يفضل في نفس الصفحة
+    return back()->with('success', 'تم تسجيل التقدم اليومي بنجاح');
+}
+
 
     /**
      * فورم تعديل تقرير
