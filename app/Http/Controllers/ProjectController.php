@@ -526,15 +526,7 @@ public function update(Request $request, Project $project)
         }
     }
 
-    public function exportExcel(Project $project)
-    {
-        // سيتم تنفيذه لاحقاً
-    }
 
-    public function exportPDF(Project $project)
-    {
-        // سيتم تنفيذه لاحقاً
-    }
 
 public function progress(Project $project, Request $request)
 {
