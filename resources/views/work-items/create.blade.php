@@ -1,5 +1,16 @@
 @extends('layouts.app')
-
+@section('breadcrumb')
+    <li class="breadcrumb-item">
+        <a href="{{ route('dashboard') }}" class="text-muted text-decoration-none">
+            {{ __('general.dashboard') }}
+        </a>
+    </li>
+    <li class="breadcrumb-item">
+        <a href="{{ route('work-items.index') }}" class="text-muted text-decoration-none">
+            {{ __('general.items') }}
+        </a>
+    </li>
+@endsection
 @section('title', __('general.add_new_work_item'))
 
 @section('content')

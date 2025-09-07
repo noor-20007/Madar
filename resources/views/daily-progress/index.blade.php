@@ -73,7 +73,7 @@
                                             {{ $progress->completion_percentage }}%
                                         </span>
                                     </td>
-                                    <td>{{ \Carbon\Carbon::parse($progress->progress_date)->format('Y-m-d') }}</td>
+                                    <td>{{ \Carbon\Carbon::parse($progress->progress_date)->format('d-m-Y') }}</td>
                                     <td>{{ $progress->employee->name ?? '-' }}</td>
                                     <td>{{ $progress->notes ?? '-' }}</td>
                                     @canany(['dailyprogress-edit', 'dailyprogress-delete'])

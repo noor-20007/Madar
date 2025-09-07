@@ -1,4 +1,16 @@
 @extends('layouts.app')
+@section('breadcrumb')
+    <li class="breadcrumb-item">
+        <a href="{{ route('dashboard') }}" class="text-muted text-decoration-none">
+            {{ __('general.dashboard') }}
+        </a>
+    </li>
+    <li class="breadcrumb-item">
+        <a href="{{ route('projects.index') }}" class="text-muted text-decoration-none">
+            {{ __('general.projects') }}
+        </a>
+    </li>
+@endsection
 
 @section('title', __('general.project_dashboard'))
 
@@ -509,7 +521,7 @@ button:focus,
                         @endif
                     </span>
                     <div class="mt-2">
-                        <small>{{ __('general.last_updated') }}: {{ \Carbon\Carbon::now()->format('Y-m-d H:i') }}</small>
+                        <small>{{ __('general.last_updated') }}: {{ \Carbon\Carbon::now()->format('d-m-Y H:i') }}</small>
                     </div>
                 </div>
             </div>

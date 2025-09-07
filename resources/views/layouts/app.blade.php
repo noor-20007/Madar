@@ -135,6 +135,7 @@
 
             <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
                 @include('partials.alerts')
+                    @include('layouts.breadcrumb')
                 @yield('content')
             </main>
         </div>

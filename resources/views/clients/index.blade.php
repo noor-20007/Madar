@@ -1,5 +1,11 @@
 @extends('layouts.app')
-
+@section('breadcrumb')
+    <li class="breadcrumb-item">
+        <a href="{{ route('dashboard') }}" class="text-muted text-decoration-none">
+            {{ __('general.dashboard') }}
+        </a>
+    </li>
+@endsection
 @section('title', __('general.clients_management'))
 
 @section('content')
@@ -8,12 +14,12 @@
     @can('users-create')
     <a href="{{ route('clients.create') }}" class="btn btn-primary">
         <i class="fas fa-plus me-1"></i> {{ __('general.new_client') }}
-    </a>        
+    </a>
     @endcan
 
 </div>
 <div class="card">
-    
+
     <div class="card-body">
         <div class="table-responsive">
             <table id="myTable" class="table table-striped mb-0 w-100" style="min-width: 100%;">

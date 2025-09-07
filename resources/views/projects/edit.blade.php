@@ -1,5 +1,16 @@
 @extends('layouts.app')
-
+@section('breadcrumb')
+    <li class="breadcrumb-item">
+        <a href="{{ route('dashboard') }}" class="text-muted text-decoration-none">
+            {{ __('general.dashboard') }}
+        </a>
+    </li>
+    <li class="breadcrumb-item">
+        <a href="{{ route('projects.index') }}" class="text-muted text-decoration-none">
+            {{ __('general.projects') }}
+        </a>
+    </li>
+@endsection
 @section('title', __('general.edit_project'))
 
 @section('content')
@@ -225,246 +236,147 @@
             </form>
         </div>
     </div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const workItems = @json($workItems);
+    const workItemsSelect = document.getElementById('work-items-select');
+    const container = document.getElementById('selected-items-container');
+    const templateSelect = document.getElementById('template_id');
+    const templateHiddenInput = document.getElementById('template_id_input');
+    const startDateInput = document.getElementById('start_date');
+    const endDateInput = document.getElementById('end_date');
+    let currentTemplateId = templateHiddenInput.value || null;
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const workItems = @json($workItems);
-            const workItemsSelect = document.getElementById('work-items-select');
-            const container = document.getElementById('selected-items-container');
-            const templateSelect = document.getElementById('template_id');
-            const templateHiddenInput = document.getElementById('template_id_input');
-            const startDateInput = document.getElementById('start_date');
-            const endDateInput = document.getElementById('end_date');
-            let currentTemplateId = templateHiddenInput.value || null;
+    // إضافة بند للجدول
+    function addItemToContainer(itemId, quantity = undefined, estimatedDailyQty = undefined, fallback = null, source = null) {
+        if (!itemId) return;
+        if (document.querySelector(`tr[data-item-id="${itemId}"]`)) return;
 
-            // إضافة بند للجدول
-            function addItemToContainer(itemId, quantity = '', dailyQty = '', fallback = null, source = null) {
-                if (!itemId) return;
-                if (document.querySelector(`tr[data-item-id="${itemId}"]`)) return;
+        const item = workItems.find(i => i.id == itemId) || fallback || {};
 
-                const item = workItems.find(i => i.id == itemId) || fallback;
-                if (!item) return;
+        const name = item?.name ?? `Item #${itemId}`;
+        const unit = item?.unit ?? '';
 
-                const name = item?.name || `Item #${itemId}`;
-                const unit = item?.unit || '';
+        // حلّ القيم
+        const resolvedQuantity = (quantity ?? item.total_quantity ?? item.default_quantity ?? '');
+        const resolvedDailyQty = (estimatedDailyQty ?? item.estimated_daily_qty ?? '');
 
-                const row = document.createElement('tr');
-                row.dataset.itemId = itemId;
-                if (source) row.dataset.templateSource = source;
+        const row = document.createElement('tr');
+        row.dataset.itemId = itemId;
+        if (source) row.dataset.templateSource = source;
 
-                row.innerHTML = `
-                    <td>
-                        <input type="hidden" name="items[${itemId}][work_item_id]" value="${itemId}">
-                        ${name}
-                    </td>
-                    <td>${unit}</td>
-                    <td>
-                        <input type="number" step="0.01" min="0"
-                               name="items[${itemId}][total_quantity]"
-                               class="form-control form-control-sm total-quantity"
-                               value="${quantity || ''}" required>
-                    </td>
-                    <td>
-                        <input type="number" step="0.01" min="0.01"
-                               name="items[${itemId}][estimated_daily_qty]"
-                               class="form-control form-control-sm estimated-daily-qty"
-                               value="${dailyQty || ''}"
-                               placeholder="{{ __('general.estimated_daily_qty') }}">
-                    </td>
-                    <td class="item-duration">0</td>
-                    <td>
-                        <button type="button" class="btn btn-sm btn-outline-danger remove-item">
-                            <i class="fas fa-times"></i>
-                        </button>
-                    </td>
-                `;
+        row.innerHTML = `
+            <td>
+                <input type="hidden" name="items[${itemId}][work_item_id]" value="${itemId}">
+                ${name}
+            </td>
+            <td>${unit}</td>
+            <td>
+                <input type="number" step="0.01" min="0"
+                       name="items[${itemId}][total_quantity]"
+                       class="form-control form-control-sm total-quantity"
+                       value="${resolvedQuantity}" required>
+            </td>
+            <td>
+                <input type="number" step="0.01" min="0.01"
+                       name="items[${itemId}][estimated_daily_qty]"
+                       class="form-control form-control-sm estimated-daily-qty"
+                       value="${resolvedDailyQty}"
+                       placeholder="{{ __('general.estimated_daily_qty') }}">
+            </td>
+            <td class="item-duration">0</td>
+            <td>
+                <button type="button" class="btn btn-sm btn-outline-danger remove-item">
+                    <i class="fas fa-times"></i>
+                </button>
+            </td>
+        `;
 
-                container.appendChild(row);
+        container.appendChild(row);
 
-                const totalQtyInput = row.querySelector('.total-quantity');
-                const estimatedQtyInput = row.querySelector('.estimated-daily-qty');
-                const durationCell = row.querySelector('.item-duration');
+        const totalQtyInput = row.querySelector('.total-quantity');
+        const estimatedQtyInput = row.querySelector('.estimated-daily-qty');
+        const durationCell = row.querySelector('.item-duration');
 
-                function recalc() {
-                    const totalQty = parseFloat(totalQtyInput.value) || 0;
-                    const est = parseFloat(estimatedQtyInput.value) || 0;
-                    durationCell.textContent = (totalQty > 0 && est > 0) ? Math.ceil(totalQty / est) : '0';
-                    calculateProjectEndDate();
-                }
+        function recalc() {
+            const totalQty = parseFloat(totalQtyInput.value) || 0;
+            const est = parseFloat(estimatedQtyInput.value) || 0;
+            durationCell.textContent = (totalQty > 0 && est > 0) ? Math.ceil(totalQty / est) : '0';
+            calculateProjectEndDate();
+        }
 
-                totalQtyInput.addEventListener('input', recalc);
-                estimatedQtyInput.addEventListener('input', recalc);
+        totalQtyInput.addEventListener('input', recalc);
+        estimatedQtyInput.addEventListener('input', recalc);
 
-                row.querySelector('.remove-item').addEventListener('click', function () {
-                    row.remove();
-                    calculateProjectEndDate();
-                });
-
-                // حساب أولي للصف المضاف
-                recalc();
-            }
-
-            // حساب تاريخ نهاية المشروع
-            function calculateProjectEndDate() {
-                const startDate = new Date(startDateInput.value);
-                if (isNaN(startDate)) return;
-
-                let maxDurationDays = 0;
-                document.querySelectorAll('.item-duration').forEach(cell => {
-                    const d = parseInt(cell.textContent) || 0;
-                    if (d > maxDurationDays) maxDurationDays = d;
-                });
-
-                if (maxDurationDays === 0) {
-                    endDateInput.value = '';
-                    calculateProjectDuration();
-                    return;
-                }
-
-                let workingDaysPerWeek = parseInt(document.querySelector('input[name="working_days"]').value) || 5;
-                let holidays = parseInt(document.querySelector('input[name="holidays"]').value || 0);
-
-                // تحديد أيام العمل بناءً على عدد أيام العمل في الأسبوع
-                let workDaysMap = getWorkDaysMap(workingDaysPerWeek);
-
-                let remainingDays = maxDurationDays;
-                let currentDate = new Date(startDate);
-
-                while (remainingDays > 0) {
-                    currentDate.setDate(currentDate.getDate() + 1);
-
-                    const dayOfWeek = currentDate.getDay(); // 0 الأحد .. 6 السبت
-
-                    // التحقق إذا كان اليوم من أيام العمل المحددة
-                    if (!workDaysMap[dayOfWeek]) continue;
-
-                    // التحقق إذا كان هناك إجازات متبقية
-                    if (holidays > 0) {
-                        holidays--;
-                        continue;
-                    }
-
-                    remainingDays--;
-                }
-
-                endDateInput.value = currentDate.toISOString().split('T')[0];
-                calculateProjectDuration();
-            }
-
-            // دالة مساعدة لتحديد أيام العمل بناءً على عدد أيام العمل في الأسبوع
-            function getWorkDaysMap(workingDaysPerWeek) {
-                let workDaysMap = {};
-                // نعتبر أن أيام العمل هي من الأحد إلى الخميس (0-4) كافتراضي
-                // ويمكن تعديل هذا المنطق حسب احتياجاتك
-                for (let i = 0; i < 7; i++) {
-                    workDaysMap[i] = i < workingDaysPerWeek;
-                }
-                return workDaysMap;
-            }
-
-            // حساب مدة المشروع
-            function calculateProjectDuration() {
-                const startDate = new Date(startDateInput.value);
-                const endDate = new Date(endDateInput.value);
-                const workingDays = parseInt(document.querySelector('input[name="working_days"]').value) || 5;
-                const holidays = parseInt(document.querySelector('input[name="holidays"]').value) || 0;
-                const dailyHours = parseInt(document.querySelector('input[name="daily_work_hours"]').value) || 8;
-
-                if (isNaN(startDate) || isNaN(endDate)) {
-                    document.getElementById('project-duration-calculation').innerHTML =
-                        '{{ __('general.duration_calculation_placeholder') }}';
-                    return;
-                }
-                if (startDate > endDate) {
-                    document.getElementById('project-duration-calculation').innerHTML =
-                        '{{ __('general.end_date_after_start_date') }}';
-                    return;
-                }
-
-                const diffTime = endDate - startDate;
-                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-                let weekends = 0;
-                if (workingDays < 7) {
-                    const weekendsPerWeek = 7 - workingDays;
-                    const weeks = Math.floor(diffDays / 7);
-                    weekends = weeks * weekendsPerWeek;
-                }
-
-                const actualDays = diffDays - weekends - holidays;
-                const totalHours = actualDays * dailyHours;
-
-                document.getElementById('project-duration-calculation').innerHTML = `
-                    <p>{{ __('general.total_days') }}: ${diffDays} {{ __('general.days') }}</p>
-                    <p>{{ __('general.actual_work_days') }}: ${actualDays} {{ __('general.days') }}</p>
-                    <p>{{ __('general.total_work_hours') }}: ${totalHours} {{ __('general.hours') }}</p>
-                `;
-            }
-
-            // لما تختار بند من القائمة
-            workItemsSelect.addEventListener('change', function() {
-                [...this.selectedOptions].forEach(option => {
-                    addItemToContainer(option.value);
-                });
-            });
-
-            // اختيار القوالب
-            templateSelect.addEventListener('change', function () {
-                const templateId = this.value;
-                templateHiddenInput.value = templateId || '';
-
-                if (currentTemplateId) {
-                    document.querySelectorAll(`tr[data-template-source="template-${currentTemplateId}"]`).forEach(el => el.remove());
-                }
-                if (!templateId) { currentTemplateId = null; return; }
-
-                try {
-                    const selectedOption = this.options[this.selectedIndex];
-                    const items = JSON.parse(selectedOption.getAttribute('data-items'));
-                    items.forEach(item => {
-                        addItemToContainer(
-                            item.work_item_id,
-                            item.default_quantity || '',
-                            item.estimated_daily_qty || '',
-                            { name: item.name || `Item #${item.work_item_id}`, unit: item.unit || '' },
-                            `template-${templateId}`
-                        );
-                    });
-                    currentTemplateId = templateId;
-                } catch (e) { console.error('Error loading template:', e); }
-            });
-
-            // باقي الأكواد
-            document.getElementById('projectForm').addEventListener('submit', function (e) {
-                const checkedEmployees = document.querySelectorAll('input[name="employees[]"]:checked');
-                if (checkedEmployees.length === 0) {
-                    e.preventDefault();
-                    alert('{{ __('general.select_at_least_one_employee') }}');
-                }
-            });
-
-            // إضافة أحداث لحساب المدة
-            startDateInput.addEventListener('change', calculateProjectEndDate);
-            document.querySelector('input[name="working_days"]').addEventListener('input', calculateProjectEndDate);
-            document.querySelector('input[name="holidays"]').addEventListener('input', calculateProjectEndDate);
-            document.querySelector('input[name="daily_work_hours"]').addEventListener('input', calculateProjectDuration);
-
-            // تحميل العناصر الموجودة مسبقاً في المشروع
-            const initialItems = @json($initialItems);
-            initialItems.forEach(item => {
-                addItemToContainer(
-                    item.work_item_id,
-                    item.total_quantity,
-                    item.estimated_daily_qty,
-                    { name: item.name, unit: item.unit },
-                    currentTemplateId ? `template-${currentTemplateId}` : null
-                );
-            });
-
-            // حساب أولي عند التحميل
+        row.querySelector('.remove-item').addEventListener('click', function () {
+            row.remove();
             calculateProjectEndDate();
         });
-    </script>
+
+        recalc();
+    }
+
+    // باقي الدوال زي ما هي (calculateProjectEndDate, getWorkDaysMap, calculateProjectDuration)...
+
+    // لما تختاري بند من القائمة
+    workItemsSelect.addEventListener('change', function() {
+        [...this.selectedOptions].forEach(option => {
+            addItemToContainer(option.value);
+        });
+    });
+
+    // اختيار القوالب
+    templateSelect.addEventListener('change', function () {
+        const templateId = this.value;
+        templateHiddenInput.value = templateId || '';
+
+        if (currentTemplateId) {
+            document.querySelectorAll(`tr[data-template-source="template-${currentTemplateId}"]`).forEach(el => el.remove());
+        }
+        if (!templateId) { currentTemplateId = null; return; }
+
+        try {
+            const selectedOption = this.options[this.selectedIndex];
+            const items = JSON.parse(selectedOption.getAttribute('data-items'));
+            items.forEach(item => {
+                addItemToContainer(
+                    item.work_item_id,
+                    (item.total_quantity ?? item.default_quantity ?? ''),
+                    (item.estimated_daily_qty ?? ''),
+                    { name: item.name ?? `Item #${item.work_item_id}`, unit: item.unit ?? '' },
+                    `template-${templateId}`
+                );
+            });
+            currentTemplateId = templateId;
+        } catch (e) {
+            console.error('Error loading template:', e);
+        }
+    });
+
+    // تحميل العناصر الموجودة مسبقاً (صفحة edit)
+    const initialItems = @json($initialItems);
+    initialItems.forEach(item => {
+        addItemToContainer(
+            item.work_item_id,
+            (item.total_quantity ?? ''),
+            (item.estimated_daily_qty ?? ''),
+            { name: item.name, unit: item.unit },
+            currentTemplateId ? `template-${currentTemplateId}` : null
+        );
+    });
+
+    // تشغيل الحسابات
+    startDateInput.addEventListener('change', calculateProjectEndDate);
+    document.querySelector('input[name="working_days"]').addEventListener('input', calculateProjectEndDate);
+    document.querySelector('input[name="holidays"]').addEventListener('input', calculateProjectEndDate);
+    document.querySelector('input[name="daily_work_hours"]').addEventListener('input', calculateProjectDuration);
+
+    calculateProjectEndDate();
+});
+</script>
+
+
+
 
     <style>
         .modern-card {

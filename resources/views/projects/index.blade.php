@@ -1,5 +1,11 @@
 @extends('layouts.app')
-
+@section('breadcrumb')
+     <li class="breadcrumb-item">
+            <a href="{{ route('dashboard') }}" class="text-muted text-decoration-none">
+               {{ __('general.dashboard') }}
+            </a>
+        </li>
+@endsection
 @section('title', __('projects.list'))
 
 @section('content')
@@ -52,8 +58,8 @@
                                 <td>
                                     {{ $project->type ? $project->type->name : __('general.not_specified') }}
                                 </td>
-                                <td>{{ $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('Y-m-d') : '' }}</td>
-                                <td>{{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('Y-m-d') : '' }}</td>
+                                <td>{{ $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('d-m-Y') : '' }}</td>
+                                <td>{{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('d-m-Y') : '' }}</td>
                                 @canany (abilities: ['projects-view', 'projects-edit', 'projects-progress', 'projects-delete'])
                                 <td>
                                     @can('projects-view')

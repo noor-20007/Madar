@@ -237,7 +237,10 @@ return [
     'below_expected' => 'أقل من المتوقع',
     'equal_expected' => 'مساوي للتوقعات',
     'na' => 'غير متاح',
-
+'planned_vs_actual_progress' => 'التقدم المخطط مقابل التقدم الفعلي',
+    'planned_progress' => 'التقدم المخطط',
+    'actual_progress' => 'التقدم الفعلي',
+    'planned_vs_actual_comparison' => 'مقارنة بين التقدم المخطط والفعلي',
     'project_dashboard' => 'لوحة معلومات المشروع',
     'last_updated' => 'آخر تحديث',
     'days_passed' => 'عدد الأيام المنقضية',

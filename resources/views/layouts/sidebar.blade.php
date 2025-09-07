@@ -2,6 +2,16 @@
     <div class="position-sticky pt-3">
         <ul class="nav flex-column">
 
+            {{-- Dashboard Link --}}
+            @can('dashboard-view')
+            <li class="nav-item">
+                <a class="nav-link text-dark {{ request()->routeIs('dashboard') ? 'active' : '' }}"
+                   href="{{ route('dashboard') }}">
+                    <i class="fas fa-home me-2"></i> {{ __('general.dashboard') }}
+                </a>
+            </li>
+            @endcan
+
             @can('projects-list')
                 <li class="nav-item">
                     <a class="nav-link text-dark {{ request()->routeIs('projects.*') ? 'active' : '' }}"
@@ -69,12 +79,7 @@
                     </a>
                 </li>
             @endcan
-            <!-- Activity Logs -->
-
-
-
 
         </ul>
     </div>
-
 </div>
