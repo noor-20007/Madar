@@ -516,7 +516,7 @@
                     <div class="col-md-4 text-md-end">
                         <div class="date-badge">
                             <i class="fas fa-calendar-alt me-2"></i>
-                            <span id="current-date">{{ now()->format('Y-m-d') }}</span>
+                            <span  id="current-date">{{ now()->format('d-m-Y') }}</span>
                         </div>
                     </div>
                 </div>
@@ -678,6 +678,19 @@
                 </div>
             </div>
 
+            <!-- Planned vs Actual Progress Chart -->
+            <div class="row">
+                <div class="col-12">
+                    <div class="chart-container">
+                        <div class="chart-title">
+                            <i class="fas fa-chart-line"></i>
+                            {{ __('general.planned_vs_actual_progress') }}
+                        </div>
+                        <canvas id="plannedVsActualChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+
             <!-- Charts Section -->
             <div class="row">
                 <div class="col-lg-8">
@@ -766,6 +779,7 @@
                 // Initialize charts with initial data
                 const progressCtx = document.getElementById('projectProgressChart').getContext('2d');
                 const statusCtx = document.getElementById('projectStatusChart').getContext('2d');
+                const plannedVsActualCtx = document.getElementById('plannedVsActualChart').getContext('2d');
 
                 let progressChart = new Chart(progressCtx, {
                     type: 'bar',
@@ -842,6 +856,58 @@
                     }
                 });
 
+                // Planned vs Actual Chart
+                let plannedVsActualChart = new Chart(plannedVsActualCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: @json($plannedVsActualData['labels']),
+                        datasets: [
+                            {
+                                label: '{{ __('general.planned_progress') }}',
+                                data: @json($plannedVsActualData['planned']),
+                                backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                                borderColor: 'rgba(54, 162, 235, 1)',
+                                borderWidth: 1,
+                                borderRadius: 4
+                            },
+                            {
+                                label: '{{ __('general.actual_progress') }}',
+                                data: @json($plannedVsActualData['actual']),
+                                backgroundColor: 'rgba(75, 192, 192, 0.7)',
+                                borderColor: 'rgba(75, 192, 192, 1)',
+                                borderWidth: 1,
+                                borderRadius: 4
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            },
+                            title: {
+                                display: true,
+                                text: '{{ __('general.planned_vs_actual_comparison') }}',
+                                font: {
+                                    size: 16
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100,
+                                ticks: {
+                                    callback: function(value) {
+                                        return value + '%';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+
                 // Filter form submission
                 document.getElementById('filterForm').addEventListener('submit', function(e) {
                     e.preventDefault();
@@ -890,6 +956,12 @@
 
                             statusChart.data.datasets[0].data = data.projectStatusData;
                             statusChart.update();
+
+                            // Update planned vs actual chart
+                            plannedVsActualChart.data.labels = data.plannedVsActualData.labels;
+                            plannedVsActualChart.data.datasets[0].data = data.plannedVsActualData.planned;
+                            plannedVsActualChart.data.datasets[1].data = data.plannedVsActualData.actual;
+                            plannedVsActualChart.update();
 
                             // Update projects table
                             let tableBody = '';

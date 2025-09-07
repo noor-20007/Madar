@@ -1,5 +1,16 @@
 @extends('layouts.app')
-
+@section('breadcrumb')
+    <li class="breadcrumb-item">
+        <a href="{{ route('dashboard') }}" class="text-muted text-decoration-none">
+            {{ __('general.dashboard') }}
+        </a>
+    </li>
+    <li class="breadcrumb-item">
+        <a href="{{ route('projects.index') }}" class="text-muted text-decoration-none">
+            {{ __('general.projects') }}
+        </a>
+    </li>
+@endsection
 @section('title', __('general.progress_report') . ' - ' . $project->name)
 
 @section('content')
@@ -227,40 +238,47 @@ $plannedTotalQuantity = min(
 );
 
 // Calculate percentages
-$previousProgressPercentage =
+$previousProgressPercentage = round(
     $item->total_quantity > 0
         ? min(round(($previousProgress / $item->total_quantity) * 100, 2), 100)
-        : 0;
+        : 0,
+);
 
-$currentProgressPercentage =
+$currentProgressPercentage = round(
     $item->total_quantity > 0
         ? min(round(($currentProgress / $item->total_quantity) * 100, 2), 100)
-        : 0;
+        : 0,
+);
 
-$totalCompletedPercentage =
+$totalCompletedPercentage = round(
     $item->total_quantity > 0
         ? min(round(($totalCompleted / $item->total_quantity) * 100, 2), 100)
-        : 0;
+        : 0,
+);
 
-$remainingPercentage =
+$remainingPercentage = round(
     $item->total_quantity > 0
         ? max(round(($remaining / $item->total_quantity) * 100, 2), 0)
-        : 0;
+        : 0,
+);
 
-$plannedUntilFromDatePercentage =
+$plannedUntilFromDatePercentage = round(
     $item->total_quantity > 0
         ? min(round(($plannedUntilFromDate / $item->total_quantity) * 100, 2), 100)
-        : 0;
+        : 0,
+);
 
-$plannedTodayPercentage =
+$plannedTodayPercentage = round(
     $item->total_quantity > 0
         ? min(round(($plannedToday / $item->total_quantity) * 100, 2), 100)
-        : 0;
+        : 0,
+);
 
-$plannedTotalPercentage =
+$plannedTotalPercentage = round(
     $item->total_quantity > 0
         ? min(round(($plannedTotalQuantity / $item->total_quantity) * 100, 2), 100)
-        : 0;
+        : 0,
+);
 
 // Performance comparison for current (today)
 $currentQtyClass = match (true) {
@@ -398,14 +416,14 @@ $currentQtyColor = match (true) {
 
     <style>
         /* Print Styles */
-    @media print {
+        @media print {
             body {
                 margin: 0;
                 padding: 0;
                 font-size: 10px;
                 line-height: 1.2;
                 /* color: #000 !important;
-                background: white !important; */
+                    background: white !important; */
                 width: 100%;
             }
 
