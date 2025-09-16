@@ -10,44 +10,68 @@
         </button>
 
         <div class="collapse navbar-collapse " id="navbarNav">
-            <ul class="navbar-nav {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'ar' ? 'me-auto' : 'ms-auto' }}">
-                 <li class="nav-item">
-                <a class="nav-link text-dark" href="{{ route('daily-progress.create') }}">
-                    <i class="fas fa-calendar-day me-2"></i> {{ __('general.daily_progress') }}
-                </a>
-            </li>
-
+            <ul
+                class="navbar-nav {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'ar' ? 'me-auto' : 'ms-auto' }}">
+                <li class="nav-item">
+                    <a class="nav-link text-dark" href="{{ route('daily-progress.create') }}">
+                        <i class="fas fa-calendar-day me-2"></i> {{ __('general.daily_progress') }}
+                    </a>
+                </li>
             </ul>
 
-            <ul class="navbar-nav ">
+            <ul class="navbar-nav">
                 @auth
-                <li class="nav-item">
-                    <form method="POST" action="{{ route('logout') }}" style="display:inline;">
-                        @csrf
-                        <button type="submit" class="btn btn-danger  nav-link" >
-                            <i class="fas fa-sign-out-alt me-1"></i> {{ __('general.logout') }}
-                        </button>
-                    </form>
-                </li>
+                    <!-- عرض اسم المستخدم اللي عامل تسجيل دخول -->
+                    <li class="nav-item">
+                        <a class="nav-link text-dark">
+                            <i class="fas fa-user me-1"></i> {{ Auth::user()->name }}
+                        </a>
+                    </li>
+
+                    <!-- زر تسجيل الخروج -->
+                    <li class="nav-item">
+                        <form method="POST" action="{{ route('logout') }}" style="display:inline;">
+                            @csrf
+                            <button type="submit" class="btn btn-danger nav-link">
+                                <i class="fas fa-sign-out-alt me-1"></i> {{ __('general.logout') }}
+                            </button>
+                        </form>
+                    </li>
                 @endauth
+
+                <!-- اختيار اللغة -->
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="#" id="languageDropdown" role="button"
                         data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="fas fa-globe"></i> {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'ar' ? 'العربية' : 'English' }}
+                        <i class="fas fa-globe"></i>
+                        {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'ar' ? 'العربية' : 'English' }}
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="languageDropdown">
-                        <li><a class="dropdown-item {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'ar' ? 'active' : '' }}" href="{{ route('lang.switch', 'ar') }}">
-                            <i class="fas fa-flag me-2"></i>العربية
-                        </a></li>
-                        <li><a class="dropdown-item {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'en' ? 'active' : '' }}" href="{{ route('lang.switch', 'en') }}">
-                            <i class="fas fa-flag me-2"></i>English
-                        </a></li>
-                        <li><a class="dropdown-item {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'ur' ? 'active' : '' }}" href="{{ route('lang.switch', 'ur') }}">
-                            <i class="fas fa-flag me-2"></i>اردو
-                        </a></li>
-                        <li><a class="dropdown-item {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'hi' ? 'active' : '' }}" href="{{ route('lang.switch', 'hi') }}">
-                            <i class="fas fa-flag me-2"></i>हिन्दी
-                        </a></li>
+                        <li>
+                            <a class="dropdown-item {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'ar' ? 'active' : '' }}"
+                                href="{{ route('lang.switch', 'ar') }}">
+                                <i class="fas fa-flag me-2"></i>العربية
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'en' ? 'active' : '' }}"
+                                href="{{ route('lang.switch', 'en') }}">
+                                <i class="fas fa-flag me-2"></i>English
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'ur' ? 'active' : '' }}"
+                                href="{{ route('lang.switch', 'ur') }}">
+                                <i class="fas fa-flag me-2"></i>اردو
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'hi' ? 'active' : '' }}"
+                                href="{{ route('lang.switch', 'hi') }}">
+                                <i class="fas fa-flag me-2"></i>हिन्दी
+                            </a>
+                        </li>
+
                     </ul>
                 </li>
             </ul>

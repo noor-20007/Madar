@@ -555,6 +555,7 @@ return [
     'select_multiple_by_clicking' => 'يمكنك اختيار عدة موظفين بالنقر عليهم',
     'save' => 'حفظ',
     'cancel' => 'إلغاء',
+    'estimated_duration (Days)' => 'المدة المقدرة (أيام)',
     'total_days' => 'إجمالي الأيام',
     'days' => 'أيام',
     'total_employees' => 'إجمالي الموظفين',
@@ -571,6 +572,36 @@ return [
     'select_at_least_one_employee' => 'يجب اختيار موظف واحد على الأقل',
     'calculated_automatically' => 'سيتم حسابه تلقائياً',
     'fill_all_required_fields' => 'يرجى ملء جميع الحقول المطلوبة',
-    'back' => 'رجوع'
+    'back' => 'رجوع',
+    'activity-logs' => 'سجلات النشاط',
+    'project-types' => 'أنواع المشاريع',
+    'recycle-bin' => 'سلة المحذوفات',
+    'permanent-delete' => 'حذف نهائي',
+       'recycle_bin_title' => 'سلة المحذوفات',
+    'back' => 'رجوع',
+
+    // الأعمدة
+    'name' => 'الاسم',
+    'description' => 'الوصف',
+    'deleted_at' => 'تاريخ الحذف',
+    'actions' => 'الإجراءات',
+
+    // الأزرار
+    'restore' => 'استرجاع',
+    'force_delete' => 'حذف نهائي',
+
+    // رسائل
+    'confirm_delete' => 'هل أنت متأكد من الحذف النهائي؟',
+    'no_items' => 'لا توجد عناصر',
+
+    // الأقسام
+    'projects' => 'المشاريع',
+    'clients' => 'العملاء',
+    'employees' => 'الموظفون',
+    'work_items' => 'بنود العمل',
+    'templates' => 'القوالب',
+    'types' => 'أنواع المشاريع',
+    'daily_progress' => 'التقدم اليومي',
+
 
 ];

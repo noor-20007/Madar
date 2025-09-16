@@ -535,6 +535,7 @@ return [
     'select_multiple_by_clicking' => 'आप उन पर क्लिक करके कई कर्मचारियों का चयन कर सकते हैं',
     'save' => 'सहेजें',
     'cancel' => 'रद्द करें',
+    'estimated_duration (Days)' => 'अनुमानित अवधि (दिन)',
     'total_days' => 'कुल दिन',
     'days' => 'दिन',
     'actual_work_days' => 'वास्तविक कार्य दिवस',
@@ -548,10 +549,40 @@ return [
     'export_excel' => 'Excel में निर्यात करें',
     'planned_vs_actual_progress' => 'योजना बनाम वास्तविक प्रगति',
     'planned_progress' => 'योजना की प्रगति',
+    'activity-logs' => 'गतिविधि लॉग',
+    'project-types' => 'परियोजना प्रकार',
     'actual_progress' => 'वास्तविक प्रगति',
     'planned_vs_actual_comparison' => 'योजना और वास्तविक प्रगति की तुलना',
     'end_date_after_start_date' => 'समाप्ति तिथि प्रारंभ तिथि के बाद होनी चाहिए',
     'select_at_least_one_employee' => 'कृपया कम से कम एक कर्मचारी चुनें',
     'calculated_automatically' => 'स्वचालित रूप से गणना की जाएगी',
     'fill_all_required_fields' => 'कृपया सभी आवश्यक फ़ील्ड भरें',
+     // पेज
+    'recycle_bin_title' => 'रिसायकल बिन',
+    'back' => 'वापस',
+
+    // कॉलम
+    'name' => 'नाम',
+    'description' => 'विवरण',
+    'deleted_at' => 'हटाने की तिथि',
+    'actions' => 'क्रियाएँ',
+
+    // बटन
+    'restore' => 'पुनर्स्थापित करें',
+    'force_delete' => 'स्थायी रूप से हटाएँ',
+
+    // संदेश
+    'confirm_delete' => 'क्या आप स्थायी रूप से हटाना चाहते हैं?',
+    'no_items' => 'कोई आइटम उपलब्ध नहीं',
+
+    // अनुभाग
+    'projects' => 'प्रोजेक्ट्स',
+    'clients' => 'क्लाइंट्स',
+    'recycle-bin' => 'रिसायकल बिन',
+    'permanent-delete' => 'स्थायी रूप से हटाएं',
+    'employees' => 'कर्मचारी',
+    'work_items' => 'कार्य आइटम्स',
+    'templates' => 'टेम्पलेट्स',
+    'types' => 'प्रोजेक्ट प्रकार',
+    'daily_progress' => 'दैनिक प्रगति',
 ];

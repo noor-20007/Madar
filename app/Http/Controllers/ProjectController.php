@@ -238,6 +238,7 @@ public function store(Request $request)
         'items.*.work_item_id' => 'required|exists:work_items,id',
         'items.*.total_quantity' => 'required|numeric|min:0.01',
         'items.*.estimated_daily_qty' => 'required|numeric|min:0.01',
+        'items.*.end_date' => 'required|date|after_or_equal:start_date', // تأكد من وجود end_date للبند
         'project_type_id' => 'required|exists:project_types,id',
         'working_days' => 'required|integer|min:1|max:7',
         'daily_work_hours' => 'required|integer|min:1|max:24',
@@ -246,26 +247,13 @@ public function store(Request $request)
         'employees.*' => 'exists:employees,id',
     ]);
 
-    // حساب تاريخ الانتهاء بناءً على أطول بند
-    $maxDuration = 0;
-    foreach ($validated['items'] as $item) {
-        $duration = ceil($item['total_quantity'] / $item['estimated_daily_qty']);
-        if ($duration > $maxDuration) {
-            $maxDuration = $duration;
-        }
-    }
-
-    $endDate = $maxDuration > 0
-        ? Carbon::parse($validated['start_date'])->addDays($maxDuration)
-        : null;
-
-    // إنشاء المشروع
+    // إنشاء المشروع بدون end_date مؤقتًا
     $project = Project::create([
         'name' => $validated['name'],
         'description' => $validated['description'] ?? null,
         'client_id' => $validated['client_id'],
         'start_date' => $validated['start_date'],
-        'end_date' => $endDate,
+        'end_date' => null, // سيتم تحديثه لاحقًا
         'status' => $validated['status'],
         'working_zone' => $validated['working_zone'],
         'project_type_id' => $validated['project_type_id'],
@@ -274,12 +262,19 @@ public function store(Request $request)
         'holidays' => $validated['holidays'] ?? 0,
     ]);
 
+    $latestEndDate = null;
+
     // إضافة بنود المشروع
     foreach ($validated['items'] as $item) {
-        $plannedEndDate = Carbon::parse($validated['start_date'])
-            ->addDays(ceil($item['total_quantity'] / $item['estimated_daily_qty']));
+        // التأكد من وجود end_date للبند
+        if (empty($item['end_date'])) {
+            // إذا لم يتم تقديم end_date، استخدم تاريخًا افتراضيًا (مثل start_date + 30 يوم)
+            $itemEndDate = Carbon::parse($validated['start_date'])->addDays(30);
+        } else {
+            $itemEndDate = Carbon::parse($item['end_date']);
+        }
 
-        $project->items()->create([
+        $projectItem = $project->items()->create([
             'project_id' => $project->id,
             'work_item_id' => $item['work_item_id'],
             'total_quantity' => $item['total_quantity'],
@@ -287,9 +282,19 @@ public function store(Request $request)
             'completed_quantity' => 0,
             'remaining_quantity' => $item['total_quantity'],
             'start_date' => $validated['start_date'],
-            'end_date' => $plannedEndDate,
-            'planned_end_date' => $plannedEndDate,
+            'end_date' => $itemEndDate, // استخدام end_date المحدد
+            'planned_end_date' => $itemEndDate,
         ]);
+
+        // تحديث latestEndDate ليكون آخر end_date بين البنود
+        if (is_null($latestEndDate) || $itemEndDate->gt($latestEndDate)) {
+            $latestEndDate = $itemEndDate;
+        }
+    }
+
+    // تحديث المشروع بالـ end_date النهائي (آخر بند)
+    if ($latestEndDate) {
+        $project->update(['end_date' => $latestEndDate]);
     }
 
     // ربط الموظفين بالمشروع
@@ -299,6 +304,7 @@ public function store(Request $request)
         ->route('projects.show', $project->id)
         ->with('success', 'تم إضافة المشروع بنجاح');
 }
+
 
 public function show(Project $project)
 {
@@ -429,6 +435,7 @@ public function update(Request $request, Project $project)
         'items.*.work_item_id' => 'required|exists:work_items,id',
         'items.*.total_quantity' => 'required|numeric|min:0.01',
         'items.*.estimated_daily_qty' => 'required|numeric|min:0.01',
+        'items.*.end_date' => 'required|date|after_or_equal:start_date', // تأكد من وجود end_date للبند
         'project_type_id' => 'required|exists:project_types,id',
     ]);
 
@@ -439,7 +446,6 @@ public function update(Request $request, Project $project)
         'client_id' => $validated['client_id'],
         'status' => $validated['status'],
         'start_date' => $validated['start_date'],
-        'end_date' => $validated['end_date'], // ممكن نحسبه تحت
         'working_zone' => $validated['working_zone'],
         'project_type_id' => $validated['project_type_id'],
     ]);
@@ -450,49 +456,53 @@ public function update(Request $request, Project $project)
     }
 
     $existingItems = $project->items->keyBy('work_item_id');
-
-    $startDate = $validated['start_date'];
-    $maxDuration = 0;
+    $latestEndDate = null;
 
     foreach ($request->items as $item) {
-        $duration = ceil($item['total_quantity'] / $item['estimated_daily_qty']);
-        if ($duration > $maxDuration) {
-            $maxDuration = $duration;
+        // التأكد من وجود end_date للبند
+        if (empty($item['end_date'])) {
+            // إذا لم يتم تقديم end_date، استخدم تاريخًا افتراضيًا
+            $itemEndDate = Carbon::parse($validated['start_date'])->addDays(30);
+        } else {
+            $itemEndDate = Carbon::parse($item['end_date']);
         }
 
-        $plannedEndDate = Carbon::parse($startDate)->addDays($duration);
-
         if ($existingItems->has($item['work_item_id'])) {
-            $existingItems[$item['work_item_id']]->update([
+            $existingItem = $existingItems[$item['work_item_id']];
+            $existingItem->update([
                 'total_quantity' => $item['total_quantity'],
                 'estimated_daily_qty' => $item['estimated_daily_qty'],
-                'start_date' => $startDate,
-                'end_date' => $plannedEndDate,
-                'planned_end_date' => $plannedEndDate,
+                'end_date' => $itemEndDate,
             ]);
+
+            // تحديث latestEndDate
+            if (is_null($latestEndDate) || $itemEndDate->gt($latestEndDate)) {
+                $latestEndDate = $itemEndDate;
+            }
         } else {
-            ProjectItem::create([
+            $newItem = ProjectItem::create([
                 'project_id' => $project->id,
                 'work_item_id' => $item['work_item_id'],
                 'total_quantity' => $item['total_quantity'],
                 'estimated_daily_qty' => $item['estimated_daily_qty'],
                 'completed_quantity' => 0,
                 'remaining_quantity' => $item['total_quantity'],
-                'start_date' => $startDate,
-                'end_date' => $plannedEndDate,
-                'planned_end_date' => $plannedEndDate,
+                'start_date' => $validated['start_date'],
+                'end_date' => $itemEndDate,
+                'planned_end_date' => $itemEndDate,
             ]);
+
+            // تحديث latestEndDate
+            if (is_null($latestEndDate) || $itemEndDate->gt($latestEndDate)) {
+                $latestEndDate = $itemEndDate;
+            }
         }
     }
 
-    // حساب الـ end_date للمشروع نفسه
-    if ($maxDuration > 0) {
-        $project->update([
-            'end_date' => Carbon::parse($startDate)->addDays($maxDuration)
-        ]);
-    }
+    // تحديث الـ end_date للمشروع بناءً على آخر بند
+    $project->update(['end_date' => $latestEndDate]);
 
-    // حذف البنود اللي اتشالت
+    // حذف البنود التي تم إزالتها
     $project->items()
         ->whereNotIn('work_item_id', collect($request->items)->pluck('work_item_id'))
         ->delete();
@@ -501,6 +511,7 @@ public function update(Request $request, Project $project)
         ->route('projects.show', $project->id)
         ->with('success', 'تم تحديث المشروع بنجاح');
 }
+
 
 
     public function destroy(Project $project)

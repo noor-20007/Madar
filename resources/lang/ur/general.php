@@ -532,8 +532,11 @@ return [
     'save' => 'محفوظ کریں',
     'cancel' => 'منسوخ کریں',
     'total_days' => 'کل دن',
+    'activity-logs' => 'لاگز کی سرگرمی',
+    'project-types' => 'پراجیکٹ کی اقسام',
     'days' => 'دن',
     'actual_work_days' => 'اصل کام کے دن',
+    'estimated_duration (Days)' => 'متوقع دورانیہ (دن)',
     'total_work_hours' => 'کل کام کے گھنٹے',
     'hours' => 'گھنٹے',
 'from_date' => 'من تاريخ',
@@ -549,5 +552,33 @@ return [
     'calculated_automatically' => 'خود بخود حساب ہوگا',
     'last_x_days' => 'آخری X دن',
     'fill_all_required_fields' => 'براہ کرم تمام ضروری فیلڈز بھریں',
-    'total_employees'=>'کل ملازمین'
+    'total_employees'=>'کل ملازمین',
+    // صفحہ
+    'recycle_bin_title' => 'ری سائیکل بن',
+    'back' => 'واپس',
+
+    // کالم
+    'name' => 'نام',
+    'description' => 'تفصیل',
+    'deleted_at' => 'حذف کی تاریخ',
+    'actions' => 'عمل',
+
+    // بٹن
+    'restore' => 'بحال کریں',
+    'force_delete' => 'مستقل طور پر حذف کریں',
+
+    // پیغامات
+    'confirm_delete' => 'کیا آپ واقعی مستقل طور پر حذف کرنا چاہتے ہیں؟',
+    'no_items' => 'کوئی آئٹم دستیاب نہیں',
+
+    // سیکشنز
+    'projects' => 'پروجیکٹس',
+    'clients' => 'کلائنٹس',
+    'recycle-bin' => 'ری سائیکل بن',
+    'permanent-delete' => 'مستقل حذف کریں',
+    'employees' => 'ملازمین',
+    'work_items' => 'کام کی اشیاء',
+    'templates' => 'سانچے',
+    'types' => 'پروجیکٹ کی اقسام',
+    'daily_progress' => 'یومیہ پیش رفت',
 ];

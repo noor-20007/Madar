@@ -24,7 +24,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'dashboard' => ['view'],
             'project-templates' => ['list', 'create', 'edit', 'delete' , 'view'],
             'project-types' => ['list', 'create', 'edit', 'delete'],
-            'activity-logs' => ['list', 'view', 'delete']
+            'activity-logs' => ['list', 'view', 'delete'],
+            'recycle-bin' => ['list', 'restore', 'permanent-delete'],
         ];
 
         // إنشاء الصلاحيات مع guard_name

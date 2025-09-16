@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Config;
 use Spatie\Permission\Models\Permission;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Mail;
+use App\Http\Controllers\RecycleBinController;
 
 // حل رقم 1: تجربة SMTP Gmail بـ SSL بدلاً من TLS
 
@@ -126,3 +127,9 @@ Route::prefix('activity-logs')->middleware('auth')->name('activity-logs.')->grou
 Route::get('/test-activity-logs', function () {
     return view('activity-logs.test');
 })->middleware('auth')->name('test-activity-logs');
+Route::group(['middleware' => 'auth'], function () {
+    // مسارات سلة المحذوفات
+    Route::get('/recycle-bin', [RecycleBinController::class, 'index'])->name('recycle-bin.index');
+    Route::get('/recycle-bin/restore/{type}/{id}', [RecycleBinController::class, 'restore'])->name('recycle-bin.restore');
+    Route::get('/recycle-bin/force-delete/{type}/{id}', [RecycleBinController::class, 'forceDelete'])->name('recycle-bin.force-delete');
+});

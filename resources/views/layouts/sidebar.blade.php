@@ -4,12 +4,12 @@
 
             {{-- Dashboard Link --}}
             @can('dashboard-view')
-            <li class="nav-item">
-                <a class="nav-link text-dark {{ request()->routeIs('dashboard') ? 'active' : '' }}"
-                   href="{{ route('dashboard') }}">
-                    <i class="fas fa-home me-2"></i> {{ __('general.dashboard') }}
-                </a>
-            </li>
+                <li class="nav-item">
+                    <a class="nav-link text-dark {{ request()->routeIs('dashboard') ? 'active' : '' }}"
+                        href="{{ route('dashboard') }}">
+                        <i class="fas fa-home me-2"></i> {{ __('general.dashboard') }}
+                    </a>
+                </li>
             @endcan
 
             @can('projects-list')
@@ -74,11 +74,19 @@
 
             @can('activity-logs-list')
                 <li class="nav-item">
-                    <a class="nav-link text-dark" href="{{ route('activity-logs.index') }}">
-                        <i class="fas fa-history"></i> {{ __('activity-logs.activity_logs_nav') }}
+                    <a class="nav-link text-dark {{ request()->routeIs('activity-logs.*') ? 'active' : '' }}" href="{{ route('activity-logs.index') }}">
+                        <i class="fas fa-history me-2"></i> {{ __('activity-logs.activity_logs_nav') }}
                     </a>
                 </li>
             @endcan
+            @can('recycle-bin-list')
+            <li class="nav-item">
+                <a class="nav-link text-dark {{ request()->routeIs('recycle-bin.*') ? 'active' : '' }}" href="{{ route('recycle-bin.index') }}">
+                    <i class="fas fa-trash-alt me-2"></i>{{ __('general.recycle_bin_title') }}
+                </a>
+            </li>
+            @endcan
+
 
         </ul>
     </div>

@@ -34,7 +34,10 @@ return [
     'project__type' => 'Project Type',
     'select_project_type' => 'Select Project Type',
     'not_specified' => 'Not Specified',
+    'estimated_duration (Days)' => 'Estimated Duration (Days)',
         'status' => 'Status',
+    'activity-logs' => 'Activity Logs',
+    'project-types' => 'Project Types',
     'enter_quantity'=>'Enter Quantity',
     'status_pending' => 'Pending',
     'status_active' => 'Active',
@@ -604,4 +607,31 @@ return [
     'select_at_least_one_employee' => 'Please select at least one employee',
     'calculated_automatically' => 'Will be calculated automatically',
     'fill_all_required_fields' => 'Please fill all required fields',
+     // Page
+    'recycle_bin_title' => 'Recycle Bin',
+    'back' => 'Back',
+
+    // Columns
+    'name' => 'Name',
+    'description' => 'Description',
+    'deleted_at' => 'Deleted At',
+    'actions' => 'Actions',
+
+    // Buttons
+    'restore' => 'Restore',
+    'force_delete' => 'Force Delete',
+    'recycle-bin' => 'Recycle Bin',
+    // Messages
+    'confirm_delete' => 'Are you sure you want to permanently delete?',
+    'permanent-delete'=> 'Permanently Delete',
+    'no_items' => 'No items available',
+
+    // Sections
+    'projects' => 'Projects',
+    'clients' => 'Clients',
+    'employees' => 'Employees',
+    'work_items' => 'Work Items',
+    'templates' => 'Templates',
+    'types' => 'Project Types',
+    'daily_progress' => 'Daily Progress',
 ];
