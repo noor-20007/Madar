@@ -59,7 +59,7 @@
                 <li class="nav-item">
                     <a class="nav-link text-dark {{ request()->routeIs('project-templates.*') ? 'active' : '' }}"
                         href="{{ route('project-templates.index') }}">
-                        <i class="fas fa-file-alt"></i> {{ __('general.project_templates') }}
+                        <i class="fas fa-file-alt  me-2"></i> {{ __('general.project_templates') }}
                     </a>
                 </li>
             @endcan
@@ -67,7 +67,7 @@
                 <li class="nav-item">
                     <a class="nav-link text-dark {{ request()->routeIs('project_types.*') ? 'active' : '' }}"
                         href="{{ route('project_types.index') }}">
-                        <i class="fa-solid fa-diagram-next"></i> {{ __('general.project__type') }}
+                        <i class="fa-solid fa-diagram-next  me-2"></i> {{ __('general.project__type') }}
                     </a>
                 </li>
             @endcan

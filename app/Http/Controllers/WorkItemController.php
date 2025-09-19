@@ -23,6 +23,7 @@ class WorkItemController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'unit' => 'required|string|max:50',
+             'expected_quantity_per_day' => 'nullable|integer|min:0',
             'description' => 'nullable|string'
         ]);
 
@@ -46,8 +47,9 @@ class WorkItemController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'unit' => 'required|string|max:50'
-        ]);
+            'unit' => 'required|string|max:50',
+             'expected_quantity_per_day' => 'nullable|integer|min:0',
+            'description' => 'nullable|string']);
 
         $workItem->update($request->all());
 
