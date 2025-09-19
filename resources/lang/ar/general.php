@@ -32,6 +32,12 @@ return [
     'language' => 'اللغة',
     'arabic' => 'العربية',
     'english' => 'الإنجليزية',
+     'backup_title' => 'النسخ الاحتياطي وتصدير البيانات',
+    'backup_subtitle' => 'يمكنك تنزيل نسخة احتياطية من بيانات النظام',
+    'download_json_csv' => 'تنزيل JSON/CSV',
+    'download_sql' => 'تنزيل SQL',
+    'backup' => 'النسخ الاحتياطي',
+
     'system_name' => 'نظام إدارة المشاريع',
     'view' => 'عرض',
     'edit' => 'تعديل',

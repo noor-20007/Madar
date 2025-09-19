@@ -664,8 +664,8 @@
             </div>
 
             <!-- Overall Progress -->
-            <div class="row">
-                <div class="col-12">
+            <div class="row" >
+                <div class="col-12 h-25" >
                     <div class="progress-container">
                         <h3 class="label">{{ __('general.overall_progress') }}</h3>
                         <div class="progress-circle-container">
@@ -679,7 +679,7 @@
             </div>
 
             <!-- Planned vs Actual Progress Chart -->
-            <div class="row">
+            <div class="row" >
                 <div class="col-12">
                     <div class="chart-container">
                         <div class="chart-title">
