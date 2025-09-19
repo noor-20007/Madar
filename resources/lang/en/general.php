@@ -615,6 +615,7 @@ return [
     'name' => 'Name',
     'description' => 'Description',
     'deleted_at' => 'Deleted At',
+    'expected_quantity_per_day'=>'Expected quantity per day',
     'actions' => 'Actions',
 
     // Buttons

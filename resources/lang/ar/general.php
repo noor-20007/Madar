@@ -576,6 +576,7 @@ return [
     'activity-logs' => 'سجلات النشاط',
     'project-types' => 'أنواع المشاريع',
     'recycle-bin' => 'سلة المحذوفات',
+    'expected_quantity_per_day'=>'الكمية المنفذه في اليوم',
     'permanent-delete' => 'حذف نهائي',
        'recycle_bin_title' => 'سلة المحذوفات',
     'back' => 'رجوع',

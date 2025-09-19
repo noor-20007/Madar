@@ -11,7 +11,9 @@ class WorkItem extends Model
     protected $fillable = [
         'name',
         'unit',
-        'description'
+        'description',
+        'expected_quantity_per_day'
+
     ];
 
     // العلاقة مع ProjectItem (بنود المشروع)
