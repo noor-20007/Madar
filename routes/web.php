@@ -1,4 +1,3 @@
-
 <?php
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
@@ -19,9 +18,17 @@ use Spatie\Permission\Models\Permission;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Mail;
 use App\Http\Controllers\RecycleBinController;
+use App\Http\Controllers\DataExportController;
+// صفحة العرض الرئيسية للباك اب
+Route::get('/export', function () {
+    return view('export'); // resources/views/export.blade.php
+})->name('export.page');
 
-// حل رقم 1: تجربة SMTP Gmail بـ SSL بدلاً من TLS
+// زرار تصدير كل البيانات (zip)
+Route::get('/export-data', [DataExportController::class, 'exportAllData'])->name('export.data');
 
+// زرار تصدير SQL dump
+Route::get('/export-sql', [DataExportController::class, 'exportSqlDump'])->name('export.sql');
 
 
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');

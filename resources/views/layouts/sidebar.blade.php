@@ -74,18 +74,29 @@
 
             @can('activity-logs-list')
                 <li class="nav-item">
-                    <a class="nav-link text-dark {{ request()->routeIs('activity-logs.*') ? 'active' : '' }}" href="{{ route('activity-logs.index') }}">
+                    <a class="nav-link text-dark {{ request()->routeIs('activity-logs.*') ? 'active' : '' }}"
+                        href="{{ route('activity-logs.index') }}">
                         <i class="fas fa-history me-2"></i> {{ __('activity-logs.activity_logs_nav') }}
                     </a>
                 </li>
             @endcan
             @can('recycle-bin-list')
-            <li class="nav-item">
-                <a class="nav-link text-dark {{ request()->routeIs('recycle-bin.*') ? 'active' : '' }}" href="{{ route('recycle-bin.index') }}">
-                    <i class="fas fa-trash-alt me-2"></i>{{ __('general.recycle_bin_title') }}
-                </a>
-            </li>
+                <li class="nav-item">
+                    <a class="nav-link text-dark {{ request()->routeIs('recycle-bin.*') ? 'active' : '' }}"
+                        href="{{ route('recycle-bin.index') }}">
+                        <i class="fas fa-trash-alt me-2"></i>{{ __('general.recycle_bin_title') }}
+                    </a>
+                </li>
             @endcan
+            @role('admin')
+                <li class="nav-item">
+                    <a class="nav-link text-dark {{ request()->routeIs('export.page') ? 'active' : '' }}"
+                        href="{{ route('export.page') }}">
+                        <i class="fas fa-database me-2"></i> {{ __('general.backup') }}
+                    </a>
+                </li>
+            @endrole
+
 
 
         </ul>
