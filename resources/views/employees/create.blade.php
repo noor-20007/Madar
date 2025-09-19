@@ -1,14 +1,23 @@
 @extends('layouts.app')
-
-@section('title', __('general.add_new_employee'))
+@section('breadcrumb')
+    <li class="breadcrumb-item">
+        <a href="{{ route('dashboard') }}" class="text-muted text-decoration-none">
+            {{ __('general.dashboard') }}
+        </a>
+    </li>
+    <li class="breadcrumb-item">
+        <a href="{{ route('employees.index') }}" class="text-muted text-decoration-none">
+            {{ __('general.employees') }}
+        </a>
+    </li>
+@endsection
+@section('title', __('employees.new'))
 
 @section('content')
 <style>
     :root {
         --primary-color: #2c7be5;
         --secondary-color: #6c757d;
-        --success-color: #00d97e;
-        --light-bg: #f8f9fa;
         --card-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.08);
     }
 
@@ -83,51 +92,120 @@
 <div class="container">
     <div class="main-card card">
         <div class="card-header text-white">
-            <h5 class="mb-0"><i class="fas fa-user-plus me-2"></i> {{ __('general.add_new_employee') }}</h5>
+            <h5 class="mb-0"><i class="fas fa-user-plus me-2"></i> {{ __('employees.new') }}</h5>
         </div>
         <div class="card-body">
             <form action="{{ route('employees.store') }}" method="POST">
                 @csrf
+
                 <div class="row mb-4">
+                    <!-- اسم الموظف -->
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">{{ __('general.employee_name') }}</label>
+                        <label for="name" class="form-label">{{ __('employees.name') }}</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-user"></i></span>
-                            <input type="text" name="name" class="form-control" required>
+                            <input type="text"
+                                   class="form-control @error('name') is-invalid @enderror"
+                                   id="name"
+                                   name="name"
+                                   value="{{ old('name') }}"
+                                   required>
                         </div>
+                        @error('name')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
                     </div>
+
+                    <!-- المنصب -->
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">{{ __('general.position') }}</label>
+                        <label for="position" class="form-label">{{ __('employees.position') }}</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-briefcase"></i></span>
-                            <input type="text" name="position" class="form-control" required>
+                            <input type="text"
+                                   class="form-control @error('position') is-invalid @enderror"
+                                   id="position"
+                                   name="position"
+                                   value="{{ old('position') }}"
+                                   required>
                         </div>
+                        @error('position')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
                     </div>
                 </div>
 
                 <div class="row mb-4">
+                    <!-- رقم الهاتف -->
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">{{ __('general.phone') }}</label>
+                        <label for="phone" class="form-label">{{ __('employees.phone') }}</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-phone"></i></span>
-                            <input type="text" name="phone" class="form-control" required>
+                            <input type="text"
+                                   class="form-control @error('phone') is-invalid @enderror"
+                                   id="phone"
+                                   name="phone"
+                                   value="{{ old('phone') }}"
+                                   required>
                         </div>
+                        @error('phone')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
                     </div>
+
+                    <!-- البريد الإلكتروني -->
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">{{ __('general.email') }}</label>
+                        <label for="email" class="form-label">{{ __('employees.email') }}</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-envelope"></i></span>
-                            <input type="email" name="email" class="form-control">
+                            <input type="email"
+                                   class="form-control @error('email') is-invalid @enderror"
+                                   id="email"
+                                   name="email"
+                                   value="{{ old('email') }}">
+                        </div>
+                        @error('email')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="row mb-4">
+                    <!-- كلمة المرور -->
+                    <div class="col-md-6 mb-3">
+                        <label for="password" class="form-label">{{ __('employees.password') }}</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                            <input type="password"
+                                   class="form-control @error('password') is-invalid @enderror"
+                                   id="password"
+                                   name="password"
+                                   required>
+                        </div>
+                        @error('password')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <!-- تأكيد كلمة المرور -->
+                    <div class="col-md-6 mb-3">
+                        <label for="password_confirmation" class="form-label">{{ __('employees.password_confirmation') }}</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                            <input type="password"
+                                   class="form-control"
+                                   id="password_confirmation"
+                                   name="password_confirmation"
+                                   required>
                         </div>
                     </div>
                 </div>
 
                 <div class="text-end mt-4">
                     <button type="submit" class="btn btn-primary">
-                        <i class="fas fa-save me-2"></i> {{ __('general.save') }}
+                        <i class="fas fa-save me-2"></i> {{ __('employees.save') }}
                     </button>
                     <a href="{{ route('employees.index') }}" class="btn btn-secondary ms-2">
-                        <i class="fas fa-times me-2"></i> {{ __('general.cancel') }}
+                        <i class="fas fa-times me-2"></i> {{ __('employees.cancel') }}
                     </a>
                 </div>
             </form>

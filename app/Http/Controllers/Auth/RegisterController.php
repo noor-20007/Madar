@@ -63,6 +63,7 @@ class RegisterController extends Controller
      */
    protected function create(array $data)
 {
+     abort(404);
     // إنشاء مستخدم أولاً (إذا كنت تحتاجينه)
     $user = User::create([
         'name' => $data['name'],

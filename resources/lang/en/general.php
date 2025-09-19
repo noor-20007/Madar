@@ -8,6 +8,10 @@ return [
     'status_pending' => 'Pending',
     'status_active' => 'Active',
     'status_completed' => 'Completed',
+     'planned_vs_actual_progress' => 'Planned vs Actual Progress',
+    'planned_progress' => 'Planned Progress',
+    'actual_progress' => 'Actual Progress',
+    'planned_vs_actual_comparison' => 'Planned vs Actual Progress Comparison',
     'working_days_per_week' => 'Working Days per Week',
     'working_days_hint' => 'Number of days in a week (1-7)',
     'daily_work_hours' => 'Daily Work Hours',
@@ -30,7 +34,10 @@ return [
     'project__type' => 'Project Type',
     'select_project_type' => 'Select Project Type',
     'not_specified' => 'Not Specified',
+    'estimated_duration (Days)' => 'Estimated Duration (Days)',
         'status' => 'Status',
+    'activity-logs' => 'Activity Logs',
+    'project-types' => 'Project Types',
     'enter_quantity'=>'Enter Quantity',
     'status_pending' => 'Pending',
     'status_active' => 'Active',
@@ -600,4 +607,32 @@ return [
     'select_at_least_one_employee' => 'Please select at least one employee',
     'calculated_automatically' => 'Will be calculated automatically',
     'fill_all_required_fields' => 'Please fill all required fields',
+     // Page
+    'recycle_bin_title' => 'Recycle Bin',
+    'back' => 'Back',
+
+    // Columns
+    'name' => 'Name',
+    'description' => 'Description',
+    'deleted_at' => 'Deleted At',
+    'expected_quantity_per_day'=>'Expected quantity per day',
+    'actions' => 'Actions',
+
+    // Buttons
+    'restore' => 'Restore',
+    'force_delete' => 'Force Delete',
+    'recycle-bin' => 'Recycle Bin',
+    // Messages
+    'confirm_delete' => 'Are you sure you want to permanently delete?',
+    'permanent-delete'=> 'Permanently Delete',
+    'no_items' => 'No items available',
+
+    // Sections
+    'projects' => 'Projects',
+    'clients' => 'Clients',
+    'employees' => 'Employees',
+    'work_items' => 'Work Items',
+    'templates' => 'Templates',
+    'types' => 'Project Types',
+    'daily_progress' => 'Daily Progress',
 ];

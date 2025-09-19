@@ -1,11 +1,33 @@
 @extends('layouts.app')
-
+@section('breadcrumb')
+    <li class="breadcrumb-item">
+        <a href="{{ route('dashboard') }}" class="text-muted text-decoration-none">
+            {{ __('general.dashboard') }}
+        </a>
+    </li>
+    <li class="breadcrumb-item">
+        <a href="{{ route('employees.index') }}" class="text-muted text-decoration-none">
+            {{ __('general.employees') }}
+        </a>
+    </li>
+@endsection
 @section('content')
     <div class="container">
         <h4> {{ __('general.employee_permissions') }} : {{ $employee->name }}</h4>
 
         <form method="POST" action="{{ route('employees.updatePermissions', $employee->id) }}">
             @csrf
+
+            <!-- أزرار Select All / Clear All -->
+            <div class="mb-3">
+                <button type="button" class="btn btn-primary btn-sm me-2" id="selectAll">
+                    <i class="fas fa-check-square me-1"></i> Select All
+                </button>
+                <button type="button" class="btn btn-warning btn-sm" id="clearAll">
+                    <i class="fas fa-times-circle me-1"></i> Clear All
+                </button>
+            </div>
+
             <div class="table-responsive">
                 <table class="table table-bordered text-center align-middle">
                     <thead class="table-light">
@@ -14,7 +36,6 @@
                             @php
                                 use Spatie\Permission\Models\Permission;
 
-                                // نسخة من المصفوفة زي اللي في الـ Seeder
                                 $permissionsByCategory = [
                                     'users' => ['list', 'create', 'edit', 'delete'],
                                     'projects' => ['list', 'view-all', 'create', 'edit', 'delete', 'view', 'progress'],
@@ -25,9 +46,9 @@
                                     'dashboard' => ['view'],
                                     'project-types' => ['list', 'create', 'edit', 'delete'],
                                     'activity-logs' => ['list', 'view', 'delete'],
+                                    'recycle-bin' => ['list', 'restore', 'permanent-delete'],
                                 ];
 
-                                // كل الأكشنز الفريدة
                                 $allActions = collect($permissionsByCategory)->flatten()->unique()->values()->toArray();
                             @endphp
                             @foreach ($allActions as $action)
@@ -61,7 +82,19 @@
                     </tbody>
                 </table>
             </div>
+
             <button type="submit" class="btn btn-success mt-3">{{ __('general.save_changes') }}</button>
         </form>
     </div>
+
+    <!-- سكربت لتشغيل select/clear all -->
+    <script>
+        document.getElementById('selectAll').addEventListener('click', function() {
+            document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = true);
+        });
+
+        document.getElementById('clearAll').addEventListener('click', function() {
+            document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+        });
+    </script>
 @endsection

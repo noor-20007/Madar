@@ -1,5 +1,12 @@
 @extends('layouts.app')
+@section('breadcrumb')
+    <li class="breadcrumb-item">
+        <a href="{{ route('dashboard') }}" class="text-muted text-decoration-none">
+            {{ __('general.dashboard') }}
+        </a>
+    </li>
 
+@endsection
 @section('title', __('general.work_items_management'))
 
 @section('content')
@@ -22,6 +29,7 @@
                             <th>#</th>
                             <th>{{ __('general.item_name') }}</th>
                             <th>{{ __('general.unit_of_measurement') }}</th>
+                            <th>{{ __('general.expected_quantity_per_day') }}</th>
                             <th>{{ __('general.description') }}</th>
                             @canany(['items-edit', 'items-delete'])
                                 <th>{{ __('general.actions') }}</th>
@@ -34,6 +42,8 @@
                                 <td>{{ $loop->iteration }}</td>
                                 <td>{{ $workItem->name }}</td>
                                 <td>{{ $workItem->unit }}</td>
+                                <td>{{ $workItem->expected_quantity_per_day }}</td>
+
                                 <td>{{ Str::limit($workItem->description, 50) }}</td>
                                 @canany(['items-edit', 'items-delete'])
                                     <td>

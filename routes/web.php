@@ -18,9 +18,10 @@ use Illuminate\Support\Facades\Config;
 use Spatie\Permission\Models\Permission;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Mail;
+use App\Http\Controllers\RecycleBinController;
 
 // حل رقم 1: تجربة SMTP Gmail بـ SSL بدلاً من TLS
- 
+
 
 
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -40,8 +41,9 @@ Route::middleware(['guest'])->group(function () {
     Route::get('/login', [App\Http\Controllers\Auth\LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [App\Http\Controllers\Auth\LoginController::class, 'login']);
 
-    Route::get('/register', [App\Http\Controllers\Auth\RegisterController::class, 'showRegistrationForm'])->name('register');
-    Route::post('/register', [App\Http\Controllers\Auth\RegisterController::class, 'register']);
+    // Route::get('/register', [App\Http\Controllers\Auth\RegisterController::class, 'showRegistrationForm'])->name('register');
+    // Route::post('/register', [App\Http\Controllers\Auth\RegisterController::class, 'register']);
+Auth::routes(['register' => false]);
 
     // Password Reset Routes
     Route::get('/password/reset', [App\Http\Controllers\Auth\ForgotPasswordController::class, 'showLinkRequestForm'])->name('password.request');
@@ -125,3 +127,9 @@ Route::prefix('activity-logs')->middleware('auth')->name('activity-logs.')->grou
 Route::get('/test-activity-logs', function () {
     return view('activity-logs.test');
 })->middleware('auth')->name('test-activity-logs');
+Route::group(['middleware' => 'auth'], function () {
+    // مسارات سلة المحذوفات
+    Route::get('/recycle-bin', [RecycleBinController::class, 'index'])->name('recycle-bin.index');
+    Route::get('/recycle-bin/restore/{type}/{id}', [RecycleBinController::class, 'restore'])->name('recycle-bin.restore');
+    Route::get('/recycle-bin/force-delete/{type}/{id}', [RecycleBinController::class, 'forceDelete'])->name('recycle-bin.force-delete');
+});

@@ -15,5 +15,14 @@ return [
     'save' => 'حفظ',
     'cancel' => 'إلغاء',
     'update' => 'تحديث',
+     'password' => 'كلمة المرور',
+    'password_confirmation' => 'تأكيد كلمة المرور',
+     "change_password" => "تغيير كلمة المرور (اختياري)",
+        "new_password" => "كلمة المرور الجديدة",
+        "password_placeholder" => "اتركه فارغاً إذا كنت لا تريد تغيير كلمة المرور",
+        "password_hint" => "اتركه فارغاً إذا كنت لا تريد تغيير كلمة المرور",
+        "confirm_password" => "تأكيد كلمة المرور الجديدة",
+        "confirm_password_placeholder" => "تأكيد كلمة المرور الجديدة",
     'delete' => 'حذف',
+      'back' => 'رجوع'
 ];

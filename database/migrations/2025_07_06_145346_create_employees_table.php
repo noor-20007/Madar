@@ -14,10 +14,10 @@ return new class extends Migration
             $table->string('position')->nullable();
             $table->string('phone')->nullable();
             $table->string('email')->unique()->nullable();
-            
+
             // استخدم هذا بدلاً من constrained() مؤقتاً
             $table->unsignedBigInteger('user_id')->nullable();
-            
+
             $table->timestamps();
             $table->softDeletes();
         });

@@ -2,6 +2,16 @@
     <div class="position-sticky pt-3">
         <ul class="nav flex-column">
 
+            {{-- Dashboard Link --}}
+            @can('dashboard-view')
+                <li class="nav-item">
+                    <a class="nav-link text-dark {{ request()->routeIs('dashboard') ? 'active' : '' }}"
+                        href="{{ route('dashboard') }}">
+                        <i class="fas fa-home me-2"></i> {{ __('general.dashboard') }}
+                    </a>
+                </li>
+            @endcan
+
             @can('projects-list')
                 <li class="nav-item">
                     <a class="nav-link text-dark {{ request()->routeIs('projects.*') ? 'active' : '' }}"
@@ -49,7 +59,7 @@
                 <li class="nav-item">
                     <a class="nav-link text-dark {{ request()->routeIs('project-templates.*') ? 'active' : '' }}"
                         href="{{ route('project-templates.index') }}">
-                        <i class="fas fa-file-alt"></i> {{ __('general.project_templates') }}
+                        <i class="fas fa-file-alt  me-2"></i> {{ __('general.project_templates') }}
                     </a>
                 </li>
             @endcan
@@ -57,24 +67,27 @@
                 <li class="nav-item">
                     <a class="nav-link text-dark {{ request()->routeIs('project_types.*') ? 'active' : '' }}"
                         href="{{ route('project_types.index') }}">
-                        <i class="fa-solid fa-diagram-next"></i> {{ __('general.project__type') }}
+                        <i class="fa-solid fa-diagram-next  me-2"></i> {{ __('general.project__type') }}
                     </a>
                 </li>
             @endcan
 
             @can('activity-logs-list')
                 <li class="nav-item">
-                    <a class="nav-link text-dark" href="{{ route('activity-logs.index') }}">
-                        <i class="fas fa-history"></i> {{ __('activity-logs.activity_logs_nav') }}
+                    <a class="nav-link text-dark {{ request()->routeIs('activity-logs.*') ? 'active' : '' }}" href="{{ route('activity-logs.index') }}">
+                        <i class="fas fa-history me-2"></i> {{ __('activity-logs.activity_logs_nav') }}
                     </a>
                 </li>
             @endcan
-            <!-- Activity Logs -->
-
-
+            @can('recycle-bin-list')
+            <li class="nav-item">
+                <a class="nav-link text-dark {{ request()->routeIs('recycle-bin.*') ? 'active' : '' }}" href="{{ route('recycle-bin.index') }}">
+                    <i class="fas fa-trash-alt me-2"></i>{{ __('general.recycle_bin_title') }}
+                </a>
+            </li>
+            @endcan
 
 
         </ul>
     </div>
-
 </div>

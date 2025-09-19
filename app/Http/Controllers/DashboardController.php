@@ -79,7 +79,7 @@ if ($request->employee_id) {
     // بيانات المخططات
     $projectProgressData = $this->getProjectProgressData($query);
     $projectStatusData = $this->getProjectStatusData($query);
-
+$plannedVsActualData = $this->getPlannedVsActualData($query); // Add this line
     // باقي البيانات للفلترة
     $teamMembers = Employee::all();
     $projectTypes = ProjectType::all();
@@ -94,6 +94,7 @@ if ($request->employee_id) {
             'projectsCount' => $projectsCount,
             'progress' => $progress,
             'projectProgressData' => $projectProgressData,
+                  'plannedVsActualData' => $plannedVsActualData, // Add this line
             'projectStatusData' => $projectStatusData,
             'projects' => $projects
         ]);
@@ -112,10 +113,51 @@ if ($request->employee_id) {
         'allProjects',
         'allItems',
         'request',
+         'plannedVsActualData', // Add this line
         'teamMembersCount'
     ));
 }
+private function getPlannedVsActualData($query = null)
+{
+    $projects = $query ? $query->with(['items', 'dailyProgress'])->get() : Project::with(['items', 'dailyProgress'])->get();
 
+    $labels = [];
+    $planned = [];
+    $actual = [];
+
+    foreach ($projects as $project) {
+        // Calculate actual progress
+        $totalQuantity = $project->items->sum('total_quantity');
+        $completedQuantity = $project->dailyProgress->sum('quantity');
+        $actualProgress = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100) : 0;
+
+        // Calculate planned progress based on timeline
+        $plannedProgress = 0;
+        if ($project->start_date && $project->end_date) {
+            $startDate = Carbon::parse($project->start_date);
+            $endDate = Carbon::parse($project->end_date);
+            $today = Carbon::today();
+
+            if ($today->greaterThanOrEqualTo($endDate)) {
+                $plannedProgress = 100;
+            } elseif ($today->greaterThanOrEqualTo($startDate)) {
+                $totalDays = $startDate->diffInDays($endDate);
+                $daysPassed = $startDate->diffInDays($today);
+                $plannedProgress = min(100, round(($daysPassed / $totalDays) * 100));
+            }
+        }
+
+        $labels[] = $project->name;
+        $planned[] = $plannedProgress;
+        $actual[] = $actualProgress;
+    }
+
+    return [
+        'labels' => $labels,
+        'planned' => $planned,
+        'actual' => $actual
+    ];
+}
 private function getProjectProgressData($query = null)
 {
     $projects = $query ? $query->with(['items', 'dailyProgress'])->get() : Project::with(['items', 'dailyProgress'])->get();

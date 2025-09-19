@@ -237,7 +237,10 @@ return [
     'below_expected' => 'أقل من المتوقع',
     'equal_expected' => 'مساوي للتوقعات',
     'na' => 'غير متاح',
-
+'planned_vs_actual_progress' => 'التقدم المخطط مقابل التقدم الفعلي',
+    'planned_progress' => 'التقدم المخطط',
+    'actual_progress' => 'التقدم الفعلي',
+    'planned_vs_actual_comparison' => 'مقارنة بين التقدم المخطط والفعلي',
     'project_dashboard' => 'لوحة معلومات المشروع',
     'last_updated' => 'آخر تحديث',
     'days_passed' => 'عدد الأيام المنقضية',
@@ -552,6 +555,7 @@ return [
     'select_multiple_by_clicking' => 'يمكنك اختيار عدة موظفين بالنقر عليهم',
     'save' => 'حفظ',
     'cancel' => 'إلغاء',
+    'estimated_duration (Days)' => 'المدة المقدرة (أيام)',
     'total_days' => 'إجمالي الأيام',
     'days' => 'أيام',
     'total_employees' => 'إجمالي الموظفين',
@@ -559,6 +563,7 @@ return [
     'actual_work_days' => 'أيام العمل الفعلية',
     'total_work_hours' => 'إجمالي ساعات العمل',
     'hours' => 'ساعات',
+
     'from_date' => 'من تاريخ',
     'to_date' => 'إلى تاريخ',
     'export_excel' => 'تصدير إلى Excel',
@@ -567,5 +572,37 @@ return [
     'select_at_least_one_employee' => 'يجب اختيار موظف واحد على الأقل',
     'calculated_automatically' => 'سيتم حسابه تلقائياً',
     'fill_all_required_fields' => 'يرجى ملء جميع الحقول المطلوبة',
+    'back' => 'رجوع',
+    'activity-logs' => 'سجلات النشاط',
+    'project-types' => 'أنواع المشاريع',
+    'recycle-bin' => 'سلة المحذوفات',
+    'expected_quantity_per_day'=>'الكمية المنفذه في اليوم',
+    'permanent-delete' => 'حذف نهائي',
+       'recycle_bin_title' => 'سلة المحذوفات',
+    'back' => 'رجوع',
+
+    // الأعمدة
+    'name' => 'الاسم',
+    'description' => 'الوصف',
+    'deleted_at' => 'تاريخ الحذف',
+    'actions' => 'الإجراءات',
+
+    // الأزرار
+    'restore' => 'استرجاع',
+    'force_delete' => 'حذف نهائي',
+
+    // رسائل
+    'confirm_delete' => 'هل أنت متأكد من الحذف النهائي؟',
+    'no_items' => 'لا توجد عناصر',
+
+    // الأقسام
+    'projects' => 'المشاريع',
+    'clients' => 'العملاء',
+    'employees' => 'الموظفون',
+    'work_items' => 'بنود العمل',
+    'templates' => 'القوالب',
+    'types' => 'أنواع المشاريع',
+    'daily_progress' => 'التقدم اليومي',
+
 
 ];

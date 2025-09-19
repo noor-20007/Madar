@@ -1,5 +1,16 @@
 @extends('layouts.app')
-
+@section('breadcrumb')
+    <li class="breadcrumb-item">
+        <a href="{{ route('dashboard') }}" class="text-muted text-decoration-none">
+            {{ __('general.dashboard') }}
+        </a>
+    </li>
+    <li class="breadcrumb-item">
+        <a href="{{ route('project-templates.index') }}" class="text-muted text-decoration-none">
+            {{ __('general.project_templates') }}
+        </a>
+    </li>
+@endsection
 @section('content')
 <div class="container py-4">
     <div class="card shadow-lg border-0 rounded-4">

@@ -1,14 +1,20 @@
 @extends('layouts.app')
-
+@section('breadcrumb')
+    <li class="breadcrumb-item">
+        <a href="{{ route('dashboard') }}" class="text-muted text-decoration-none">
+            {{ __('general.dashboard') }}
+        </a>
+    </li>
+@endsection
 @section('title', __('projects.list'))
 
 @section('content')
     <div class="m-2 d-flex justify-content-between align-items-center">
         <h5 class="mb-0">{{ __('projects.list') }}</h5>
         @can('projects-create')
-        <a href="{{ route('projects.create') }}" class="btn btn-primary">
-            <i class="fas fa-plus me-1"></i> {{ __('projects.new') }}
-        </a>
+            <a href="{{ route('projects.create') }}" class="btn btn-primary">
+                <i class="fas fa-plus me-1"></i> {{ __('projects.new') }}
+            </a>
         @endcan
     </div>
 
@@ -26,7 +32,7 @@
                             <th>{{ __('projects.start_date') }}</th>
                             <th>{{ __('projects.end_date') }}</th>
                             @canany(['projects-view', 'projects-edit', 'projects-progress', 'projects-delete'])
-                            <th>{{ __('projects.actions') }}</th>
+                                <th>{{ __('projects.actions') }}</th>
                             @endcanany
                         </tr>
                     </thead>
@@ -40,52 +46,64 @@
                                     @switch($project->status)
                                         @case('active')
                                             <span class="badge bg-success">{{ __('general.active') }}</span>
-                                            @break
+                                        @break
+
                                         @case('completed')
                                             <span class="badge bg-secondary">{{ __('general.completed') }}</span>
-                                            @break
+                                        @break
+
                                         @case('pending')
                                             <span class="badge bg-warning">{{ __('general.pending') }}</span>
-                                            @break
+                                        @break
                                     @endswitch
                                 </td>
                                 <td>
                                     {{ $project->type ? $project->type->name : __('general.not_specified') }}
                                 </td>
-                                <td>{{ $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('Y-m-d') : '' }}</td>
-                                <td>{{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('Y-m-d') : '' }}</td>
-                                @canany (abilities: ['projects-view', 'projects-edit', 'projects-progress', 'projects-delete'])
-                                <td>
-                                    @can('projects-view')
-                                    <a href="{{ route('projects.show', $project) }}"
-                                        class="btn btn-icon-square-sm btn-primary" style='font-size:10px;' title="{{ __('general.view') }}">
-                                        <i class="fas fa-eye"></i>
-                                    </a>
-                                    @endcan
-                                    @can('projects-edit')
-                                    <a href="{{ route('projects.edit', $project) }}"
-                                        class="btn btn-icon-square-sm btn-success" style='font-size:10px;' title="{{ __('general.edit') }}">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
-                                    @endcan
-                                    @can('projects-progress')
-                                    <a href="{{ route('projects.progress', $project) }}"
-                                        class="btn btn-icon-square-sm btn-info" style='font-size:10px;' title="{{ __('general.progress_report') }}">
-                                        <i class="fas fa-chart-bar"></i>
-                                    </a>
-                                    @endcan
-                                    @can('projects-delete')
-                                    <form action="{{ route('projects.destroy', $project) }}" method="POST"
-                                        class="d-inline">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn btn-danger btn-icon-square-sm "
-                                            style='font-size:10px;' onclick="return confirm('{{ __('projects.confirm_delete') }}')" title="{{ __('general.delete') }}">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </form>
-                                    @endcan
+                                <td>{{ $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('d-m-Y') : '' }}
                                 </td>
+                                <td>
+                                    {{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('d-m-Y') : __('general.in_progress') }}
+                                </td>
+
+                                @canany(abilities: ['projects-view', 'projects-edit', 'projects-progress',
+                                    'projects-delete'])
+                                    <td>
+                                        @can('projects-view')
+                                            <a href="{{ route('projects.show', $project) }}"
+                                                class="btn btn-icon-square-sm btn-primary" style='font-size:10px;'
+                                                title="{{ __('general.view') }}">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        @endcan
+                                        @can('projects-edit')
+                                            <a href="{{ route('projects.edit', $project) }}"
+                                                class="btn btn-icon-square-sm btn-success" style='font-size:10px;'
+                                                title="{{ __('general.edit') }}">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                        @endcan
+                                        @can('projects-progress')
+                                            <a href="{{ route('projects.progress', $project) }}"
+                                                class="btn btn-icon-square-sm btn-info" style='font-size:10px;'
+                                                title="{{ __('general.progress_report') }}">
+                                                <i class="fas fa-chart-bar"></i>
+                                            </a>
+                                        @endcan
+                                        @can('projects-delete')
+                                            <form action="{{ route('projects.destroy', $project) }}" method="POST"
+                                                class="d-inline">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-danger btn-icon-square-sm "
+                                                    style='font-size:10px;'
+                                                    onclick="return confirm('{{ __('projects.confirm_delete') }}')"
+                                                    title="{{ __('general.delete') }}">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        @endcan
+                                    </td>
                                 @endcanany
                             </tr>
                         @endforeach
