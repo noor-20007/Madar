@@ -4,22 +4,22 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Cookie;
 
 class SetLocale
 {
     public function handle(Request $request, Closure $next)
     {
-        // 1. تحديد اللغة (الأولوية: الجلسة > الافتراضي)
+        // 1. تحديد اللغة (الأولوية: الكوكي > الافتراضي)
         $locale = $this->determineLocale();
 
-        // 2. تعيين اللغة بشكل كامل
+        // 2. تعيين اللغة للتطبيق
         $this->setApplicationLocale($locale);
 
-        // 3. مشاركة المتغيرات مع العروض
+        // 3. مشاركة المتغيرات مع الـ views
         $this->shareViewVariables($locale);
 
-        // 4. تسجيل معلومات التصحيح
+        // 4. تسجيل معلومات للتصحيح
         $this->logDebugInfo($locale);
 
         return $next($request);
@@ -27,14 +27,14 @@ class SetLocale
 
     protected function determineLocale()
     {
-        $locale = Session::get('locale', config('app.locale', 'ar'));
+        // جلب اللغة من الكوكي أو الافتراضي من config/app.php
+        $locale = Cookie::get('locale', config('app.locale', 'ar'));
 
-        // اللغات المدعومة مع اللغة الافتراضية لكل حالة
         $supportedLocales = [
-            'en' => 'en', // الإنجليزية
-            'ar' => 'ar', // العربية
-            'ur' => 'ur', // الأوردية
-            'hi' => 'hi'  // الهندية
+            'en' => 'en',
+            'ar' => 'ar',
+            'ur' => 'ur',
+            'hi' => 'hi'
         ];
 
         return $supportedLocales[$locale] ?? 'ar';
@@ -42,16 +42,19 @@ class SetLocale
 
     protected function setApplicationLocale($locale)
     {
-        // تعيين اللغة في جميع المستويات المطلوبة
+        // تعيين اللغة في التطبيق
         App::setLocale($locale);
-        Session::put('locale', $locale);
+
+        // حفظ اللغة في الكوكي لمدة 30 يوم
+        Cookie::queue('locale', $locale, 60 * 24 * 30);
+
+        // تحديث إعدادات config
         config(['app.locale' => $locale]);
 
-        // حل خاص لضمان عمل مترجم التحقق
+        // تحديث المترجم
         $translator = app('translator');
         $translator->setLocale($locale);
 
-        // إعادة تحميل مصفوفة التحقق متعددة اللغات
         if (method_exists($translator, 'load')) {
             $translator->load('*', '*', $locale);
         }
@@ -61,7 +64,7 @@ class SetLocale
     {
         view()->share([
             'currentLocale' => $locale,
-            'isRTL' => in_array($locale, ['ar', 'ur']), // العربية والأوردية RTL
+            'isRTL' => in_array($locale, ['ar', 'ur']),
             'direction' => in_array($locale, ['ar', 'ur']) ? 'rtl' : 'ltr',
             'availableLocales' => [
                 'en' => 'English',
@@ -75,19 +78,12 @@ class SetLocale
     protected function logDebugInfo($locale)
     {
         \Log::debug('Locale Settings:', [
-            'Browser Locale' => $this->getBrowserLocale(),
-            'Selected Locale' => $locale,
-            'Session Locale' => Session::get('locale'),
-            'App Locale' => App::getLocale(),
-            'Config Locale' => config('app.locale'),
+            'Selected Locale'   => $locale,
+            'Cookie Locale'     => Cookie::get('locale'),
+            'App Locale'        => App::getLocale(),
+            'Config Locale'     => config('app.locale'),
             'Translator Locale' => app('translator')->getLocale(),
-            'Validation Test' => __('validation.required', ['attribute' => 'email'])
+            'Validation Test'   => __('validation.required', ['attribute' => 'email'])
         ]);
-    }
-
-    protected function getBrowserLocale()
-    {
-        return Request::server('HTTP_ACCEPT_LANGUAGE') ?
-               substr(Request::server('HTTP_ACCEPT_LANGUAGE'), 0, 2) : null;
     }
 }

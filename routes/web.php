@@ -19,7 +19,11 @@ use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Mail;
 use App\Http\Controllers\RecycleBinController;
 use App\Http\Controllers\DataExportController;
-// صفحة العرض الرئيسية للباك اب
+Route::get('/projects/{project}/gantt', [ProjectController::class, 'ganttChart'])
+    ->name('projects.gantt');
+
+Route::get('/projects/{project}/gantt-data', [ProjectController::class, 'ganttData'])
+    ->name('projects.gantt.data');
 Route::get('/export', function () {
     return view('export'); // resources/views/export.blade.php
 })->name('export.page');
