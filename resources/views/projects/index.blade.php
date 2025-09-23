@@ -90,6 +90,10 @@
                                                 <i class="fas fa-chart-bar"></i>
                                             </a>
                                         @endcan
+                                        <a href="{{ route('projects.gantt', $project) }}"
+                                            class="btn btn-sm btn-outline-primary" title="{{ __('general.gantt_chart') }}">
+                                            <i class="fas fa-chart-gantt"></i>
+                                        </a>
                                         @can('projects-delete')
                                             <form action="{{ route('projects.destroy', $project) }}" method="POST"
                                                 class="d-inline">

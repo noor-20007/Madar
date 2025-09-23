@@ -89,6 +89,18 @@
             padding: 0.75rem 2rem;
             font-weight: 600;
         }
+
+        .calculated-field {
+            background-color: #f8f9fa;
+            border-color: #e9ecef;
+            color: #6c757d;
+            font-weight: 600;
+        }
+
+        .divider {
+            border-top: 2px dashed #e5e7eb;
+            margin: 2rem 0;
+        }
     </style>
 
     <div class="container">
@@ -97,49 +109,118 @@
                 <h5 class="mb-0"><i class="fas fa-tasks me-2"></i> {{ __('general.add_new_work_item') }}</h5>
             </div>
             <div class="card-body">
-                <form action="{{ route('work-items.store') }}" method="POST">
+                <form action="{{ route('work-items.store') }}" method="POST" id="workItemForm">
                     @csrf
+
+                    {{-- Basic Item Info --}}
                     <div class="row mb-4">
                         <div class="col-md-6 mb-3">
                             <label class="form-label">{{ __('general.item_name') }}</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-tag"></i></span>
-                                <input type="text" name="name" class="form-control" required>
+                                <input type="text" name="name" class="form-control"
+                                       value="{{ old('name') }}" required>
                             </div>
+                            @error('name')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
                         </div>
+
                         <div class="col-md-6 mb-3">
                             <label class="form-label">{{ __('general.unit_of_measurement') }}</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-ruler"></i></span>
-                                <input type="text" name="unit" class="form-control" required>
-                                {{--
-                            <select name="unit" class="form-select" required>
-                                <option value="">{{ __('general.select_unit') }}</option>
-                                <option value="NOS">{{ __('general.nos') }}</option>
-                                <option value="M3">{{ __('general.m3') }}</option>
-                                <option value="TCM">{{ __('general.tcm') }}</option>
-                                <option value="Liter">{{ __('general.liter') }}</option>
-                                <option value="Meter">{{ __('general.meter') }}</option>
-                            </select>
-                            --}}
+                                <input type="text" name="unit" class="form-control"
+                                       value="{{ old('unit') }}" required>
                             </div>
+                            @error('unit')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
                         </div>
                     </div>
-                    <div class="mb-3">
-                        <label for="expected_quantity_per_day" class="form-label">
-                            {{ __('general.expected_quantity_per_day') }}
-                        </label>
-                        <input type="number" name="expected_quantity_per_day" id="expected_quantity_per_day"
-                            class="form-control"
-                            value="{{ old('expected_quantity_per_day', $workItem->expected_quantity_per_day ?? '') }}">
+
+                    {{-- Quantity and Duration Calculation --}}
+                    <div class="divider"></div>
+                    <h6 class="text-primary mb-3"><i class="fas fa-calculator me-2"></i>{{ __('general.quantity_calculation') }}</h6>
+
+                    <div class="row mb-4">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">{{ __('general.total_quantity') }}</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-hashtag"></i></span>
+                                <input type="number" step="0.01" min="0" name="total_quantity"
+                                       id="total_quantity" class="form-control"
+                                       value="{{ old('total_quantity') }}">
+                            </div>
+                            <small class="text-muted">{{ __('general.total_quantity_hint') }}</small>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">{{ __('general.expected_quantity_per_day') }}</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-clock"></i></span>
+                                <input type="number" step="0.01" min="0.01" name="expected_quantity_per_day"
+                                       id="expected_quantity_per_day" class="form-control"
+                                       value="{{ old('expected_quantity_per_day') }}">
+                            </div>
+                            <small class="text-muted">{{ __('general.expected_quantity_hint') }}</small>
+                        </div>
+
+
                     </div>
 
+                    {{-- Scheduling Settings --}}
+                    <div class="divider"></div>
+                    <h6 class="text-primary mb-3"><i class="fas fa-tasks me-2"></i>{{ __('general.scheduling_settings') }}</h6>
 
+                    <div class="row mb-4">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">{{ __('general.predecessor') }}</label>
+                            <select name="predecessor_id" class="form-select">
+                                <option value="">{{ __('general.none') }}</option>
+                                @foreach($workItems as $item)
+                                    <option value="{{ $item->id }}"
+                                            {{ old('predecessor_id') == $item->id ? 'selected' : '' }}>
+                                        {{ $item->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <small class="text-muted">{{ __('general.predecessor_hint') }}</small>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">{{ __('general.lag') }} ({{ __('general.days') }})</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-pause"></i></span>
+                                <input type="number" min="0" name="lag" class="form-control"
+                                       value="{{ old('lag', 0) }}">
+                            </div>
+                            <small class="text-muted">{{ __('general.lag_hint') }}</small>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">{{ __('general.shift') }}</label>
+                            <select name="shift" class="form-select">
+                                <option value="morning" {{ old('shift') == 'morning' ? 'selected' : '' }}>
+                                    {{ __('general.shift_morning') }}
+                                </option>
+                                <option value="evening" {{ old('shift') == 'evening' ? 'selected' : '' }}>
+                                    {{ __('general.shift_evening') }}
+                                </option>
+                                <option value="night" {{ old('shift') == 'night' ? 'selected' : '' }}>
+                                    {{ __('general.shift_night') }}
+                                </option>
+                            </select>
+                            <small class="text-muted">{{ __('general.shift_hint') }}</small>
+                        </div>
+                    </div>
+
+                    {{-- Description --}}
                     <div class="mb-4">
                         <label class="form-label">{{ __('general.description') }}</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-align-left"></i></span>
-                            <textarea name="description" class="form-control" rows="3"></textarea>
+                            <textarea name="description" class="form-control" rows="3">{{ old('description') }}</textarea>
                         </div>
                     </div>
 
@@ -155,4 +236,33 @@
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const totalQuantityInput = document.getElementById('total_quantity');
+            const expectedQuantityInput = document.getElementById('expected_quantity_per_day');
+            const calculatedDurationInput = document.getElementById('calculated_duration');
+            const durationHiddenInput = document.getElementById('duration_hidden');
+
+            function calculateDuration() {
+                const totalQty = parseFloat(totalQuantityInput.value) || 0;
+                const expectedDaily = parseFloat(expectedQuantityInput.value) || 0;
+
+                if (totalQty > 0 && expectedDaily > 0) {
+                    const duration = Math.ceil(totalQty / expectedDaily);
+                    calculatedDurationInput.value = duration;
+                    durationHiddenInput.value = duration;
+                } else {
+                    calculatedDurationInput.value = 0;
+                    durationHiddenInput.value = 0;
+                }
+            }
+
+            totalQuantityInput.addEventListener('input', calculateDuration);
+            expectedQuantityInput.addEventListener('input', calculateDuration);
+
+            // Initial calculation
+            calculateDuration();
+        });
+    </script>
 @endsection

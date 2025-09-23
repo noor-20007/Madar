@@ -153,11 +153,19 @@
                         @foreach ($workItems as $item)
                             <div class="form-check py-2 work-item-option" data-item-id="{{ $item->id }}">
                                 <input class="form-check-input work-item-checkbox" type="checkbox"
-                                       id="work_item_{{ $item->id }}" value="{{ $item->id }}"
-                                       data-unit="{{ $item->unit }}" data-name="{{ $item->name }}"
-                                       @if (in_array($item->id, old('items') ? array_keys(old('items')) : $project->items->pluck('work_item_id')->toArray() ?? [])) checked @endif>
+                                    id="work_item_{{ $item->id }}" value="{{ $item->id }}"
+                                    data-unit="{{ $item->unit }}" data-name="{{ $item->name }}"
+                                    data-expected-daily="{{ $item->expected_quantity_per_day ?? 0 }}"
+                                    data-duration="{{ $item->duration ?? 0 }}"
+                                    @if (in_array($item->id, old('items') ? array_keys(old('items')) : $project->items->pluck('work_item_id')->toArray() ?? [])) checked @endif>
                                 <label class="form-check-label" for="work_item_{{ $item->id }}">
-                                    {{ $item->name }} ({{ $item->unit }})
+                                    <div class="d-flex justify-content-between">
+                                        <span>{{ $item->name }} ({{ $item->unit }})</span>
+                                        <small class="text-muted">
+                                            {{ $item->expected_quantity_per_day ?? 0 }}/{{ __('general.day') }}
+                                            • {{ $item->duration ?? 0 }} {{ __('general.days') }}
+                                        </small>
+                                    </div>
                                 </label>
                             </div>
                         @endforeach
@@ -167,15 +175,18 @@
 
                 {{-- Selected Items Container --}}
                 <div class="mt-3">
-                    <table class="table table-bordered table-striped align-middle shadow-sm"
-                        id="selected-items-table">
+                    <table class="table table-bordered table-striped align-middle shadow-sm" id="selected-items-table">
                         <thead class="table-primary">
                             <tr>
                                 <th>{{ __('general.item_name') }}</th>
                                 <th>{{ __('general.unit') }}</th>
                                 <th>{{ __('general.total_quantity') }}</th>
                                 <th>{{ __('general.estimated_daily_qty') }}</th>
-                                <th>{{ __('general.estimated_duration') }} ({{ __('general.days') }})</th>
+                                <th>{{ __('general.estimated_duration') }} </th>
+                                <th>{{ __('general.shift') }}</th>
+                                <th>{{ __('general.predecessor') }}</th>
+                                <th>{{ __('general.lag') }}</th>
+                                <th>{{ __('general.start_date') }}</th>
                                 <th>{{ __('general.end_date') }}</th>
                                 <th>{{ __('general.actions') }}</th>
                             </tr>
@@ -227,7 +238,7 @@
     </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', function() {
     const workItems = @json($workItems);
     const container = document.getElementById('selected-items-container');
     const templateSelect = document.getElementById('template_id');
@@ -236,8 +247,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const workItemCheckboxes = document.querySelectorAll('.work-item-checkbox');
     let currentTemplateId = templateHiddenInput.value || null;
 
-    // إضافة بند للجدول
-    function addItemToContainer(itemId, quantity = '', estimatedDailyQty = '', fallback = null, source = null) {
+    // إضافة بند للجدول مع حساب التواريخ التلقائي
+    function addItemToContainer(itemId, quantity = '', estimatedDailyQty = '', fallback = null, source = null, existingData = {}) {
         if (!itemId) return;
         if (document.querySelector(`tr[data-item-id="${itemId}"]`)) return;
 
@@ -246,32 +257,62 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const name = item?.name || `Item #${itemId}`;
         const unit = item?.unit || '';
+        const expectedDaily = item?.expected_quantity_per_day || 0;
+        const baseDuration = item?.duration || 0;
+        const itemPredecessor = existingData.predecessor || item?.predecessor_id || '';
+        const itemLag = existingData.lag || item?.lag || 0;
+        const itemShift = existingData.shift || item?.shift || 'morning';
+        const itemStartDate = existingData.start_date || '';
 
         const row = document.createElement('tr');
         row.dataset.itemId = itemId;
+        row.dataset.itemPredecessorId = itemPredecessor;
+        row.dataset.itemLag = itemLag;
         if (source) row.dataset.templateSource = source;
 
         row.innerHTML = `
             <td>
                 <input type="hidden" name="items[${itemId}][work_item_id]" value="${itemId}">
-                ${name}
+                <div class="fw-semibold">${name}</div>
+                <small class="text-muted">Base Duration: ${baseDuration} days</small>
             </td>
-            <td>${unit}</td>
+            <td><span class="badge bg-light text-dark">${unit}</span></td>
             <td>
                 <input type="number" step="0.01" min="0"
                        name="items[${itemId}][total_quantity]"
                        class="form-control form-control-sm total-quantity"
-                       value="${quantity || ''}" required>
+                       value="${quantity || existingData.total_quantity || ''}" required>
             </td>
             <td>
                 <input type="number" step="0.01" min="0.01"
                        name="items[${itemId}][estimated_daily_qty]"
                        class="form-control form-control-sm estimated-daily-qty"
-                       value="${estimatedDailyQty || ''}"
-                       placeholder="{{ __('general.estimated_daily_qty') }}" required>
+                       value="${estimatedDailyQty || existingData.estimated_daily_qty || expectedDaily}">
             </td>
-            <td class="item-duration text-center fw-bold">0</td>
-            <td class="item-end-date text-center"></td>
+            <td class="item-duration text-center fw-bold text-success">${baseDuration}</td>
+            <td>
+                <select name="items[${itemId}][shift]" class="form-select form-select-sm shift-select">
+                    <option value="morning" ${itemShift === 'morning' ? 'selected' : ''}>{{ __('general.shift_morning') }}</option>
+                    <option value="evening" ${itemShift === 'evening' ? 'selected' : ''}>{{ __('general.shift_evening') }}</option>
+                    <option value="night" ${itemShift === 'night' ? 'selected' : ''}>{{ __('general.shift_night') }}</option>
+                </select>
+            </td>
+            <td>
+                <select name="items[${itemId}][predecessor]" class="form-select form-select-sm predecessor-select">
+                    <option value="">{{ __('general.none') }}</option>
+                </select>
+            </td>
+            <td>
+                <input type="number" step="1" min="0"
+                       name="items[${itemId}][lag]"
+                       class="form-control form-control-sm lag-input"
+                       value="${itemLag}">
+            </td>
+            <td>
+                <input type="date" name="items[${itemId}][start_date]"
+                       class="form-control form-control-sm item-start-date-input" required>
+            </td>
+            <td class="item-end-date text-center fw-bold text-danger">-</td>
             <td>
                 <button type="button" class="btn btn-sm btn-outline-danger remove-item">
                     <i class="fas fa-times"></i>
@@ -281,99 +322,258 @@ document.addEventListener('DOMContentLoaded', function () {
 
         container.appendChild(row);
 
-        const totalQtyInput = row.querySelector('.total-quantity');
-        const estimatedQtyInput = row.querySelector('.estimated-daily-qty');
-        const durationCell = row.querySelector('.item-duration');
-        const endDateCell = row.querySelector('.item-end-date');
+        // Update predecessors dropdown for all items
+        updatePredecessorsDropdowns();
 
-        function calculateItemEndDate() {
-            const totalQty = parseFloat(totalQtyInput.value) || 0;
-            const estimatedDaily = parseFloat(estimatedQtyInput.value) || 0;
-            const startDate = new Date(startDateInput.value);
+        // Add event listeners
+        setupRowEventListeners(row, itemId);
 
-            if (totalQty > 0 && estimatedDaily > 0 && !isNaN(startDate)) {
-                const durationDays = Math.ceil(totalQty / estimatedDaily);
-                durationCell.textContent = durationDays;
-
-                // حساب تاريخ الانتهاء بناءً على أيام العمل
-                const workingDaysPerWeek = parseInt(document.querySelector('input[name="working_days"]').value) || 5;
-                const holidays = parseInt(document.querySelector('input[name="holidays"]').value) || 0;
-
-                const endDate = calculateEndDate(startDate, durationDays, workingDaysPerWeek, holidays);
-                endDateCell.textContent = endDate.toLocaleDateString('ar-EG');
-
-                // إضافة الحقل المخفي لتاريخ الانتهاء
-                let endDateInput = row.querySelector('input[name*="[end_date]"]');
-                if (!endDateInput) {
-                    endDateInput = document.createElement('input');
-                    endDateInput.type = 'hidden';
-                    endDateInput.name = `items[${itemId}][end_date]`;
-                    row.appendChild(endDateInput);
+        // Set initial predecessor if exists in work item data
+        if (itemPredecessor) {
+            const predecessorSelect = row.querySelector('.predecessor-select');
+            setTimeout(() => {
+                const option = predecessorSelect.querySelector(`option[value="${itemPredecessor}"]`);
+                if (option) {
+                    predecessorSelect.value = itemPredecessor;
                 }
-                endDateInput.value = endDate.toISOString().split('T')[0];
+            }, 100);
+        }
+
+        // Set initial start date
+        const startDateInput = row.querySelector('.item-start-date-input');
+        if (itemStartDate) {
+            startDateInput.value = itemStartDate;
+        } else {
+            const projectStartDate = document.getElementById('start_date').value;
+            if (projectStartDate) {
+                startDateInput.value = projectStartDate;
             } else {
-                durationCell.textContent = '0';
-                endDateCell.textContent = '';
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                startDateInput.value = tomorrow.toISOString().split('T')[0];
             }
         }
 
-        totalQtyInput.addEventListener('input', calculateItemEndDate);
-        estimatedQtyInput.addEventListener('input', calculateItemEndDate);
+        // trigger calculation for this row
+        calculateAllDatesAndDurations();
 
-        row.querySelector('.remove-item').addEventListener('click', function () {
-            // إلغاء تحديد الـ checkbox المقابل
+        return row;
+    }
+
+    function setupRowEventListeners(row, itemId) {
+        const totalQtyInput = row.querySelector('.total-quantity');
+        const estimatedQtyInput = row.querySelector('.estimated-daily-qty');
+        const predecessorSelect = row.querySelector('.predecessor-select');
+        const lagInput = row.querySelector('.lag-input');
+        const shiftSelect = row.querySelector('.shift-select');
+        const startDateInput = row.querySelector('.item-start-date-input');
+
+        function updateDuration() {
+            const totalQty = parseFloat(totalQtyInput.value) || 0;
+            const estimatedQty = parseFloat(estimatedQtyInput.value) || 0;
+            let duration = 0;
+            if (totalQty > 0 && estimatedQty > 0) {
+                duration = Math.ceil(totalQty / estimatedQty);
+            } else {
+                const originalItem = workItems.find(i => i.id == itemId);
+                duration = originalItem?.duration || 0;
+            }
+            row.querySelector('.item-duration').textContent = duration;
+            row.dataset.calculatedDuration = duration;
+        }
+
+        totalQtyInput.addEventListener('input', () => { updateDuration(); calculateAllDatesAndDurations(); });
+        estimatedQtyInput.addEventListener('input', () => { updateDuration(); calculateAllDatesAndDurations(); });
+        predecessorSelect.addEventListener('change', calculateAllDatesAndDurations);
+        lagInput.addEventListener('input', calculateAllDatesAndDurations);
+        shiftSelect.addEventListener('change', calculateAllDatesAndDurations);
+        startDateInput.addEventListener('change', calculateAllDatesAndDurations);
+
+        updateDuration();
+
+        row.querySelector('.remove-item').addEventListener('click', function() {
             const checkbox = document.querySelector(`input[value="${itemId}"].work-item-checkbox`);
             if (checkbox) {
                 checkbox.checked = false;
                 updateWorkItemStyle(checkbox);
             }
             row.remove();
+            updatePredecessorsDropdowns();
+            calculateAllDatesAndDurations();
         });
-
-        // حساب القيم الأولية
-        setTimeout(calculateItemEndDate, 10);
-        return row;
     }
 
-    // حساب تاريخ الانتهاء بناءً على أيام العمل
-    function calculateEndDate(startDate, durationDays, workingDaysPerWeek, holidays) {
-        let workDaysMap = getWorkDaysMap(workingDaysPerWeek);
+    function updatePredecessorsDropdowns() {
+        const allRows = container.querySelectorAll('tr[data-item-id]');
+        allRows.forEach(currentRow => {
+            const currentItemId = currentRow.dataset.itemId;
+            const predecessorSelect = currentRow.querySelector('.predecessor-select');
+            const currentValue = predecessorSelect.value;
+            predecessorSelect.innerHTML = '<option value="">{{ __("general.none") }}</option>';
+            allRows.forEach(otherRow => {
+                const otherItemId = otherRow.dataset.itemId;
+                if (otherItemId !== currentItemId) {
+                    const itemName = otherRow.querySelector('td:first-child .fw-semibold').textContent;
+                    const option = document.createElement('option');
+                    option.value = otherItemId;
+                    option.textContent = itemName;
+                    if (currentValue === otherItemId) {
+                        option.selected = true;
+                    }
+                    predecessorSelect.appendChild(option);
+                }
+            });
+            const originalPredecessorId = currentRow.dataset.itemPredecessorId;
+            if (originalPredecessorId && !currentValue) {
+                const option = predecessorSelect.querySelector(`option[value="${originalPredecessorId}"]`);
+                if (option) {
+                    predecessorSelect.value = originalPredecessorId;
+                }
+            }
+        });
+    }
+
+    function calculateAllDatesAndDurations() {
+        const projectStartDate = new Date(startDateInput.value);
+        if (!projectStartDate || isNaN(projectStartDate)) {
+            container.querySelectorAll('tr[data-item-id]').forEach(row => {
+                row.querySelector('.item-start-date-input').value = '';
+                row.querySelector('.item-end-date').textContent = '-';
+            });
+            return;
+        }
+
+        const workingDaysPerWeek = parseInt(document.querySelector('input[name="working_days"]').value) || 5;
+        const holidays = parseInt(document.querySelector('input[name="holidays"]').value) || 0;
+
+        const allRows = Array.from(container.querySelectorAll('tr[data-item-id]'));
+        const itemsData = new Map();
+
+        allRows.forEach(row => {
+            const itemId = row.dataset.itemId;
+            const predecessorId = row.querySelector('.predecessor-select').value;
+            const lag = parseInt(row.querySelector('.lag-input').value) || 0;
+            let duration = parseInt(row.dataset.calculatedDuration) || 0;
+            if (duration === 0) {
+                const originalItem = workItems.find(i => i.id == itemId);
+                duration = originalItem?.duration || 1;
+            }
+            itemsData.set(itemId, {
+                row,
+                duration,
+                predecessorId,
+                lag,
+                startDate: null,
+                endDate: null,
+                calculated: false
+            });
+        });
+
+        function calculateItemDates(itemId, visited = new Set(), visiting = new Set()) {
+            if (visiting.has(itemId)) return itemsData.get(itemId);
+            if (visited.has(itemId)) return itemsData.get(itemId);
+            const itemData = itemsData.get(itemId);
+            if (!itemData) return null;
+
+            visiting.add(itemId);
+
+            let itemStartDate = new Date(projectStartDate);
+            const startInput = itemData.row.querySelector('.item-start-date-input');
+            if (startInput && startInput.value) {
+                itemStartDate = new Date(startInput.value);
+            }
+            if (itemData.predecessorId && itemsData.has(itemData.predecessorId)) {
+                const predecessor = calculateItemDates(itemData.predecessorId, visited, visiting);
+                if (predecessor && predecessor.endDate) {
+                    itemStartDate = new Date(predecessor.endDate);
+                    itemStartDate.setDate(itemStartDate.getDate() + itemData.lag + 1);
+                }
+            }
+
+            itemStartDate = adjustToWorkingDay(itemStartDate, workingDaysPerWeek);
+            const itemEndDate = calculateWorkingEndDate(itemStartDate, itemData.duration, workingDaysPerWeek, holidays);
+
+            itemData.startDate = itemStartDate;
+            itemData.endDate = itemEndDate;
+            itemData.calculated = true;
+            visiting.delete(itemId);
+            visited.add(itemId);
+
+            updateDateDisplay(itemData);
+            updateHiddenDateInputs(itemData.row, itemId, itemStartDate, itemEndDate);
+
+            return itemData;
+        }
+
+        itemsData.forEach((_, itemId) => {
+            calculateItemDates(itemId);
+        });
+    }
+
+    function adjustToWorkingDay(date, workingDaysPerWeek) {
+        const workDaysMap = getWorkDaysMap(workingDaysPerWeek);
+        const adjustedDate = new Date(date);
+        while (!workDaysMap[adjustedDate.getDay()]) {
+            adjustedDate.setDate(adjustedDate.getDate() + 1);
+        }
+        return adjustedDate;
+    }
+
+    function calculateWorkingEndDate(startDate, durationDays, workingDaysPerWeek, holidays) {
+        if (durationDays <= 0) return new Date(startDate);
+        const workDaysMap = getWorkDaysMap(workingDaysPerWeek);
         let remainingDays = durationDays;
         let currentDate = new Date(startDate);
         let remainingHolidays = holidays;
-
         while (remainingDays > 0) {
-            currentDate.setDate(currentDate.getDate() + 1);
             const dayOfWeek = currentDate.getDay();
-
-            if (!workDaysMap[dayOfWeek]) continue;
-
-            if (remainingHolidays > 0) {
-                remainingHolidays--;
-                continue;
+            if (workDaysMap[dayOfWeek]) {
+                if (remainingHolidays > 0) {
+                    remainingHolidays--;
+                } else {
+                    remainingDays--;
+                }
             }
-
-            remainingDays--;
+            if (remainingDays > 0) {
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
         }
-
         return currentDate;
     }
 
-    // دالة مساعدة لتحديد أيام العمل
     function getWorkDaysMap(workingDaysPerWeek) {
-        let workDaysMap = {};
-        // السبت = 6, الأحد = 0, الاثنين = 1, ... الجمعة = 5
-        // نبدأ من السبت (6) ثم الأحد (0) ثم باقي الأيام
-        const dayOrder = [6, 0, 1, 2, 3, 4, 5]; // السبت، الأحد، الاثنين، الثلاثاء، الأربعاء، الخميس، الجمعة
-
+        const workDaysMap = {};
+        const dayOrder = [6, 0, 1, 2, 3, 4, 5];
         for (let i = 0; i < 7; i++) {
             workDaysMap[dayOrder[i]] = i < workingDaysPerWeek;
         }
-
         return workDaysMap;
     }
 
-    // تحديث مظهر عنصر العمل
+    function updateDateDisplay(itemData) {
+        if (itemData.startDate) {
+            const startInput = itemData.row.querySelector('.item-start-date-input');
+            if (startInput) {
+                startInput.value = itemData.startDate.toISOString().split('T')[0];
+            }
+        }
+        if (itemData.endDate) {
+            itemData.row.querySelector('.item-end-date').textContent =
+                itemData.endDate.toLocaleDateString('ar-EG');
+        }
+    }
+
+    function updateHiddenDateInputs(row, itemId, startDate, endDate) {
+        row.querySelectorAll(`input[name="items[${itemId}][end_date]"]`).forEach(el => el.remove());
+        if (endDate) {
+            const endInput = document.createElement('input');
+            endInput.type = 'hidden';
+            endInput.name = `items[${itemId}][end_date]`;
+            endInput.value = endDate.toISOString().split('T')[0];
+            row.appendChild(endInput);
+        }
+    }
+
     function updateWorkItemStyle(checkbox) {
         const workItemOption = checkbox.closest('.work-item-option');
         if (checkbox.checked) {
@@ -383,30 +583,27 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // معالج أحداث الـ checkboxes
+    // Event listeners
     workItemCheckboxes.forEach(checkbox => {
-        // تحديد المظهر الأولي للعناصر المحددة مسبقاً
         updateWorkItemStyle(checkbox);
 
         checkbox.addEventListener('change', function() {
             updateWorkItemStyle(this);
-
             if (this.checked) {
                 addItemToContainer(this.value);
             } else {
                 const row = document.querySelector(`tr[data-item-id="${this.value}"]`);
                 if (row && !row.dataset.templateSource) {
                     row.remove();
+                    updatePredecessorsDropdowns();
                 }
             }
         });
     });
 
-    // اختيار القوالب
-    templateSelect.addEventListener('change', function () {
+    templateSelect.addEventListener('change', function() {
         const templateId = this.value;
         templateHiddenInput.value = templateId || '';
-
         if (currentTemplateId) {
             document.querySelectorAll(`tr[data-template-source="template-${currentTemplateId}"]`).forEach(el => {
                 const itemId = el.dataset.itemId;
@@ -418,25 +615,25 @@ document.addEventListener('DOMContentLoaded', function () {
                 el.remove();
             });
         }
-
         if (!templateId) {
             currentTemplateId = null;
+            updatePredecessorsDropdowns();
+            calculateAllDatesAndDurations();
             return;
         }
-
         try {
             const selectedOption = this.options[this.selectedIndex];
             const items = JSON.parse(selectedOption.getAttribute('data-items'));
             items.forEach(item => {
-                const row = addItemToContainer(
-                    item.work_item_id,
-                    item.default_quantity || '',
-                    '',
-                    { name: item.name || `Item #${item.work_item_id}`, unit: item.unit || '' },
-                    `template-${templateId}`
-                );
-
-                // تحديد الـ checkbox المقابل
+                addItemToContainer(item.work_item_id, item.default_quantity || '', '', {
+                    name: item.name || `Item #${item.work_item_id}`,
+                    unit: item.unit || '',
+                    expected_quantity_per_day: item.expected_quantity_per_day || 0,
+                    duration: item.duration || 0,
+                    predecessor_id: item.predecessor_id || '',
+                    lag: item.lag || 0,
+                    shift: item.shift || 'morning'
+                }, `template-${templateId}`);
                 const checkbox = document.querySelector(`input[value="${item.work_item_id}"].work-item-checkbox`);
                 if (checkbox) {
                     checkbox.checked = true;
@@ -444,54 +641,76 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             });
             currentTemplateId = templateId;
+            updatePredecessorsDropdowns();
         } catch (e) {
             console.error('Error loading template:', e);
         }
     });
 
+    [startDateInput,
+    document.querySelector('input[name="working_days"]'),
+    document.querySelector('input[name="daily_work_hours"]'),
+    document.querySelector('input[name="holidays"]')
+    ].forEach(input => {
+        if (input) {
+            input.addEventListener('change', calculateAllDatesAndDurations);
+        }
+    });
+
     // تحميل العناصر الموجودة مسبقاً (صفحة edit)
-    const initialItems = @json(isset($initialItems) ? $initialItems : []);
+    const initialItems = @json($project->items ?? []);
     initialItems.forEach(item => {
         addItemToContainer(
             item.work_item_id,
             item.total_quantity || '',
             item.estimated_daily_qty || '',
-            { name: item.name || '', unit: item.unit || '' },
-            currentTemplateId ? `template-${currentTemplateId}` : null
+            null,
+            null,
+            {
+                total_quantity: item.total_quantity,
+                estimated_daily_qty: item.estimated_daily_qty,
+                predecessor: item.predecessor,
+                lag: item.lag,
+                shift: item.shift,
+                start_date: item.start_date ? new Date(item.start_date).toISOString().split('T')[0] : ''
+            }
         );
+
+        // تحديد الـ checkbox المقابل
+        const checkbox = document.querySelector(`input[value="${item.work_item_id}"].work-item-checkbox`);
+        if (checkbox) {
+            checkbox.checked = true;
+            updateWorkItemStyle(checkbox);
+        }
     });
 
-    // إعادة حساب التواريخ عند تغيير الإعدادات
-    startDateInput.addEventListener('change', function() {
-        document.querySelectorAll('.total-quantity').forEach(input => {
-            input.dispatchEvent(new Event('input'));
-        });
-    });
+    // إعادة حساب التواريخ بعد تحميل العناصر
+    setTimeout(calculateAllDatesAndDurations, 100);
 
-    document.querySelector('input[name="working_days"]').addEventListener('input', function() {
-        document.querySelectorAll('.total-quantity').forEach(input => {
-            input.dispatchEvent(new Event('input'));
-        });
-    });
-
-    document.querySelector('input[name="holidays"]').addEventListener('input', function() {
-        document.querySelectorAll('.total-quantity').forEach(input => {
-            input.dispatchEvent(new Event('input'));
-        });
-    });
-
-    document.querySelector('input[name="daily_work_hours"]').addEventListener('input', function() {
-        document.querySelectorAll('.total-quantity').forEach(input => {
-            input.dispatchEvent(new Event('input'));
-        });
-    });
-
-    // التحقق من وجود موظفين عند إرسال النموذج
-    document.getElementById('projectForm').addEventListener('submit', function (e) {
+    document.getElementById('projectForm').addEventListener('submit', function(e) {
         const checkedEmployees = document.querySelectorAll('input[name="employees[]"]:checked');
         if (checkedEmployees.length === 0) {
             e.preventDefault();
             alert('{{ __('general.select_at_least_one_employee') }}');
+            return false;
+        }
+        const selectedItems = container.querySelectorAll('tr[data-item-id]');
+        if (selectedItems.length === 0) {
+            e.preventDefault();
+            alert('{{ __('general.select_at_least_one_work_item') }}');
+            return false;
+        }
+        let hasInvalidDates = false;
+        selectedItems.forEach(row => {
+            const startDateInput = row.querySelector('.item-start-date-input');
+            if (!startDateInput || !startDateInput.value) {
+                hasInvalidDates = true;
+            }
+        });
+        if (hasInvalidDates) {
+            e.preventDefault();
+            alert('{{ __('general.please_set_start_dates_for_all_items') }}');
+            return false;
         }
     });
 });
@@ -512,13 +731,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
 .divider {
     border-top: 2px dashed #e5e7eb;
-}
-
-.modern-alert {
-    background: #f0f9ff;
-    border: 1px solid #bae6fd;
-    border-radius: 0.75rem;
-    padding: 1rem;
 }
 
 .btn-gradient {
@@ -577,23 +789,23 @@ document.addEventListener('DOMContentLoaded', function () {
 
 #selected-items-table th {
     white-space: nowrap;
+    font-size: 0.8rem;
 }
 
-#selected-items-table .form-control-sm {
+#selected-items-table .form-control-sm,
+#selected-items-table .form-select-sm {
     padding: 0.25rem 0.5rem;
     font-size: 0.775rem;
 }
 
 .item-duration {
-    font-weight: bold;
-    text-align: center;
-    vertical-align: middle;
-    color: #059669;
+    min-width: 60px;
 }
 
+.item-start-date,
 .item-end-date {
-    font-weight: 600;
-    color: #7c2d12;
+    min-width: 100px;
+    font-size: 0.75rem;
 }
 </style>
 @endsection

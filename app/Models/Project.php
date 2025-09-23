@@ -30,6 +30,10 @@ public function employees()
 {
     return $this->belongsToMany(Employee::class, 'employee_project', 'project_id', 'employee_id');
 }
+  public function projectItems()
+    {
+        return $this->hasMany(ProjectItem::class);
+    }
 
 public function type()
 {

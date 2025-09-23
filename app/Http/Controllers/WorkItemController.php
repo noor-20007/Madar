@@ -9,13 +9,16 @@ class WorkItemController extends Controller
 {
     public function index()
     {
+        // هنجيب العناصر من غير علاقة predecessor
         $workItems = WorkItem::latest()->get();
+
         return view('work-items.index', compact('workItems'));
     }
 
     public function create()
     {
-        return view('work-items.create');
+        $workItems = WorkItem::all(); // عشان نعرضهم في الـ select
+        return view('work-items.create', compact('workItems'));
     }
 
     public function store(Request $request)
@@ -23,8 +26,12 @@ class WorkItemController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'unit' => 'required|string|max:50',
-             'expected_quantity_per_day' => 'nullable|integer|min:0',
-            'description' => 'nullable|string'
+            'expected_quantity_per_day' => 'nullable|integer|min:0',
+            'duration' => 'nullable|integer|min:1',
+            'predecessor_id' => 'nullable|exists:work_items,id',
+            'lag' => 'nullable|integer|min:0',
+            'shift' => 'nullable',
+            'description' => 'nullable|string',
         ]);
 
         WorkItem::create($request->all());
@@ -40,7 +47,8 @@ class WorkItemController extends Controller
 
     public function edit(WorkItem $workItem)
     {
-        return view('work-items.edit', compact('workItem'));
+        $workItems = WorkItem::where('id', '!=', $workItem->id)->get();
+        return view('work-items.edit', compact('workItem', 'workItems'));
     }
 
     public function update(Request $request, WorkItem $workItem)
@@ -48,8 +56,13 @@ class WorkItemController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'unit' => 'required|string|max:50',
-             'expected_quantity_per_day' => 'nullable|integer|min:0',
-            'description' => 'nullable|string']);
+            'expected_quantity_per_day' => 'nullable|integer|min:0',
+            'duration' => 'nullable|integer|min:1',
+            'predecessor_id' => 'nullable|exists:work_items,id',
+            'lag' => 'nullable|integer|min:0',
+            'shift' => 'nullable',
+            'description' => 'nullable|string',
+        ]);
 
         $workItem->update($request->all());
 
