@@ -6,74 +6,74 @@
 <div class="container-fluid">
     <div class="row">
         <div class="col-12">
-            <div class="card">
-                <div class="card-header">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-gradient-primary text-white d-flex justify-content-between align-items-center">
                     <h3 class="card-title">
-                        <i class="fas fa-history"></i> 
+                        <i class="fas fa-history me-2"></i>
                         {{ __('activity-logs.activities') }} {{ __('activity-logs.for') }} {{ class_basename($subject) }} #{{ $subject->id }}
                     </h3>
                     <div class="card-tools">
-                        <a href="{{ route('activity-logs.index') }}" class="btn btn-secondary btn-sm">
+                        <a href="{{ route('activity-logs.index') }}" class="btn btn-light btn-sm">
                             <i class="fas fa-arrow-left"></i> {{ __('activity-logs.back_to_all_activities') }}
                         </a>
                     </div>
                 </div>
                 <div class="card-body">
+
                     <!-- Subject Info -->
-                    <div class="row mb-3">
-                        <div class="col-md-12">
-                            <div class="alert alert-info">
-                                <div class="d-flex align-items-center">
-                                    <div class="mr-3">
-                                        <i class="fas fa-file-alt fa-2x"></i>
-                                    </div>
-                                    <div>
-                                        <h6 class="mb-1">{{ class_basename($subject) }} #{{ $subject->id }}</h6>
-                                        <p class="mb-0">
-                                            @if(method_exists($subject, 'name'))
-                                                Name: {{ $subject->name }}
-                                            @elseif(method_exists($subject, 'title'))
-                                                Title: {{ $subject->title }}
-                                            @elseif(method_exists($subject, 'description'))
-                                                Description: {{ Str::limit($subject->description, 100) }}
-                                            @endif
-                                        </p>
-                                    </div>
-                                </div>
+                    <div class="alert alert-info shadow-sm">
+                        <div class="d-flex align-items-center">
+                            <div class="me-3">
+                                <i class="fas fa-file-alt fa-2x text-primary"></i>
+                            </div>
+                            <div>
+                                <h6 class="mb-1">{{ class_basename($subject) }} #{{ $subject->id }}</h6>
+                                <p class="mb-0">
+                                    @if(method_exists($subject, 'name'))
+                                        <strong>{{ __('general.name') }}:</strong> {{ $subject->name }}
+                                    @elseif(method_exists($subject, 'title'))
+                                        <strong>{{ __('general.title') }}:</strong> {{ $subject->title }}
+                                    @elseif(method_exists($subject, 'description'))
+                                        <strong>{{ __('general.description') }}:</strong> {{ Str::limit($subject->description, 100) }}
+                                    @endif
+                                </p>
                             </div>
                         </div>
                     </div>
 
                     <!-- Filter -->
-                    <div class="row mb-3">
-                        <div class="col-md-12">
-                            <form method="GET" action="{{ route('activity-logs.subject-activities', [class_basename($subject), $subject->id]) }}" class="form-inline">
-                                <div class="form-group mr-2">
-                                    <label for="log_name" class="mr-2">{{ __('activity-logs.log_name') }}:</label>
-                                    <select name="log_name" id="log_name" class="form-control form-control-sm">
-                                        <option value="">{{ __('activity-logs.all_logs') }}</option>
-                                        @foreach($activities->pluck('log_name')->filter()->unique() as $logName)
-                                            <option value="{{ $logName }}" {{ request('log_name') == $logName ? 'selected' : '' }}>
-                                                {{ $logName }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                
-                                <div class="form-group mr-2">
-                                    <button type="submit" class="btn btn-primary btn-sm">{{ __('activity-logs.filter') }}</button>
-                                    <a href="{{ route('activity-logs.subject-activities', [class_basename($subject), $subject->id]) }}" class="btn btn-secondary btn-sm">{{ __('activity-logs.clear') }}</a>
-                                </div>
-                            </form>
+                    <form method="GET" action="{{ route('activity-logs.subject-activities', [class_basename($subject), $subject->id]) }}"
+                          class="row g-2 align-items-end mb-4">
+                        <div class="col-md-4">
+                            <label for="log_name" class="form-label">{{ __('activity-logs.log_name') }}</label>
+                            <select name="log_name" id="log_name" class="form-select form-select-sm">
+                                <option value="">{{ __('activity-logs.all_logs') }}</option>
+                                @foreach($activities->pluck('log_name')->filter()->unique() as $logName)
+                                    <option value="{{ $logName }}" {{ request('log_name') == $logName ? 'selected' : '' }}>
+                                        {{ $logName }}
+                                    </option>
+                                @endforeach
+                            </select>
                         </div>
-                    </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-primary btn-sm w-100">
+                                <i class="fas fa-filter"></i> {{ __('activity-logs.filter') }}
+                            </button>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{{ route('activity-logs.subject-activities', [class_basename($subject), $subject->id]) }}"
+                               class="btn btn-outline-secondary btn-sm w-100">
+                                <i class="fas fa-times"></i> {{ __('activity-logs.clear') }}
+                            </a>
+                        </div>
+                    </form>
 
                     <!-- Activities Table -->
-                    <div class="table-responsive">
-                        <table class="table table-bordered table-striped">
-                            <thead>
+                    <div class="table-responsive mb-4">
+                        <table class="table table-hover table-bordered align-middle">
+                            <thead class="table-light">
                                 <tr>
-                                    <th>{{ __('activity-logs.id') }}</th>
+                                    <th>#</th>
                                     <th>{{ __('activity-logs.description') }}</th>
                                     <th>{{ __('activity-logs.event') }}</th>
                                     <th>{{ __('activity-logs.causer') }}</th>
@@ -88,14 +88,16 @@
                                         <td>{{ $activity->id }}</td>
                                         <td>{{ $activity->description }}</td>
                                         <td>
-                                            <span class="badge badge-{{ $activity->event == 'created' ? 'success' : ($activity->event == 'updated' ? 'warning' : ($activity->event == 'deleted' ? 'danger' : 'info')) }}">
+                                            <span class="badge bg-{{ $activity->event == 'created' ? 'success' : ($activity->event == 'updated' ? 'warning' : ($activity->event == 'deleted' ? 'danger' : 'info')) }}">
+                                                <i class="fas fa-{{ $activity->event == 'created' ? 'plus' : ($activity->event == 'updated' ? 'edit' : ($activity->event == 'deleted' ? 'trash' : 'info-circle')) }}"></i>
                                                 {{ ucfirst($activity->event ?? 'custom') }}
                                             </span>
                                         </td>
                                         <td>
                                             @if($activity->causer)
-                                                <a href="{{ route('activity-logs.user-activities', $activity->causer->id) }}">
-                                                    {{ $activity->causer->name }}
+                                                <a href="{{ route('activity-logs.user-activities', $activity->causer->id) }}"
+                                                   class="text-decoration-none">
+                                                    <i class="fas fa-user text-primary"></i> {{ $activity->causer->name }}
                                                 </a>
                                             @else
                                                 <span class="text-muted">System</span>
@@ -103,21 +105,24 @@
                                         </td>
                                         <td>
                                             @if($activity->log_name)
-                                                <span class="badge badge-secondary">{{ $activity->log_name }}</span>
+                                                <span class="badge bg-secondary">{{ $activity->log_name }}</span>
                                             @else
                                                 <span class="text-muted">-</span>
                                             @endif
                                         </td>
-                                        <td>{{ $activity->created_at->format('Y-m-d H:i:s') }}</td>
+                                        <td><i class="fas fa-clock text-muted"></i> {{ $activity->created_at->format('Y-m-d H:i:s') }}</td>
                                         <td>
-                                            <a href="{{ route('activity-logs.show', $activity) }}" class="btn btn-sm btn-info">
+                                            <a href="{{ route('activity-logs.show', $activity) }}" class="btn btn-sm btn-outline-info">
                                                 <i class="fas fa-eye"></i> {{ __('activity-logs.view') }}
                                             </a>
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="7" class="text-center">{{ __('activity-logs.no_activities_for_subject') }} {{ class_basename($subject) }}.</td>
+                                        <td colspan="7" class="text-center text-muted">
+                                            <i class="fas fa-exclamation-circle"></i>
+                                            {{ __('activity-logs.no_activities_for_subject') }} {{ class_basename($subject) }}
+                                        </td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -125,73 +130,56 @@
                     </div>
 
                     <!-- Summary -->
-                    <div class="row mt-3">
-                        <div class="col-md-12">
-                            <div class="alert alert-light">
-                                <strong>{{ __('activity-logs.summary') }}:</strong> 
-                                {{ $activities->count() }} {{ __('activity-logs.activities_found') }} {{ __('activity-logs.for') }} {{ class_basename($subject) }} #{{ $subject->id }}
-                                @if(request('log_name'))
-                                    {{ __('activity-logs.in_log') }} "{{ request('log_name') }}"
-                                @endif
-                            </div>
-                        </div>
+                    <div class="alert alert-light border-start border-4 border-primary shadow-sm">
+                        <strong><i class="fas fa-chart-bar text-primary"></i> {{ __('activity-logs.summary') }}:</strong>
+                        {{ $activities->count() }} {{ __('activity-logs.activities_found') }} {{ __('activity-logs.for') }}
+                        {{ class_basename($subject) }} #{{ $subject->id }}
+                        @if(request('log_name'))
+                            {{ __('activity-logs.in_log') }} <span class="badge bg-info">"{{ request('log_name') }}"</span>
+                        @endif
                     </div>
 
                     <!-- Timeline View -->
                     @if($activities->count() > 0)
-                    <div class="row mt-4">
-                        <div class="col-md-12">
-                            <h5>{{ __('activity-logs.timeline_view') }}</h5>
-                            <div class="timeline">
-                                @foreach($activities as $activity)
-                                    <div class="time-label">
-                                        <span class="bg-{{ $activity->event == 'created' ? 'success' : ($activity->event == 'updated' ? 'warning' : ($activity->event == 'deleted' ? 'danger' : 'info')) }}">
-                                            {{ $activity->created_at->format('M d, Y') }}
-                                        </span>
-                                    </div>
-                                    <div>
-                                        <i class="fas fa-{{ $activity->event == 'created' ? 'plus' : ($activity->event == 'updated' ? 'edit' : ($activity->event == 'deleted' ? 'trash' : 'info')) }} bg-{{ $activity->event == 'created' ? 'success' : ($activity->event == 'updated' ? 'warning' : ($activity->event == 'deleted' ? 'danger' : 'info')) }}"></i>
-                                        <div class="timeline-item">
-                                            <span class="time">
-                                                <i class="fas fa-clock"></i> {{ $activity->created_at->format('H:i') }}
-                                            </span>
-                                            <h3 class="timeline-header">
-                                                @if($activity->causer)
-                                                    <a href="{{ route('activity-logs.user-activities', $activity->causer->id) }}">{{ $activity->causer->name }}</a>
-                                                @else
-                                                    System
-                                                @endif
-                                                {{ strtolower($activity->description) }}
-                                            </h3>
-                                            <div class="timeline-body">
-                                                {{ $activity->description }}
-                                                @if($activity->properties && count($activity->properties) > 0)
-                                                    <br><small class="text-muted">Properties: {{ count($activity->properties) }} items</small>
-                                                @endif
-                                            </div>
-                                            <div class="timeline-footer">
-                                                <a href="{{ route('activity-logs.show', $activity) }}" class="btn btn-xs btn-info">
-                                                    <i class="fas fa-eye"></i> {{ __('activity-logs.view_details') }}
+                    <div class="mt-4">
+                        <h5 class="mb-3"><i class="fas fa-stream text-primary"></i> {{ __('activity-logs.timeline_view') }}</h5>
+                        <div class="position-relative ps-4 border-start border-3 border-secondary">
+                            @foreach($activities as $activity)
+                                <div class="mb-4">
+                                    <span class="position-absolute top-0 start-0 translate-middle p-2 rounded-circle bg-{{ $activity->event == 'created' ? 'success' : ($activity->event == 'updated' ? 'warning' : ($activity->event == 'deleted' ? 'danger' : 'info')) }}">
+                                        <i class="fas fa-{{ $activity->event == 'created' ? 'plus' : ($activity->event == 'updated' ? 'edit' : ($activity->event == 'deleted' ? 'trash' : 'info') }} text-white"></i>
+                                    </span>
+                                    <div class="ms-4">
+                                        <h6>
+                                            @if($activity->causer)
+                                                <a href="{{ route('activity-logs.user-activities', $activity->causer->id) }}" class="fw-bold text-decoration-none">
+                                                    {{ $activity->causer->name }}
                                                 </a>
-                                            </div>
-                                        </div>
+                                            @else
+                                                <span class="text-muted">System</span>
+                                            @endif
+                                            <small class="text-muted">– {{ $activity->created_at->format('M d, Y H:i') }}</small>
+                                        </h6>
+                                        <p class="mb-1">{{ $activity->description }}</p>
+                                        <a href="{{ route('activity-logs.show', $activity) }}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-eye"></i> {{ __('activity-logs.view_details') }}
+                                        </a>
                                     </div>
-                                @endforeach
-                            </div>
+                                </div>
+                            @endforeach
                         </div>
                     </div>
                     @endif
+
                 </div>
             </div>
         </div>
     </div>
 </div>
 @endsection
-
 @push('scripts')
 <script>
-$(document).ready(function() {
-    // Auto-submit form when log name changes
+$(function() {
     $('#log_name').change(function() {
         $(this).closest('form').submit();
     });

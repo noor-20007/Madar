@@ -6,9 +6,12 @@
 <div class="container-fluid">
     <div class="row">
         <div class="col-12">
-            <div class="card">
-                <div class="card-header">
-                    <h3 class="card-title">{{ __('activity-logs.activity_log') }}</h3>
+            <div class="card shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3 class="card-title">
+                        <i class="fas fa-clipboard-list text-primary me-2"></i>
+                        {{ __('activity-logs.activity_log') }}
+                    </h3>
                     <div class="card-tools">
                         <a href="{{ route('activity-logs.index') }}" class="btn btn-secondary btn-sm">
                             <i class="fas fa-arrow-left"></i> {{ __('activity-logs.back_to_list') }}
@@ -17,8 +20,9 @@
                 </div>
                 <div class="card-body">
                     <div class="row">
+                        {{-- Details Left --}}
                         <div class="col-md-6">
-                            <table class="table table-borderless">
+                            <table class="table table-borderless table-sm">
                                 <tr>
                                     <th width="150">{{ __('activity-logs.id') }}:</th>
                                     <td>{{ $activity->id }}</td>
@@ -31,6 +35,7 @@
                                     <th>{{ __('activity-logs.event') }}:</th>
                                     <td>
                                         <span class="badge badge-{{ $activity->event == 'created' ? 'success' : ($activity->event == 'updated' ? 'warning' : ($activity->event == 'deleted' ? 'danger' : 'info')) }}">
+                                            <i class="fas fa-{{ $activity->event == 'created' ? 'plus' : ($activity->event == 'updated' ? 'edit' : ($activity->event == 'deleted' ? 'trash' : 'info-circle')) }}"></i>
                                             {{ ucfirst($activity->event ?? 'custom') }}
                                         </span>
                                     </td>
@@ -55,14 +60,16 @@
                                 </tr>
                             </table>
                         </div>
+
+                        {{-- Details Right --}}
                         <div class="col-md-6">
-                            <table class="table table-borderless">
+                            <table class="table table-borderless table-sm">
                                 <tr>
                                     <th width="150">{{ __('activity-logs.causer') }}:</th>
                                     <td>
                                         @if($activity->causer)
                                             <div class="d-flex align-items-center">
-                                                <div class="mr-2">
+                                                <div class="me-2">
                                                     <i class="fas fa-user-circle fa-2x text-primary"></i>
                                                 </div>
                                                 <div>
@@ -80,7 +87,7 @@
                                     <td>
                                         @if($activity->subject)
                                             <div class="d-flex align-items-center">
-                                                <div class="mr-2">
+                                                <div class="me-2">
                                                     <i class="fas fa-file-alt fa-2x text-info"></i>
                                                 </div>
                                                 <div>
@@ -103,61 +110,97 @@
                         </div>
                     </div>
 
+                    {{-- Properties --}}
                     @if($activity->properties && count($activity->properties) > 0)
                     <div class="row mt-4">
                         <div class="col-12">
-                            <h5>{{ __('activity-logs.properties') }}</h5>
-                            <div class="table-responsive">
-                                <table class="table table-bordered table-sm">
-                                    <thead>
-                                        <tr>
-                                            <th>{{ __('activity-logs.property') }}</th>
-                                            <th>{{ __('activity-logs.value') }}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach($activity->properties as $key => $value)
+                            <h5><i class="fas fa-database text-secondary me-2"></i> {{ __('activity-logs.properties') }}</h5>
+
+                            @if(isset($activity->properties['old']) || isset($activity->properties['attributes']))
+                                <div class="row">
+                                    @if(isset($activity->properties['old']))
+                                    <div class="col-md-6">
+                                        <h6 class="text-danger">{{ __('activity-logs.old_values') }}</h6>
+                                        <table class="table table-bordered table-sm table-striped">
+                                            @foreach($activity->properties['old'] as $key => $value)
+                                                <tr>
+                                                    <td><strong>{{ $key }}</strong></td>
+                                                    <td>{{ $value ?? '-' }}</td>
+                                                </tr>
+                                            @endforeach
+                                        </table>
+                                    </div>
+                                    @endif
+
+                                    @if(isset($activity->properties['attributes']))
+                                    <div class="col-md-6">
+                                        <h6 class="text-success">{{ __('activity-logs.new_values') }}</h6>
+                                        <table class="table table-bordered table-sm table-striped">
+                                            @foreach($activity->properties['attributes'] as $key => $value)
+                                                <tr>
+                                                    <td><strong>{{ $key }}</strong></td>
+                                                    <td>{{ $value ?? '-' }}</td>
+                                                </tr>
+                                            @endforeach
+                                        </table>
+                                    </div>
+                                    @endif
+                                </div>
+                            @else
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-sm table-striped">
+                                        <thead>
                                             <tr>
-                                                <td><strong>{{ $key }}</strong></td>
-                                                <td>
-                                                    @if(is_array($value))
-                                                        <pre class="mb-0"><code>{{ json_encode($value, JSON_PRETTY_PRINT) }}</code></pre>
-                                                    @elseif(is_bool($value))
-                                                        <span class="badge badge-{{ $value ? 'success' : 'danger' }}">
-                                                            {{ $value ? 'True' : 'False' }}
-                                                        </span>
-                                                    @elseif(is_null($value))
-                                                        <span class="text-muted">null</span>
-                                                    @else
-                                                        {{ $value }}
-                                                    @endif
-                                                </td>
+                                                <th>{{ __('activity-logs.property') }}</th>
+                                                <th>{{ __('activity-logs.value') }}</th>
                                             </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
+                                        </thead>
+                                        <tbody>
+                                            @foreach($activity->properties as $key => $value)
+                                                <tr>
+                                                    <td><strong>{{ $key }}</strong></td>
+                                                    <td>
+                                                        @if(is_array($value))
+                                                            <pre class="mb-0"><code>{{ json_encode($value, JSON_PRETTY_PRINT) }}</code></pre>
+                                                        @elseif(is_bool($value))
+                                                            <span class="badge badge-{{ $value ? 'success' : 'danger' }}">
+                                                                {{ $value ? 'True' : 'False' }}
+                                                            </span>
+                                                        @elseif(is_null($value))
+                                                            <span class="text-muted">null</span>
+                                                        @else
+                                                            {{ $value }}
+                                                        @endif
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @endif
                         </div>
                     </div>
                     @endif
 
+                    {{-- Related subject activities --}}
                     @if($activity->subject)
                     <div class="row mt-4">
                         <div class="col-12">
-                            <h5>{{ __('activity-logs.related_activities') }} {{ class_basename($activity->subject) }}</h5>
-                            <a href="{{ route('activity-logs.subject-activities', [class_basename($activity->subject), $activity->subject->id]) }}" 
-                               class="btn btn-info btn-sm">
+                            <h5><i class="fas fa-link text-info me-2"></i> {{ __('activity-logs.related_activities') }} {{ class_basename($activity->subject) }}</h5>
+                            <a href="{{ route('activity-logs.subject-activities', [class_basename($activity->subject), $activity->subject->id]) }}"
+                               class="btn btn-success btn-sm">
                                 <i class="fas fa-history"></i> {{ __('activity-logs.view_all_activities_for') }} {{ class_basename($activity->subject) }}
                             </a>
                         </div>
                     </div>
                     @endif
 
+                    {{-- Related causer activities --}}
                     @if($activity->causer)
                     <div class="row mt-4">
                         <div class="col-12">
-                            <h5>{{ __('activity-logs.related_activities') }} {{ __('activity-logs.causer') }}</h5>
-                            <a href="{{ route('activity-logs.user-activities', $activity->causer->id) }}" 
+                            <h5><i class="fas fa-user-clock text-primary me-2"></i> {{ __('activity-logs.related_activities') }} {{ __('activity-logs.causer') }}</h5>
+                            <a href="{{ route('activity-logs.user-activities', $activity->causer->id) }}"
                                class="btn btn-primary btn-sm">
                                 <i class="fas fa-user-clock"></i> {{ __('activity-logs.view_all_activities_by') }} {{ $activity->causer->name }}
                             </a>
