@@ -134,6 +134,10 @@ Route::prefix('activity-logs')->middleware('auth')->name('activity-logs.')->grou
     Route::get('/api/activities', [App\Http\Controllers\ActivityLogController::class, 'getActivities'])->name('api.activities');
 });
 
+Route::get('/projects/{project}/dashboard', [ProjectController::class, 'dashboard'])
+    ->name('projects.dashboard')
+    ->middleware('auth');
+
 // Test Activity Logs Route
 Route::get('/test-activity-logs', function () {
     return view('activity-logs.test');

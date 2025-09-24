@@ -88,14 +88,14 @@
                     </a>
                 </li>
             @endcan
-            @role('admin')
+            @can('backup-view')
                 <li class="nav-item">
                     <a class="nav-link text-dark {{ request()->routeIs('export.page') ? 'active' : '' }}"
                         href="{{ route('export.page') }}">
                         <i class="fas fa-database me-2"></i> {{ __('general.backup') }}
                     </a>
                 </li>
-            @endrole
+            @endcan
 
 
 

@@ -15,6 +15,8 @@ use App\Models\ProjectType;
 use Carbon\Traits\Boundaries;
 use Carbon\Carbon;
 use Rap2hpoutre\FastExcel\FastExcel;
+use App\Models\DailyProgress;
+
 use Illuminate\Support\Facades\Storage;
 
 class ProjectController extends Controller
@@ -587,4 +589,180 @@ public function ganttData(Project $project)
 
         return view('projects.progress', compact('project', 'projectProgress', 'fromDate', 'toDate'));
     }
+public function dashboard(Project $project, Request $request)
+{
+    // تحميل العلاقات المطلوبة مع البيانات الإضافية
+    $project->load([
+        'client',
+        'items.workItem',
+        'items.dailyProgress' => function($query) {
+            $query->orderBy('progress_date', 'desc');
+        },
+        'employees.dailyProgress', // تحميل تقدم الموظفين
+        'dailyProgress.employee'
+    ]);
+
+    // حساب الإحصائيات الأساسية
+    $totalItems = $project->items->count();
+    $totalEmployees = $project->employees->count();
+
+    // حساب التقدم العام
+    $totalQuantity = $project->items->sum('total_quantity');
+    $totalCompleted = $project->items->sum('completed_quantity');
+    $overallProgress = $totalQuantity > 0 ? ($totalCompleted / $totalQuantity) * 100 : 0;
+
+    // حساب الأيام
+    $daysPassed = 0;
+    $daysRemaining = 0;
+
+    if ($project->start_date && $project->end_date) {
+        $startDate = Carbon::parse($project->start_date);
+        $endDate = Carbon::parse($project->end_date);
+        $today = Carbon::today();
+
+        $daysPassed = $today->diffInDays($startDate);
+        $daysRemaining = $today->diffInDays($endDate);
+
+        // إذا انتهى المشروع
+        if ($today->gt($endDate)) {
+            $daysRemaining = 0;
+        }
+    }
+
+    // تحضير بيانات الرسوم البيانية
+    $chartData = $this->prepareChartData($project);
+
+    // التقدم اليومي (آخر 7 أيام)
+    $recentProgress = $this->getRecentProgress($project);
+
+    // حالة المشروع
+    $projectStatus = $this->getProjectStatus($project, $overallProgress, $daysRemaining);
+
+    return view('projects.dashboard', compact(
+        'project',
+        'totalItems',
+        'totalEmployees',
+        'overallProgress',
+        'daysPassed',
+        'daysRemaining',
+        'chartData',
+        'recentProgress',
+        'projectStatus'
+    ));
+}
+
+    /**
+     * تحضير بيانات الرسوم البيانية
+     */
+    private function prepareChartData(Project $project)
+    {
+        $workItems = $project->items->map(function($item) {
+            return $item->workItem->name;
+        });
+
+        $completionPercentages = $project->items->map(function($item) {
+            return $item->total_quantity > 0
+                ? ($item->completed_quantity / $item->total_quantity) * 100
+                : 0;
+        });
+
+        // بيانات التقدم اليومي للأسبوع الحالي
+        $weeklyProgress = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $date = Carbon::today()->subDays($i);
+            $dailyTotal = DailyProgress::whereHas('projectItem', function($query) use ($project) {
+                    $query->where('project_id', $project->id);
+                })
+                ->whereDate('progress_date', $date)
+                ->sum('quantity');
+
+            $weeklyProgress[] = [
+                'date' => $date->format('Y-m-d'),
+                'progress' => $dailyTotal
+            ];
+        }
+
+        return [
+            'work_items' => $workItems,
+            'completion_percentages' => $completionPercentages,
+            'weekly_progress' => $weeklyProgress
+        ];
+    }
+
+    /**
+     * الحصول على التقدم الحديث
+     */
+    private function getRecentProgress(Project $project)
+    {
+        return DailyProgress::whereHas('projectItem', function($query) use ($project) {
+                $query->where('project_id', $project->id);
+            })
+            ->with(['employee', 'projectItem.workItem'])
+            ->orderBy('progress_date', 'desc')
+            ->take(10)
+            ->get()
+            ->groupBy('progress_date')
+            ->take(5);
+    }
+
+    /**
+     * تحديد حالة المشروع
+     */
+    private function getProjectStatus(Project $project, $progress, $daysRemaining)
+    {
+        if ($project->status == 'completed') {
+            return [
+                'status' => 'completed',
+                'message' => __('general.completed'),
+                'color' => 'success',
+                'icon' => 'check-circle'
+            ];
+        }
+
+        if ($project->status == 'pending') {
+            return [
+                'status' => 'pending',
+                'message' => __('general.pending'),
+                'color' => 'warning',
+                'icon' => 'clock'
+            ];
+        }
+
+        // حساب المعدل المطلوب للانتهاء في الوقت المحدد
+        $requiredDailyProgress = 0;
+        if ($daysRemaining > 0) {
+            $remainingWork = 100 - $progress;
+            $requiredDailyProgress = $remainingWork / $daysRemaining;
+        }
+
+        $currentDailyProgress = $this->getAverageDailyProgress($project);
+
+        if ($currentDailyProgress >= $requiredDailyProgress) {
+            return [
+                'status' => 'ahead_of_schedule',
+                'message' => __('general.ahead_of_schedule'),
+                'color' => 'success',
+                'icon' => 'rocket'
+            ];
+        } else {
+            return [
+                'status' => 'behind_schedule',
+                'message' => __('general.behind_schedule'),
+                'color' => 'danger',
+                'icon' => 'exclamation-triangle'
+            ];
+        }
+    }
+
+    /**
+     * حساب متوسط التقدم اليومي
+     */
+    private function getAverageDailyProgress(Project $project)
+    {
+        $totalDays = Carbon::parse($project->start_date)->diffInDays(Carbon::today());
+        if ($totalDays == 0) return 0;
+
+        return $project->items->sum('completed_quantity') / $totalDays;
+    }
+
 }

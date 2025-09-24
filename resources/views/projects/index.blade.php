@@ -70,7 +70,7 @@
                                     'projects-delete'])
                                     <td>
                                         @can('projects-view')
-                                            <a href="{{ route('projects.show', $project) }}"
+                                            <a href="{{ route('projects.dashboard', $project->id)  }}"
                                                 class="btn btn-icon-square-sm btn-primary" style='font-size:10px;'
                                                 title="{{ __('general.view') }}">
                                                 <i class="fas fa-eye"></i>
@@ -90,10 +90,12 @@
                                                 <i class="fas fa-chart-bar"></i>
                                             </a>
                                         @endcan
+                                        @can('projects-gantt')
                                         <a href="{{ route('projects.gantt', $project) }}"
                                             class="btn btn-sm btn-outline-primary" title="{{ __('general.gantt_chart') }}">
                                             <i class="fas fa-chart-gantt"></i>
                                         </a>
+                                        @endcan
                                         @can('projects-delete')
                                             <form action="{{ route('projects.destroy', $project) }}" method="POST"
                                                 class="d-inline">
