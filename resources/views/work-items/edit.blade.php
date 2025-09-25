@@ -103,10 +103,11 @@
         }
     </style>
 
-  <div class="container">
+    <div class="container">
         <div class="main-card card">
             <div class="card-header text-white">
-                <h5 class="mb-0"><i class="fas fa-tasks me-2"></i> {{ __('general.edit_work_item') }}: {{ $workItem->name }}</h5>
+                <h5 class="mb-0"><i class="fas fa-tasks me-2"></i> {{ __('general.edit_work_item') }}:
+                    {{ $workItem->name }}</h5>
             </div>
             <div class="card-body">
                 <form action="{{ route('work-items.update', $workItem) }}" method="POST" id="workItemForm">
@@ -119,7 +120,8 @@
                             <label class="form-label">{{ __('general.item_name') }}</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-tag"></i></span>
-                                <input type="text" name="name" class="form-control" value="{{ old('name', $workItem->name) }}" required>
+                                <input type="text" name="name" class="form-control"
+                                    value="{{ old('name', $workItem->name) }}" required>
                             </div>
                             @error('name')
                                 <div class="text-danger small mt-1">{{ $message }}</div>
@@ -130,7 +132,8 @@
                             <label class="form-label">{{ __('general.unit_of_measurement') }}</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-ruler"></i></span>
-                                <input type="text" name="unit" class="form-control" value="{{ old('unit', $workItem->unit) }}" required>
+                                <input type="text" name="unit" class="form-control"
+                                    value="{{ old('unit', $workItem->unit) }}" required>
                             </div>
                             @error('unit')
                                 <div class="text-danger small mt-1">{{ $message }}</div>
@@ -140,7 +143,8 @@
 
                     {{-- Quantity and Duration Calculation --}}
                     <div class="divider"></div>
-                    <h6 class="text-primary mb-3"><i class="fas fa-calculator me-2"></i>{{ __('general.quantity_calculation') }}</h6>
+                    <h6 class="text-primary mb-3"><i
+                            class="fas fa-calculator me-2"></i>{{ __('general.quantity_calculation') }}</h6>
 
                     <div class="row mb-4">
                         <div class="col-md-4 mb-3">
@@ -148,8 +152,8 @@
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-hashtag"></i></span>
                                 <input type="number" step="0.01" min="0" name="total_quantity"
-                                       id="total_quantity" class="form-control"
-                                       value="{{ old('total_quantity', $workItem->total_quantity) }}">
+                                    id="total_quantity" class="form-control"
+                                    value="{{ old('total_quantity', $workItem->total_quantity) }}">
                             </div>
                             <small class="text-muted">{{ __('general.total_quantity_hint') }}</small>
                         </div>
@@ -159,8 +163,8 @@
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-clock"></i></span>
                                 <input type="number" step="0.01" min="0.01" name="expected_quantity_per_day"
-                                       id="expected_quantity_per_day" class="form-control"
-                                       value="{{ old('expected_quantity_per_day', $workItem->expected_quantity_per_day) }}">
+                                    id="expected_quantity_per_day" class="form-control"
+                                    value="{{ old('expected_quantity_per_day', $workItem->expected_quantity_per_day) }}">
                             </div>
                             <small class="text-muted">{{ __('general.expected_quantity_hint') }}</small>
                         </div>
@@ -178,17 +182,18 @@
 
                     {{-- Scheduling Settings --}}
                     <div class="divider"></div>
-                    <h6 class="text-primary mb-3"><i class="fas fa-tasks me-2"></i>{{ __('general.scheduling_settings') }}</h6>
+                    <h6 class="text-primary mb-3"><i class="fas fa-tasks me-2"></i>{{ __('general.scheduling_settings') }}
+                    </h6>
 
                     <div class="row mb-4">
                         <div class="col-md-4 mb-3">
                             <label class="form-label">{{ __('general.predecessor') }}</label>
                             <select name="predecessor_id" class="form-select">
                                 <option value="">{{ __('general.none') }}</option>
-                                @foreach($workItems as $item)
-                                    @if($item->id !== $workItem->id)
+                                @foreach ($workItems as $item)
+                                    @if ($item->id !== $workItem->id)
                                         <option value="{{ $item->id }}"
-                                                {{ old('predecessor_id', $workItem->predecessor_id) == $item->id ? 'selected' : '' }}>
+                                            {{ old('predecessor_id', $workItem->predecessor_id) == $item->id ? 'selected' : '' }}>
                                             {{ $item->name }}
                                         </option>
                                     @endif
@@ -202,26 +207,22 @@
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-pause"></i></span>
                                 <input type="number" min="0" name="lag" class="form-control"
-                                       value="{{ old('lag', $workItem->lag) }}">
+                                    value="{{ old('lag', $workItem->lag) }}">
                             </div>
                             <small class="text-muted">{{ __('general.lag_hint') }}</small>
                         </div>
-
                         <div class="col-md-4 mb-3">
                             <label class="form-label">{{ __('general.shift') }}</label>
-                            <select name="shift" class="form-select">
-                                <option value="morning" {{ old('shift', $workItem->shift) == 'morning' ? 'selected' : '' }}>
-                                    {{ __('general.shift_morning') }}
-                                </option>
-                                <option value="evening" {{ old('shift', $workItem->shift) == 'evening' ? 'selected' : '' }}>
-                                    {{ __('general.shift_evening') }}
-                                </option>
-                                <option value="night" {{ old('shift', $workItem->shift) == 'night' ? 'selected' : '' }}>
-                                    {{ __('general.shift_night') }}
-                                </option>
-                            </select>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-business-time"></i></span>
+                                <input type="number" name="shift" class="form-control"
+                                    value="{{ old('shift', $workItem->shift) }}" min="0" step="1"
+                                    placeholder="{{ __('general.shift_hint') }}">
+                            </div>
                             <small class="text-muted">{{ __('general.shift_hint') }}</small>
                         </div>
+
+
                     </div>
 
                     {{-- Description --}}

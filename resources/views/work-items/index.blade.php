@@ -261,7 +261,7 @@
                             <th>{{ __('general.unit') }}</th>
                             <th>{{ __('general.total_quantity') }}</th>
                             <th>{{ __('general.daily_quantity') }}</th>
-                            <th>{{ __('general.duration') }}</th>
+
                             <th>{{ __('general.shift') }}</th>
                             <th>{{ __('general.predecessor') }}</th>
                             @canany(['items-edit', 'items-delete'])
@@ -295,25 +295,9 @@
                                 <td>
                                     {{ number_format($item->expected_quantity_per_day ?? 0, 2) }}
                                 </td>
+
                                 <td>
-                                    <span class="badge bg-info">{{ $item->duration ?? 0 }} يوم</span>
-                                </td>
-                                <td>
-                                    @php
-                                        $shiftLabels = [
-                                            'morning' => 'صباحية',
-                                            'evening' => 'مسائية',
-                                            'night' => 'ليلية',
-                                        ];
-                                        $shiftColors = [
-                                            'morning' => 'warning',
-                                            'evening' => 'info',
-                                            'night' => 'dark',
-                                        ];
-                                    @endphp
-                                    <span class="badge bg-{{ $shiftColors[$item->shift ?? 'morning'] }}">
-                                        {{ $shiftLabels[$item->shift ?? 'morning'] }}
-                                    </span>
+                                    {{$item->shift}}
                                 </td>
                                 <td>
                                     @if ($item->predecessor)
