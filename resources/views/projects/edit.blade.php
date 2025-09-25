@@ -261,7 +261,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const baseDuration = item?.duration || 0;
         const itemPredecessor = existingData.predecessor || item?.predecessor_id || '';
         const itemLag = existingData.lag || item?.lag || 0;
-        const itemShift = existingData.shift || item?.shift || 'morning';
+        const itemShift = existingData.shift || item?.shift || 1; // Default to shift 1
         const itemStartDate = existingData.start_date || '';
 
         const row = document.createElement('tr');
@@ -291,11 +291,11 @@ document.addEventListener('DOMContentLoaded', function() {
             </td>
             <td class="item-duration text-center fw-bold text-success">${baseDuration}</td>
             <td>
-                <select name="items[${itemId}][shift]" class="form-select form-select-sm shift-select">
-                    <option value="morning" ${itemShift === 'morning' ? 'selected' : ''}>{{ __('general.shift_morning') }}</option>
-                    <option value="evening" ${itemShift === 'evening' ? 'selected' : ''}>{{ __('general.shift_evening') }}</option>
-                    <option value="night" ${itemShift === 'night' ? 'selected' : ''}>{{ __('general.shift_night') }}</option>
-                </select>
+                <input type="number" step="1" min="1" 
+                       name="items[${itemId}][shift]"
+                       class="form-control form-control-sm shift-input"
+                       value="${itemShift}">
+
             </td>
             <td>
                 <select name="items[${itemId}][predecessor]" class="form-select form-select-sm predecessor-select">
@@ -365,7 +365,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const estimatedQtyInput = row.querySelector('.estimated-daily-qty');
         const predecessorSelect = row.querySelector('.predecessor-select');
         const lagInput = row.querySelector('.lag-input');
-        const shiftSelect = row.querySelector('.shift-select');
+        const shiftInput = row.querySelector('.shift-input');
         const startDateInput = row.querySelector('.item-start-date-input');
 
         function updateDuration() {
@@ -386,7 +386,7 @@ document.addEventListener('DOMContentLoaded', function() {
         estimatedQtyInput.addEventListener('input', () => { updateDuration(); calculateAllDatesAndDurations(); });
         predecessorSelect.addEventListener('change', calculateAllDatesAndDurations);
         lagInput.addEventListener('input', calculateAllDatesAndDurations);
-        shiftSelect.addEventListener('change', calculateAllDatesAndDurations);
+        shiftInput.addEventListener('input', calculateAllDatesAndDurations);
         startDateInput.addEventListener('change', calculateAllDatesAndDurations);
 
         updateDuration();
@@ -453,6 +453,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const itemId = row.dataset.itemId;
             const predecessorId = row.querySelector('.predecessor-select').value;
             const lag = parseInt(row.querySelector('.lag-input').value) || 0;
+            const shift = parseInt(row.querySelector('.shift-input').value) || 1;
             let duration = parseInt(row.dataset.calculatedDuration) || 0;
             if (duration === 0) {
                 const originalItem = workItems.find(i => i.id == itemId);
@@ -463,6 +464,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 duration,
                 predecessorId,
                 lag,
+                shift,
                 startDate: null,
                 endDate: null,
                 calculated: false
@@ -490,8 +492,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
 
+            // Adjust start date based on shift
             itemStartDate = adjustToWorkingDay(itemStartDate, workingDaysPerWeek);
-            const itemEndDate = calculateWorkingEndDate(itemStartDate, itemData.duration, workingDaysPerWeek, holidays);
+
+            // Calculate end date considering shift
+            const itemEndDate = calculateWorkingEndDate(itemStartDate, itemData.duration, workingDaysPerWeek, holidays, itemData.shift);
 
             itemData.startDate = itemStartDate;
             itemData.endDate = itemEndDate;
@@ -519,12 +524,14 @@ document.addEventListener('DOMContentLoaded', function() {
         return adjustedDate;
     }
 
-    function calculateWorkingEndDate(startDate, durationDays, workingDaysPerWeek, holidays) {
+    function calculateWorkingEndDate(startDate, durationDays, workingDaysPerWeek, holidays, shift) {
         if (durationDays <= 0) return new Date(startDate);
+
         const workDaysMap = getWorkDaysMap(workingDaysPerWeek);
         let remainingDays = durationDays;
         let currentDate = new Date(startDate);
         let remainingHolidays = holidays;
+
         while (remainingDays > 0) {
             const dayOfWeek = currentDate.getDay();
             if (workDaysMap[dayOfWeek]) {
@@ -538,6 +545,19 @@ document.addEventListener('DOMContentLoaded', function() {
                 currentDate.setDate(currentDate.getDate() + 1);
             }
         }
+
+        // Adjust end date based on shift
+        // Shift 1 (Morning): No adjustment needed
+        // Shift 2 (Evening): Add 0.5 day
+        // Shift 3 (Night): Add 1 day
+        if (shift === 2) {
+            // For evening shift, add half a day
+            currentDate.setHours(currentDate.getHours() + 12);
+        } else if (shift === 3) {
+            // For night shift, add a full day
+            currentDate.setDate(currentDate.getDate() + 1);
+        }
+
         return currentDate;
     }
 
@@ -632,7 +652,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     duration: item.duration || 0,
                     predecessor_id: item.predecessor_id || '',
                     lag: item.lag || 0,
-                    shift: item.shift || 'morning'
+                    shift: item.shift || 1
                 }, `template-${templateId}`);
                 const checkbox = document.querySelector(`input[value="${item.work_item_id}"].work-item-checkbox`);
                 if (checkbox) {
@@ -806,6 +826,10 @@ document.addEventListener('DOMContentLoaded', function() {
 .item-end-date {
     min-width: 100px;
     font-size: 0.75rem;
+}
+
+.shift-input {
+    max-width: 80px;
 }
 </style>
 @endsection

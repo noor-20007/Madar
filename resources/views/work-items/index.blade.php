@@ -297,21 +297,7 @@
                                 </td>
 
                                 <td>
-                                    @php
-                                        $shiftLabels = [
-                                            'morning' => 'صباحية',
-                                            'evening' => 'مسائية',
-                                            'night' => 'ليلية',
-                                        ];
-                                        $shiftColors = [
-                                            'morning' => 'warning',
-                                            'evening' => 'info',
-                                            'night' => 'dark',
-                                        ];
-                                    @endphp
-                                    <span class="badge bg-{{ $shiftColors[$item->shift ?? 'morning'] }}">
-                                        {{ $shiftLabels[$item->shift ?? 'morning'] }}
-                                    </span>
+                                    {{$item->shift}}
                                 </td>
                                 <td>
                                     @if ($item->predecessor)
