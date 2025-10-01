@@ -199,15 +199,7 @@
                             <small class="text-muted">{{ __('general.lag_hint') }}</small>
                         </div>
 
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">{{ __('general.shift') }}</label>
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-business-time"></i></span>
-                                <input type="number" name="shift" class="form-control" value="{{ old('shift') }}"
-                                    >
-                            </div>
-                            {{-- <small class="text-muted">{{ __('general.shift_hint') }}</small> --}}
-                        </div>
+        
                     </div>
 
                     {{-- Description --}}

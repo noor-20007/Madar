@@ -17,6 +17,7 @@ class ProjectItem extends Model
         'estimated_daily_qty',
         'duration',
         'shift',
+        'lag',
     ];
 
     public function project()
@@ -39,29 +40,6 @@ class ProjectItem extends Model
         return $this->hasMany(DailyProgress::class);
     }
 
-    // البنود اللي تيجي بعده (successors)
-    // public function successors()
-    // {
-    //     return $this->belongsToMany(
-    //         ProjectItem::class,
-    //         'project_item_dependencies',
-    //         'predecessor_id',
-    //         'successor_id'
-    //     )->withPivot('lag', 'shift')->withTimestamps();
-    // }
-
-    // البنود اللي قبله (predecessors)
-    // public function predecessors()
-    // {
-    //     return $this->belongsToMany(
-    //         ProjectItem::class,
-    //         'project_item_dependencies',
-    //         'successor_id',
-    //         'predecessor_id'
-    //     )->withPivot('lag', 'shift')->withTimestamps();
-    // }
-
-    // حساب النسبة المئوية للإنجاز
     public function getCompletionPercentageAttribute()
     {
         if ($this->total_quantity == 0) {
