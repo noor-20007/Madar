@@ -19,6 +19,7 @@
     .input-group-text { background-color: #f5f7f9; border-radius: 0.5rem 0 0 0.5rem; border: 1px solid #e3ebf6; }
     .btn-primary { background: linear-gradient(120deg, #2c7be5 0%, #1a56ce 100%); border: none; border-radius: 0.5rem; padding: 0.75rem 2rem; font-weight: 600; }
     .btn-secondary { border-radius: 0.5rem; padding: 0.75rem 2rem; font-weight: 600; }
+    .info-badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 0.375rem; font-size: 0.875rem; font-weight: 600; }
 </style>
 
 <div class="container">
@@ -27,7 +28,16 @@
             <h5 class="mb-0"><i class="fas fa-calendar-edit me-2"></i> {{ __('general.edit_daily_progress') }}</h5>
         </div>
         <div class="card-body">
-            <form action="{{ route('daily-progress.update', $dailyProgress) }}" method="POST">
+            <!-- عرض التحذيرات -->
+            @if(session('warning'))
+                <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    {!! session('warning') !!}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            @endif
+
+            <form action="{{ route('daily-progress.update', $dailyProgress) }}" method="POST" id="editForm">
                 @csrf
                 @method('PUT')
 
@@ -60,6 +70,34 @@
                     </div>
                 </div>
 
+                <!-- معلومات الكميات -->
+                {{-- <div class="row mb-4">
+                    <div class="col-md-12">
+                        <div class="alert alert-info">
+                            <div class="d-flex justify-content-around align-items-center">
+                                <div class="text-center">
+                                    <small class="text-muted d-block">{{ __('general.total_quantity') }}</small>
+                                    <span class="info-badge bg-info text-white">
+                                        {{ number_format($dailyProgress->projectItem->total_quantity, 2) }}
+                                    </span>
+                                </div>
+                                <div class="text-center">
+                                    <small class="text-muted d-block">{{ __('general.completed') }}</small>
+                                    <span class="info-badge bg-success text-white" id="completedQty">
+                                        {{ number_format($dailyProgress->projectItem->completed_quantity - $dailyProgress->quantity, 2) }}
+                                    </span>
+                                </div>
+                                <div class="text-center">
+                                    <small class="text-muted d-block">{{ __('general.remaining') }}</small>
+                                    <span class="info-badge bg-warning text-dark" id="remainingQty">
+                                        {{ number_format($dailyProgress->projectItem->total_quantity - ($dailyProgress->projectItem->completed_quantity - $dailyProgress->quantity), 2) }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div> --}}
+
                 <div class="row mb-4">
                     <!-- editable: date -->
                     <div class="col-md-4 mb-3">
@@ -76,9 +114,22 @@
                         <label class="form-label">{{ __('general.quantity') }}</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-sort-numeric-up"></i></span>
-                            <input type="number" name="quantity" step="0.01" min="0" class="form-control"
-                                   value="{{ $dailyProgress->quantity }}" required>
+                            <input type="number"
+                                   name="quantity"
+                                   id="quantityInput"
+                                   step="0.01"
+                                   min="0"
+                                   class="form-control"
+                                   value="{{ $dailyProgress->quantity }}"
+                                   data-total="{{ $dailyProgress->projectItem->total_quantity }}"
+                                   data-completed="{{ $dailyProgress->projectItem->completed_quantity - $dailyProgress->quantity }}"
+                                   data-old-qty="{{ $dailyProgress->quantity }}"
+                                   required>
                         </div>
+                        <small class="text-muted" id="warningText" style="display:none;">
+                            <i class="fas fa-exclamation-triangle text-warning"></i>
+                            <span id="warningMessage"></span>
+                        </small>
                     </div>
                 </div>
 
@@ -100,4 +151,41 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+    $(document).ready(function() {
+        const quantityInput = $('#quantityInput');
+        const totalQty = parseFloat(quantityInput.data('total')) || 0;
+        const completedQty = parseFloat(quantityInput.data('completed')) || 0;
+        const oldQty = parseFloat(quantityInput.data('old-qty')) || 0;
+
+        // التحقق من الكمية المدخلة
+        quantityInput.on('input', function() {
+            const newQty = parseFloat($(this).val()) || 0;
+            const newTotalCompleted = completedQty + newQty;
+            const remaining = totalQty - completedQty;
+
+            // تحديث العرض
+            $('#completedQty').text((completedQty + newQty).toFixed(2));
+            $('#remainingQty').text((totalQty - newTotalCompleted).toFixed(2));
+
+            // إظهار التحذير إذا تجاوزت الكمية المتبقية
+            if (newQty > remaining && remaining > 0) {
+                $(this).addClass('border-warning');
+                $('#warningText').show();
+                $('#warningMessage').text(`الكمية المدخلة (${newQty.toFixed(2)}) تتجاوز الكمية المتبقية (${remaining.toFixed(2)})`);
+            } else {
+                $(this).removeClass('border-warning');
+                $('#warningText').hide();
+            }
+        });
+
+        // تحديد النص عند التركيز
+        quantityInput.on('focus', function() {
+            $(this).select();
+        });
+    });
+</script>
+@endpush
 @endsection

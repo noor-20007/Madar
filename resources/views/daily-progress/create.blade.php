@@ -13,10 +13,18 @@
                 <i class="fas fa-arrow-left me-1"></i> {{ __('general.back_to_list') }}
             </a>
             @endcan
-
         </div>
 
         <div class="card-body bg-light">
+            <!-- عرض التحذيرات -->
+            @if(session('warning'))
+                <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    {!! session('warning') !!}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            @endif
+
             <form action="{{ route('daily-progress.store') }}" method="POST" class="needs-validation" novalidate>
                 @csrf
 
@@ -49,6 +57,8 @@
                         <thead class="table-primary">
                             <tr>
                                 <th>{{ __('general.work_item') }}</th>
+           
+
                                 <th width="200">{{ __('general.enter_quantity') }}</th>
                             </tr>
                         </thead>
@@ -88,18 +98,47 @@
                     if (data.length > 0) {
                         $('#items_table_wrapper').show();
                         $.each(data, function(index, item) {
+                            var totalQty = parseFloat(item.total_quantity) || 0;
+                            var completedQty = parseFloat(item.completed_quantity) || 0;
+                            var remainingQty = totalQty - completedQty;
+
                             var row = `
                                 <tr>
                                     <td class="fw-bold text-dark">${item.work_item.name}</td>
+
                                     <td>
                                         <input type="number"
                                             name="quantities[${item.id}]"
                                             class="form-control quantity-input shadow-sm"
-                                            step="0.01" min="0" required>
+                                            step="0.01"
+                                            min="0"
+                                            value="0"
+                                            data-remaining="${remainingQty}"
+                                            data-item-name="${item.work_item.name}">
+                                        <small class="text-muted warning-text-${item.id}" style="display:none;">
+                                            <i class="fas fa-exclamation-triangle text-warning"></i>
+                                            تجاوزت الكمية المتبقية
+                                        </small>
                                     </td>
                                 </tr>
                             `;
                             $('#items_table_body').append(row);
+                        });
+
+                        // التحقق من الكمية المدخلة
+                        $('.quantity-input').on('input', function() {
+                            var inputVal = parseFloat($(this).val()) || 0;
+                            var remaining = parseFloat($(this).data('remaining')) || 0;
+                            var itemId = $(this).attr('name').match(/\d+/)[0];
+                            var warningText = $('.warning-text-' + itemId);
+
+                            if (inputVal > remaining && remaining > 0) {
+                                $(this).addClass('border-warning');
+                                warningText.show();
+                            } else {
+                                $(this).removeClass('border-warning');
+                                warningText.hide();
+                            }
                         });
 
                         // التنقل بالـ Enter
@@ -110,10 +149,16 @@
                                 var idx = inputs.index(this);
                                 if (idx + 1 < inputs.length) {
                                     inputs[idx + 1].focus();
+                                    inputs[idx + 1].select(); // تحديد النص للسهولة
                                 } else {
-                                    inputs[idx].blur(); // آخر واحد
+                                    inputs[idx].blur();
                                 }
                             }
+                        });
+
+                        // تحديد النص عند التركيز
+                        $('.quantity-input').on('focus', function() {
+                            $(this).select();
                         });
                     } else {
                         $('#items_table_wrapper').hide();

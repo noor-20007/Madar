@@ -23,6 +23,10 @@ class Project extends Model{
         'status',
         'working_zone',
         'project_type_id',
+         'working_days',
+    'daily_work_hours',
+    'weekly_holidays',
+      'is_draft',
     ];
 
  // في موديل Project

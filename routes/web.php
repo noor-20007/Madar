@@ -19,6 +19,19 @@ use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Mail;
 use App\Http\Controllers\RecycleBinController;
 use App\Http\Controllers\DataExportController;
+
+Route::get('/projects/drafts', [ProjectController::class, 'drafts'])
+    ->name('projects.drafts');
+
+    Route::post('/projects/{project}/publish', [ProjectController::class, 'publishDraft'])
+        ->name('projects.publish')
+        ->middleware('can:projects-edit');
+
+    // باقي الـ routes...
+Route::delete('/recycle-bin/{id}/permanent-delete', [RecycleBinController::class, 'permanentDelete'])
+    ->name('recycle-bin.permanent-delete');
+
+
 Route::get('/projects/{project}/gantt', [ProjectController::class, 'ganttChart'])
     ->name('projects.gantt');
 
@@ -148,3 +161,5 @@ Route::group(['middleware' => 'auth'], function () {
     Route::get('/recycle-bin/restore/{type}/{id}', [RecycleBinController::class, 'restore'])->name('recycle-bin.restore');
     Route::get('/recycle-bin/force-delete/{type}/{id}', [RecycleBinController::class, 'forceDelete'])->name('recycle-bin.force-delete');
 });
+
+
