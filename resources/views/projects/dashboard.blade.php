@@ -215,32 +215,23 @@
                             <small><i class="fas fa-sync-alt me-1"></i>{{ __('general.last_updated') }}:
                                 {{ now()->format('d/m/Y H:i') }}</small>
                         </div>
+
                     </div>
                 </div>
             </div>
 
-            {{-- <!-- Actions Section -->
+             <!-- Actions Section -->
         <div class="container-fluid pt-4">
             <div class="actions-section">
                 <h4 class="gradient-text fw-bold mb-3">
                     <i class="fas fa-cogs me-2"></i>{{ __('general.actions') }}
                 </h4>
                 <div class="d-flex flex-wrap">
-                    <a href="{{ route('projects.show', $project->id) }}" class="btn btn-primary action-btn">
-                        <i class="fas fa-eye me-1"></i>{{ __('general.view_details') }}
-                    </a>
+               
                     <a href="{{ route('projects.edit', $project->id) }}" class="btn btn-warning action-btn">
                         <i class="fas fa-edit me-1"></i>{{ __('general.edit_project') }}
                     </a>
-                    <a href="{{ route('projects.progress', $project->id) }}" class="btn btn-info action-btn">
-                        <i class="fas fa-chart-bar me-1"></i>{{ __('general.progress_report') }}
-                    </a>
-                    <a href="{{ route('projects.gantt-chart', $project->id) }}" class="btn btn-success action-btn">
-                        <i class="fas fa-project-diagram me-1"></i>{{ __('general.gantt_chart') }}
-                    </a>
-                    <a href="{{ route('projects.export', $project->id) }}" class="btn btn-secondary action-btn">
-                        <i class="fas fa-download me-1"></i>{{ __('general.export_report') }}
-                    </a>
+
                     @can('projects-delete')
                     <form action="{{ route('projects.destroy', $project->id) }}" method="POST" class="d-inline">
                         @csrf
@@ -252,7 +243,7 @@
                     @endcan
                 </div>
             </div>
-        </div> --}}
+        </div>
 
             <!-- Statistics Cards -->
             <div class="container-fluid py-4">

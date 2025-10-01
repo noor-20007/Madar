@@ -10,7 +10,20 @@
 
 @section('content')
     <div class="m-2 d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">{{ __('projects.list') }}</h5>
+        <div class="d-flex align-items-center gap-3">
+            <h5 class="mb-0">{{ __('projects.list') }}</h5>
+
+            <!-- زر عرض المسودات -->
+            @can('projects-list')
+                <a href="{{ route('projects.drafts') }}" class="btn btn-sm btn-outline-warning">
+                    <i class="fas fa-file-alt me-1"></i>
+                    {{ __('general.drafts') }}
+                    @if (isset($draftsCount) && $draftsCount > 0)
+                        <span class="badge bg-warning text-dark ms-1">{{ $draftsCount }}</span>
+                    @endif
+                </a>
+            @endcan
+        </div>
         @can('projects-create')
             <a href="{{ route('projects.create') }}" class="btn btn-primary">
                 <i class="fas fa-plus me-1"></i> {{ __('projects.new') }}
@@ -70,7 +83,7 @@
                                     'projects-delete'])
                                     <td>
                                         @can('projects-view')
-                                            <a href="{{ route('projects.dashboard', $project->id)  }}"
+                                            <a href="{{ route('projects.dashboard', $project->id) }}"
                                                 class="btn btn-icon-square-sm btn-primary" style='font-size:10px;'
                                                 title="{{ __('general.view') }}">
                                                 <i class="fas fa-eye"></i>
@@ -91,10 +104,10 @@
                                             </a>
                                         @endcan
                                         @can('projects-gantt')
-                                        <a href="{{ route('projects.gantt', $project) }}"
-                                            class="btn btn-sm btn-outline-primary" title="{{ __('general.gantt_chart') }}">
-                                            <i class="fas fa-chart-gantt"></i>
-                                        </a>
+                                            <a href="{{ route('projects.gantt', $project) }}"
+                                                class="btn btn-sm btn-outline-primary" title="{{ __('general.gantt_chart') }}">
+                                                <i class="fas fa-chart-gantt"></i>
+                                            </a>
                                         @endcan
                                         @can('projects-delete')
                                             <form action="{{ route('projects.destroy', $project) }}" method="POST"

@@ -88,93 +88,104 @@ class DailyProgressController extends Controller
     /**
      * حفظ تقرير يومي جديد مع تحديث حالة المهام
      */
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'project_id'   => 'required|exists:projects,id',
-            'progress_date'=> 'required|date',
-            'quantities'   => 'required|array',
-            'quantities.*' => 'required|numeric|min:0',
-            'notes'        => 'nullable|string'
-        ]);
+/**
+ * حفظ تقرير يومي جديد مع تحديث حالة المهام
+ */
+public function store(Request $request)
+{
+    $validated = $request->validate([
+        'project_id'   => 'required|exists:projects,id',
+        'progress_date'=> 'required|date',
+        'quantities'   => 'required|array',
+        'quantities.*' => 'required|numeric|min:0',
+        'notes'        => 'nullable|string'
+    ]);
 
-        $employee = Employee::where('user_id', Auth::id())->first();
-        if (!$employee) {
-            return back()->withErrors(['msg' => 'الموظف غير مرتبط بهذا المستخدم']);
-        }
-
-        try {
-            DB::beginTransaction();
-
-            $project = Project::findOrFail($validated['project_id']);
-            $hasProgress = false;
-
-            foreach ($validated['quantities'] as $itemId => $qty) {
-                if ($qty <= 0) continue;
-
-                $item = ProjectItem::findOrFail($itemId);
-
-                // التحقق من عدم تجاوز الكمية المتبقية
-                $currentCompleted = $item->dailyProgresses->sum('quantity');
-                $remaining = $item->total_quantity - $currentCompleted;
-
-                if ($qty > $remaining) {
-                    throw new \Exception("الكمية المدخلة ({$qty}) تتجاوز الكمية المتبقية ({$remaining}) للبند: {$item->workItem->name}");
-                }
-
-                $newCompleted = $currentCompleted + $qty;
-                $completionPercentage = $item->total_quantity > 0
-                    ? min(100, round(($newCompleted / $item->total_quantity) * 100, 2))
-                    : 0;
-
-                // إنشاء سجل التقدم
-                DailyProgress::create([
-                    'project_id'            => $validated['project_id'],
-                    'project_item_id'       => $itemId,
-                    'progress_date'         => $validated['progress_date'],
-                    'quantity'              => $qty,
-                    'notes'                 => $validated['notes'] ?? null,
-                    'employee_id'           => $employee->id,
-                    'completion_percentage' => $completionPercentage
-                ]);
-
-                // تحديث بيانات البند
-                $item->update([
-                    'completed_quantity'    => $newCompleted,
-                    'completion_percentage' => $completionPercentage
-                ]);
-
-                // تحديث حالة المهمة
-                $this->updateTaskStatus($item);
-                $hasProgress = true;
-            }
-
-            if (!$hasProgress) {
-                throw new \Exception('يرجى إدخال كمية واحدة على الأقل');
-            }
-
-            // تحديث حالة المشروع ككل
-            $this->updateProjectStatus($project->id);
-
-            DB::commit();
-
-            $successMessage = 'تم تسجيل التقدم اليومي بنجاح';
-
-            // التوجيه حسب الصلاحيات
-            if (Auth::user()->can('dailyprogress-list')) {
-                return redirect()->route('daily-progress.index')
-                    ->with('success', $successMessage);
-            }
-
-            return back()->with('success', $successMessage);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return back()
-                ->withInput()
-                ->withErrors(['error' => $e->getMessage()]);
-        }
+    $employee = Employee::where('user_id', Auth::id())->first();
+    if (!$employee) {
+        return back()->withErrors(['msg' => 'الموظف غير مرتبط بهذا المستخدم']);
     }
+
+    try {
+        DB::beginTransaction();
+
+        $project = Project::findOrFail($validated['project_id']);
+        $hasProgress = false;
+        $warnings = []; // لتخزين التحذيرات
+
+        foreach ($validated['quantities'] as $itemId => $qty) {
+            if ($qty <= 0) continue;
+
+            $item = ProjectItem::findOrFail($itemId);
+
+            // حساب الكمية الحالية المنجزة والمتبقية
+            $currentCompleted = $item->dailyProgresses->sum('quantity');
+            $newCompleted = $currentCompleted + $qty;
+            $remaining = $item->total_quantity - $currentCompleted;
+
+            // إضافة تحذير إذا تجاوزت الكمية المخططة
+            if ($qty > $remaining && $remaining > 0) {
+                $warnings[] = "تحذير: الكمية المدخلة ({$qty}) تتجاوز الكمية المتبقية ({$remaining}) للبند: {$item->workItem->name}";
+            }
+
+            $completionPercentage = $item->total_quantity > 0
+                ? round(($newCompleted / $item->total_quantity) * 100, 2)
+                : 0;
+
+            // إنشاء سجل التقدم
+            DailyProgress::create([
+                'project_id'            => $validated['project_id'],
+                'project_item_id'       => $itemId,
+                'progress_date'         => $validated['progress_date'],
+                'quantity'              => $qty,
+                'notes'                 => $validated['notes'] ?? null,
+                'employee_id'           => $employee->id,
+                'completion_percentage' => $completionPercentage
+            ]);
+
+            // تحديث بيانات البند
+            $item->update([
+                'completed_quantity'    => $newCompleted,
+                'completion_percentage' => $completionPercentage
+            ]);
+
+            // تحديث حالة المهمة
+            $this->updateTaskStatus($item);
+            $hasProgress = true;
+        }
+
+        if (!$hasProgress) {
+            throw new \Exception('يرجى إدخال كمية واحدة على الأقل');
+        }
+
+        // تحديث حالة المشروع ككل
+        $this->updateProjectStatus($project->id);
+
+        DB::commit();
+
+        $successMessage = 'تم تسجيل التقدم اليومي بنجاح';
+
+        // إضافة التحذيرات إلى رسالة النجاح
+        if (!empty($warnings)) {
+            $warningMessage = implode('<br>', $warnings);
+            session()->flash('warning', $warningMessage);
+        }
+
+        // التوجيه حسب الصلاحيات
+        if (Auth::user()->can('dailyprogress-list')) {
+            return redirect()->route('daily-progress.index')
+                ->with('success', $successMessage);
+        }
+
+        return back()->with('success', $successMessage);
+
+    } catch (\Exception $e) {
+        DB::rollBack();
+        return back()
+            ->withInput()
+            ->withErrors(['error' => $e->getMessage()]);
+    }
+}
 
     /**
      * فورم تعديل تقرير
@@ -198,64 +209,75 @@ class DailyProgressController extends Controller
     /**
      * تحديث تقرير يومي
      */
-    public function update(Request $request, DailyProgress $dailyProgress)
-    {
-        $validated = $request->validate([
-            'quantity'      => 'required|numeric|min:0',
-            'progress_date' => 'required|date',
-            'notes'         => 'nullable|string'
+/**
+ * تحديث تقرير يومي
+ */
+public function update(Request $request, DailyProgress $dailyProgress)
+{
+    $validated = $request->validate([
+        'quantity'      => 'required|numeric|min:0',
+        'progress_date' => 'required|date',
+        'notes'         => 'nullable|string'
+    ]);
+
+    try {
+        DB::beginTransaction();
+
+        $item = $dailyProgress->projectItem;
+        $oldQuantity = $dailyProgress->quantity;
+        $newQuantity = $validated['quantity'];
+
+        // حساب الكمية الحالية المنجزة (بدون السجل الحالي)
+        $currentCompleted = $item->dailyProgresses()
+            ->where('id', '!=', $dailyProgress->id)
+            ->sum('quantity');
+        $newTotalCompleted = $currentCompleted + $newQuantity;
+
+        // التحقق وإضافة تحذير إذا تجاوزت الكمية المخططة
+        $warning = null;
+        $remaining = $item->total_quantity - $currentCompleted;
+        if ($newQuantity > $remaining && $remaining > 0) {
+            $warning = "تحذير: الكمية المدخلة ({$newQuantity}) تتجاوز الكمية المتبقية ({$remaining}) للبند: {$item->workItem->name}";
+        }
+
+        $completionPercentage = $item->total_quantity > 0
+            ? round(($newTotalCompleted / $item->total_quantity) * 100, 2)
+            : 0;
+
+        // تحديث السجل
+        $dailyProgress->update(array_merge($validated, [
+            'completion_percentage' => $completionPercentage
+        ]));
+
+        // تحديث بيانات البند
+        $item->update([
+            'completed_quantity'    => $newTotalCompleted,
+            'completion_percentage' => $completionPercentage
         ]);
 
-        try {
-            DB::beginTransaction();
+        // تحديث حالة المهمة والمشروع
+        $this->updateTaskStatus($item);
+        $this->updateProjectStatus($item->project_id);
 
-            $item = $dailyProgress->projectItem;
-            $oldQuantity = $dailyProgress->quantity;
-            $newQuantity = $validated['quantity'];
-            $diff = $newQuantity - $oldQuantity;
+        DB::commit();
 
-            // التحقق من الكمية الجديدة
-            $currentCompleted = $item->dailyProgresses()
-                ->where('id', '!=', $dailyProgress->id)
-                ->sum('quantity');
-            $newTotalCompleted = $currentCompleted + $newQuantity;
+        $successMessage = 'تم تحديث التقدم اليومي بنجاح';
 
-            if ($newTotalCompleted > $item->total_quantity) {
-                throw new \Exception('الكمية الجديدة تتجاوز إجمالي الكمية المطلوبة للبند');
-            }
-
-            $completionPercentage = $item->total_quantity > 0
-                ? min(100, round(($newTotalCompleted / $item->total_quantity) * 100, 2))
-                : 0;
-
-            // تحديث السجل
-            $dailyProgress->update(array_merge($validated, [
-                'completion_percentage' => $completionPercentage
-            ]));
-
-            // تحديث بيانات البند
-            $item->update([
-                'completed_quantity'    => $newTotalCompleted,
-                'completion_percentage' => $completionPercentage
-            ]);
-
-            // تحديث حالة المهمة والمشروع
-            $this->updateTaskStatus($item);
-            $this->updateProjectStatus($item->project_id);
-
-            DB::commit();
-
-            return redirect()->route('daily-progress.index')
-                ->with('success', 'تم تحديث التقدم اليومي بنجاح');
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return back()
-                ->withInput()
-                ->withErrors(['error' => $e->getMessage()]);
+        // إضافة التحذير إذا وُجد
+        if ($warning) {
+            session()->flash('warning', $warning);
         }
-    }
 
+        return redirect()->route('daily-progress.index')
+            ->with('success', $successMessage);
+
+    } catch (\Exception $e) {
+        DB::rollBack();
+        return back()
+            ->withInput()
+            ->withErrors(['error' => $e->getMessage()]);
+    }
+}
     /**
      * حذف تقرير يومي
      */
