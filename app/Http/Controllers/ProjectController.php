@@ -487,6 +487,9 @@ public function edit(Project $project)
 /**
  * تحديث بيانات المشروع
  */
+/**
+ * تحديث بيانات المشروع
+ */
 public function update(Request $request, Project $project)
 {
     // تحديد إذا كان draft أو تحديث عادي
@@ -577,10 +580,9 @@ public function update(Request $request, Project $project)
             $project->employees()->sync([]);
         }
 
-        // التعامل مع البنود
+        // التعامل مع البنود - التحديث بدلاً من الحذف الكامل
         if (isset($validated['items']) && is_array($validated['items'])) {
-            // حذف البنود الحالية وإضافة الجديدة
-            $project->items()->delete();
+            $existingItemIds = [];
 
             foreach ($validated['items'] as $itemData) {
                 // تخطي البنود الفارغة في حالة المسودة
@@ -588,25 +590,58 @@ public function update(Request $request, Project $project)
                     continue;
                 }
 
-                ProjectItem::create([
-                    'project_id' => $project->id,
-                    'work_item_id' => $itemData['work_item_id'],
-                    'total_quantity' => $itemData['total_quantity'] ?? 0,
-                    'estimated_daily_qty' => $itemData['estimated_daily_qty'] ?? 0,
-                    'completed_quantity' => 0,
-                    'remaining_quantity' => $itemData['total_quantity'] ?? 0,
-                    'predecessor' => $itemData['predecessor'] ?? null,
-                    'dependency_type' => $itemData['dependency_type'] ?? 'end_to_start',
-                    'lag' => $itemData['lag'] ?? 0,
-                    'start_date' => $itemData['start_date'] ?? null,
-                    'end_date' => $itemData['end_date'] ?? null,
-                    'planned_end_date' => $itemData['end_date'] ?? null,
-                ]);
+                // البحث عن item موجود بنفس work_item_id أو إنشاء جديد
+                $projectItem = $project->items()
+                    ->where('work_item_id', $itemData['work_item_id'])
+                    ->first();
+
+                if ($projectItem) {
+                    // تحديث الـ item الموجود مع الحفاظ على completed_quantity
+                    $projectItem->update([
+                        'total_quantity' => $itemData['total_quantity'] ?? 0,
+                        'estimated_daily_qty' => $itemData['estimated_daily_qty'] ?? 0,
+                        'remaining_quantity' => max(($itemData['total_quantity'] ?? 0) - $projectItem->completed_quantity, 0),
+                        'predecessor' => $itemData['predecessor'] ?? null,
+                        'dependency_type' => $itemData['dependency_type'] ?? 'end_to_start',
+                        'lag' => $itemData['lag'] ?? 0,
+                        'start_date' => $itemData['start_date'] ?? null,
+                        'end_date' => $itemData['end_date'] ?? null,
+                        'planned_end_date' => $itemData['end_date'] ?? null,
+                    ]);
+
+                    $existingItemIds[] = $projectItem->id;
+                } else {
+                    // إنشاء item جديد
+                    $newItem = ProjectItem::create([
+                        'project_id' => $project->id,
+                        'work_item_id' => $itemData['work_item_id'],
+                        'total_quantity' => $itemData['total_quantity'] ?? 0,
+                        'estimated_daily_qty' => $itemData['estimated_daily_qty'] ?? 0,
+                        'completed_quantity' => 0,
+                        'remaining_quantity' => $itemData['total_quantity'] ?? 0,
+                        'predecessor' => $itemData['predecessor'] ?? null,
+                        'dependency_type' => $itemData['dependency_type'] ?? 'end_to_start',
+                        'lag' => $itemData['lag'] ?? 0,
+                        'start_date' => $itemData['start_date'] ?? null,
+                        'end_date' => $itemData['end_date'] ?? null,
+                        'planned_end_date' => $itemData['end_date'] ?? null,
+                    ]);
+
+                    $existingItemIds[] = $newItem->id;
+                }
             }
-        } elseif ($isDraft) {
-            // للمسودة، إذا لم يتم إرسال بنود نترك البنود الحالية كما هي
-        } else {
-            // للتحديث العادي، إذا لم يتم إرسال بنود نحذف البنود الحالية
+
+            // حذف البنود التي لم تعد موجودة في البيانات الجديدة
+            if (!empty($existingItemIds)) {
+                $project->items()
+                    ->whereNotIn('id', $existingItemIds)
+                    ->delete();
+            } elseif (!$isDraft) {
+                // إذا لم تكن مسودة ولم توجد بنود جديدة، نحذف كل البنود
+                $project->items()->delete();
+            }
+        } elseif (!$isDraft) {
+            // للتحديث العادي فقط، إذا لم يتم إرسال بنود نحذف البنود الحالية
             $project->items()->delete();
         }
 
