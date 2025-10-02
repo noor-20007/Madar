@@ -227,7 +227,7 @@
                     <i class="fas fa-cogs me-2"></i>{{ __('general.actions') }}
                 </h4>
                 <div class="d-flex flex-wrap">
-               
+
                     <a href="{{ route('projects.edit', $project->id) }}" class="btn btn-warning action-btn">
                         <i class="fas fa-edit me-1"></i>{{ __('general.edit_project') }}
                     </a>
@@ -294,7 +294,7 @@
                                     <i class="fas fa-calendar-day"></i>
                                 </div>
                                 <div class="ms-3">
-                                    <h3 class="fw-bold mb-0">{{ $daysPassed }}</h3>
+                                    <h3 class="fw-bold mb-0">{{ abs($daysPassed) }}</h3>
                                     <p class="text-muted mb-0">{{ __('general.days_passed') }}</p>
                                 </div>
                             </div>

@@ -262,7 +262,7 @@
                             <th>{{ __('general.total_quantity') }}</th>
                             <th>{{ __('general.daily_quantity') }}</th>
 
-                            <th>{{ __('general.shift') }}</th>
+                            {{-- <th>{{ __('general.shift') }}</th> --}}
                             <th>{{ __('general.predecessor') }}</th>
                             @canany(['items-edit', 'items-delete'])
                             <th>{{ __('general.actions') }}</th>
@@ -297,7 +297,7 @@
                                 </td>
                                 <td>
                                     {{$item->shift}}
-                                </td>
+                                </td> --}}
                                 <td>
                                     @if ($item->predecessor)
                                         <small class="text-muted">{{ $item->predecessor->name }}</small>

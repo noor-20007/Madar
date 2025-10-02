@@ -341,6 +341,11 @@ public function store(Request $request)
     // إضافة البنود (إذا موجودة)
     if (isset($validated['items']) && is_array($validated['items'])) {
         foreach ($validated['items'] as $item) {
+            // تخطي البنود الفارغة في حالة المسودة
+            if ($isDraft && empty($item['work_item_id'])) {
+                continue;
+            }
+
             // الحصول على lag من work_item إذا لم يتم تحديده في الفورم
             $lag = $item['lag'] ?? 0;
             if ($lag === '' || $lag === null) {
@@ -348,15 +353,19 @@ public function store(Request $request)
                 $lag = $workItem->lag ?? 0;
             }
 
+            // استخدام تواريخ افتراضية للمسودة إذا كانت null
+            $startDate = $item['start_date'] ?? $validated['start_date'] ?? now()->format('Y-m-d');
+            $endDate = $item['end_date'] ?? $validated['end_date'] ?? now()->addDays(30)->format('Y-m-d');
+
             $project->items()->create([
                 'work_item_id' => $item['work_item_id'],
                 'total_quantity' => $item['total_quantity'] ?? 0,
                 'estimated_daily_qty' => $item['estimated_daily_qty'] ?? 0,
                 'completed_quantity' => 0,
                 'remaining_quantity' => $item['total_quantity'] ?? 0,
-                'start_date' => $item['start_date'] ?? null,
-                'end_date' => $item['end_date'] ?? null,
-                'planned_end_date' => $item['end_date'] ?? null,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+                'planned_end_date' => $endDate,
                 'predecessor' => $item['predecessor'] ?? null,
                 'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
                 'lag' => $lag,
@@ -472,85 +481,187 @@ public function edit(Project $project)
     /**
      * تحديث بيانات المشروع
      */
+/**
+ * تحديث بيانات المشروع
+ */
+/**
+ * تحديث بيانات المشروع
+ */
+/**
+ * تحديث بيانات المشروع
+ */
 public function update(Request $request, Project $project)
 {
-    // Debugging
-    \Log::info('Update project request:', $request->all());
+    // تحديد إذا كان draft أو تحديث عادي
+    $isDraft = $request->has('save_as_draft');
 
-    $validated = $request->validate([
-        'name' => 'required|string|max:255',
-        'client_id' => 'required|exists:clients,id',
-        'status' => 'required|in:pending,active,completed',
-        'project_type_id' => 'nullable|exists:project_types,id',
-        'start_date' => 'nullable|date',
-        'end_date' => 'nullable|date|after_or_equal:start_date',
-        'description' => 'nullable|string',
-        'working_days' => 'nullable|integer|min:1|max:7',
-        'daily_work_hours' => 'nullable|integer|min:1|max:24',
-        'weekly_holidays' => 'nullable|string',
-        'template_id' => 'nullable|exists:templates,id',
-        'working_zone' => 'nullable|string|max:255',
-        'employees' => 'required|array',
-        'employees.*' => 'exists:employees,id',
-        'items' => 'required|array',
-        'items.*.work_item_id' => 'required|exists:work_items,id',
-        'items.*.total_quantity' => 'required|numeric|min:0',
-        'items.*.estimated_daily_qty' => 'required|numeric|min:0',
-        'items.*.predecessor' => 'nullable|string',
-        'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
-        'items.*.lag' => 'nullable|integer',
-        'items.*.start_date' => 'nullable|date',
-        'items.*.end_date' => 'nullable|date|after_or_equal:items.*.start_date',
-    ]);
+    // Validation مخففة للـ draft
+    if ($isDraft) {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'client_id' => 'required|exists:clients,id',
+            // باقي الحقول اختيارية للمسودة
+            'status' => 'nullable|in:active,completed,pending',
+            'project_type_id' => 'nullable|exists:project_types,id',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date|after_or_equal:start_date',
+            'description' => 'nullable|string',
+            'working_days' => 'nullable|integer|min:1|max:7',
+            'daily_work_hours' => 'nullable|integer|min:1|max:24',
+            'weekly_holidays' => 'nullable|string',
+            'working_zone' => 'nullable|string|max:255',
+            'employees' => 'nullable|array',
+            'employees.*' => 'exists:employees,id',
+            'items' => 'nullable|array',
+            'items.*.work_item_id' => 'nullable|exists:work_items,id',
+            'items.*.total_quantity' => 'nullable|numeric|min:0',
+            'items.*.estimated_daily_qty' => 'nullable|numeric|min:0',
+            'items.*.predecessor' => 'nullable|string',
+            'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
+            'items.*.lag' => 'nullable|integer',
+            'items.*.start_date' => 'nullable|date',
+            'items.*.end_date' => 'nullable|date|after_or_equal:items.*.start_date',
+        ]);
+    } else {
+        // الـ validation الكامل للتحديث العادي
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'client_id' => 'required|exists:clients,id',
+            'status' => 'required|in:pending,active,completed',
+            'project_type_id' => 'required|exists:project_types,id',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'description' => 'nullable|string',
+            'working_days' => 'required|integer|min:1|max:7',
+            'daily_work_hours' => 'required|integer|min:1|max:24',
+            'weekly_holidays' => 'nullable|string',
+            'working_zone' => 'required|string|max:255',
+            'employees' => 'required|array|min:1',
+            'employees.*' => 'exists:employees,id',
+            'items' => 'required|array|min:1',
+            'items.*.work_item_id' => 'required|exists:work_items,id',
+            'items.*.total_quantity' => 'required|numeric|min:0',
+            'items.*.estimated_daily_qty' => 'required|numeric|min:0',
+            'items.*.predecessor' => 'nullable|string',
+            'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
+            'items.*.lag' => 'nullable|integer',
+            'items.*.start_date' => 'required|date',
+            'items.*.end_date' => 'required|date|after_or_equal:items.*.start_date',
+        ]);
+    }
 
     \Log::info('Validated data:', $validated);
 
-    DB::transaction(function () use ($request, $project, $validated) {
+    DB::transaction(function () use ($request, $project, $validated, $isDraft) {
         // Update project basic info
         $project->update([
             'name' => $validated['name'],
             'client_id' => $validated['client_id'],
-            'status' => $validated['status'],
+            'status' => $validated['status'] ?? 'pending',
             'project_type_id' => $validated['project_type_id'] ?? null,
             'start_date' => $validated['start_date'] ?? null,
             'end_date' => $validated['end_date'] ?? null,
             'description' => $validated['description'] ?? null,
-            'working_days' => $validated['working_days'] ?? 5,
+            'working_days' => $validated['working_days'] ?? 6,
             'daily_work_hours' => $validated['daily_work_hours'] ?? 8,
             'weekly_holidays' => $validated['weekly_holidays'] ?? '5,6',
-            'template_id' => $validated['template_id'] ?? null,
             'working_zone' => $validated['working_zone'] ?? null,
-            'is_draft' => $request->has('save_as_draft') ? 1 : 0,
+            'is_draft' => $isDraft,
         ]);
 
-        // Sync employees
-        $project->employees()->sync($validated['employees']);
-
-        // Delete existing items and create new ones
-        $project->items()->delete();
-
-        foreach ($validated['items'] as $itemData) {
-            ProjectItem::create([
-                'project_id' => $project->id,
-                'work_item_id' => $itemData['work_item_id'],
-                'total_quantity' => $itemData['total_quantity'],
-                'estimated_daily_qty' => $itemData['estimated_daily_qty'],
-                'predecessor' => $itemData['predecessor'] ?? null,
-                'dependency_type' => $itemData['dependency_type'] ?? 'end_to_start',
-                'lag' => $itemData['lag'] ?? 0,
-                'start_date' => $itemData['start_date'] ?? null,
-                'end_date' => $itemData['end_date'] ?? null,
-            ]);
+        // Sync employees (إذا موجودين)
+        if (isset($validated['employees']) && is_array($validated['employees'])) {
+            $project->employees()->sync($validated['employees']);
+        } elseif ($isDraft) {
+            // للمسودة، لا نحذف الموظفين إذا لم يتم إرسالهم
+            // نتركهم كما هم
+        } else {
+            // للتحديث العادي، إذا لم يتم إرسال موظفين نستخدم مصفوفة فارغة
+            $project->employees()->sync([]);
         }
 
-        // Recalculate project end date based on all items
-        $maxEndDate = $project->items()->max('end_date');
-        if ($maxEndDate) {
-            $project->update(['end_date' => $maxEndDate]);
+        // التعامل مع البنود - التحديث بدلاً من الحذف الكامل
+        if (isset($validated['items']) && is_array($validated['items'])) {
+            $existingItemIds = [];
+
+            foreach ($validated['items'] as $itemData) {
+                // تخطي البنود الفارغة في حالة المسودة
+                if ($isDraft && empty($itemData['work_item_id'])) {
+                    continue;
+                }
+
+                // البحث عن item موجود بنفس work_item_id أو إنشاء جديد
+                $projectItem = $project->items()
+                    ->where('work_item_id', $itemData['work_item_id'])
+                    ->first();
+
+                if ($projectItem) {
+                    // تحديث الـ item الموجود مع الحفاظ على completed_quantity
+                    $projectItem->update([
+                        'total_quantity' => $itemData['total_quantity'] ?? 0,
+                        'estimated_daily_qty' => $itemData['estimated_daily_qty'] ?? 0,
+                        'remaining_quantity' => max(($itemData['total_quantity'] ?? 0) - $projectItem->completed_quantity, 0),
+                        'predecessor' => $itemData['predecessor'] ?? null,
+                        'dependency_type' => $itemData['dependency_type'] ?? 'end_to_start',
+                        'lag' => $itemData['lag'] ?? 0,
+                        'start_date' => $itemData['start_date'] ?? null,
+                        'end_date' => $itemData['end_date'] ?? null,
+                        'planned_end_date' => $itemData['end_date'] ?? null,
+                    ]);
+
+                    $existingItemIds[] = $projectItem->id;
+                } else {
+                    // إنشاء item جديد
+                    $newItem = ProjectItem::create([
+                        'project_id' => $project->id,
+                        'work_item_id' => $itemData['work_item_id'],
+                        'total_quantity' => $itemData['total_quantity'] ?? 0,
+                        'estimated_daily_qty' => $itemData['estimated_daily_qty'] ?? 0,
+                        'completed_quantity' => 0,
+                        'remaining_quantity' => $itemData['total_quantity'] ?? 0,
+                        'predecessor' => $itemData['predecessor'] ?? null,
+                        'dependency_type' => $itemData['dependency_type'] ?? 'end_to_start',
+                        'lag' => $itemData['lag'] ?? 0,
+                        'start_date' => $itemData['start_date'] ?? null,
+                        'end_date' => $itemData['end_date'] ?? null,
+                        'planned_end_date' => $itemData['end_date'] ?? null,
+                    ]);
+
+                    $existingItemIds[] = $newItem->id;
+                }
+            }
+
+            // حذف البنود التي لم تعد موجودة في البيانات الجديدة
+            if (!empty($existingItemIds)) {
+                $project->items()
+                    ->whereNotIn('id', $existingItemIds)
+                    ->delete();
+            } elseif (!$isDraft) {
+                // إذا لم تكن مسودة ولم توجد بنود جديدة، نحذف كل البنود
+                $project->items()->delete();
+            }
+        } elseif (!$isDraft) {
+            // للتحديث العادي فقط، إذا لم يتم إرسال بنود نحذف البنود الحالية
+            $project->items()->delete();
+        }
+
+        // إعادة حساب تاريخ الانتهاء بناءً على البنود (إذا كان هناك بنود)
+        if ($project->items()->exists()) {
+            $maxEndDate = $project->items()->max('end_date');
+            if ($maxEndDate) {
+                $project->update(['end_date' => $maxEndDate]);
+            }
         }
     });
 
-    return redirect()->route('projects.index')
+    if ($isDraft) {
+        return redirect()
+            ->route('projects.drafts')
+            ->with('success', __('general.draft_updated_successfully'));
+    }
+
+    return redirect()
+        ->route('projects.show', $project->id)
         ->with('success', __('general.project_updated_successfully'));
 }
 
