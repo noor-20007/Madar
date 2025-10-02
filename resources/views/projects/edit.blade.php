@@ -12,6 +12,7 @@
         </a>
     </li>
 @endsection
+
 @section('title', __('general.edit_project'))
 
 @section('content')
@@ -107,42 +108,57 @@
                 {{-- Work Settings --}}
                 <div class="divider my-4"></div>
                 <div class="row mb-4">
+                    {{-- عدد أيام العمل في الأسبوع --}}
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold text-primary">{{ __('general.working_days_per_week') }}</label>
+                        <label class="form-label fw-semibold text-primary">
+                            {{ __('general.working_days_per_week') }}
+                        </label>
                         <input type="number" name="working_days" id="working_days"
                             class="form-control rounded-pill shadow-sm" min="1" max="7"
                             value="{{ old('working_days', $project->working_days) }}">
                         <small class="text-muted">{{ __('general.working_days_hint') }}</small>
                     </div>
+
+                    {{-- عدد ساعات العمل اليومية --}}
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold text-primary">{{ __('general.daily_work_hours') }}</label>
+                        <label class="form-label fw-semibold text-primary">
+                            {{ __('general.daily_work_hours') }}
+                        </label>
                         <input type="number" name="daily_work_hours" id="daily_work_hours"
                             class="form-control rounded-pill shadow-sm" min="1" max="24"
                             value="{{ old('daily_work_hours', $project->daily_work_hours) }}">
                         <small class="text-muted">{{ __('general.daily_work_hours_hint') }}</small>
                     </div>
+
+                    {{-- أيام العطلات الأسبوعية --}}
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold text-primary">{{ __('general.weekly_holidays') }}</label>
+                        <label class="form-label fw-semibold text-primary">
+                            {{ __('general.weekly_holidays') }}
+                        </label>
                         <div class="border rounded-3 p-3 bg-light shadow-sm">
                             <div class="row g-2">
                                 @php
-                                    $weeklyHolidays = old('weekly_holidays', $project->weekly_holidays);
+                                    // إصلاح مشكلة أيام الإجازة - استخدام القيمة المخزنة أو القديمة
+                                    $weeklyHolidays = old('weekly_holidays', $project->weekly_holidays ?? '5,6');
                                     $holidaysArray = is_array($weeklyHolidays) ? $weeklyHolidays : explode(',', $weeklyHolidays);
+                                    $holidaysArray = array_map('strval', $holidaysArray); // تحويل جميع القيم لـ string للمقارنة
                                 @endphp
+
+                                {{-- الأيام --}}
                                 @foreach ([
-                                    'sunday' => 0,
-                                    'monday' => 1,
-                                    'tuesday' => 2,
-                                    'wednesday' => 3,
-                                    'thursday' => 4,
-                                    'friday' => 5,
-                                    'saturday' => 6,
+                                    'sunday' => '0',
+                                    'monday' => '1',
+                                    'tuesday' => '2',
+                                    'wednesday' => '3',
+                                    'thursday' => '4',
+                                    'friday' => '5',
+                                    'saturday' => '6',
                                 ] as $dayName => $dayValue)
                                     <div class="col-4">
                                         <div class="form-check">
                                             <input class="form-check-input weekly-holiday-checkbox" type="checkbox"
                                                 value="{{ $dayValue }}" id="holiday_{{ $dayName }}"
-                                                {{ in_array((string)$dayValue, $holidaysArray) ? 'checked' : '' }}>
+                                                {{ in_array($dayValue, $holidaysArray) ? 'checked' : '' }}>
                                             <label class="form-check-label small" for="holiday_{{ $dayName }}">
                                                 {{ __('general.' . $dayName) }}
                                             </label>
@@ -151,6 +167,8 @@
                                 @endforeach
                             </div>
                         </div>
+
+                        {{-- hidden input اللي بيتبعت فعلياً --}}
                         <input type="hidden" name="weekly_holidays" id="weekly_holidays_input"
                             value="{{ $weeklyHolidays }}">
                         <small class="text-muted">{{ __('general.weekly_holidays_hint') }}</small>
@@ -165,14 +183,12 @@
                     <select id="template_id" class="form-select rounded-pill shadow-sm">
                         <option value="">-- {{ __('general.select') }} --</option>
                         @foreach ($templates as $template)
-                            <option value="{{ $template['id'] }}" data-items='@json($template['items'])'
-                                @if (old('template_id', $project->template_id) == $template['id']) selected @endif>
+                            <option value="{{ $template['id'] }}" data-items='@json($template['items'])'>
                                 {{ $template['name'] }}
                             </option>
                         @endforeach
                     </select>
-                    <input type="hidden" name="template_id" id="template_id_input"
-                        value="{{ old('template_id', $project->template_id) }}">
+                    <input type="hidden" name="template_id" id="template_id_input">
                     <small class="text-muted d-block mt-1">{{ __('general.template_selection_hint') }}</small>
                 </div>
 
@@ -256,15 +272,17 @@
                 </div>
 
                 <div class="text-end mt-4">
-                    <button type="submit" class="btn btn-gradient me-2 px-4">
+                    <!-- زر الحفظ العادي -->
+                    <button type="submit" name="save_type" value="normal" class="btn btn-gradient me-2 px-4">
                         <i class="fas fa-save me-1"></i> {{ __('general.save_changes') }}
                     </button>
-                    @if ($project->is_draft)
-                        <button type="submit" name="save_as_draft" value="1"
-                            class="btn btn-outline-warning me-2 px-4">
-                            <i class="fas fa-file-alt me-1"></i> {{ __('general.update_draft') }}
-                        </button>
-                    @endif
+
+                    <!-- زر حفظ كمسودة -->
+                    <button type="submit" name="save_as_draft" value="1"
+                        class="btn btn-outline-warning me-2 px-4">
+                        <i class="fas fa-file-alt me-1"></i> {{ __('general.update_draft') }}
+                    </button>
+
                     <a href="{{ route('projects.index') }}" class="btn btn-outline-secondary px-4">
                         <i class="fas fa-times me-1"></i> {{ __('general.cancel') }}
                     </a>
@@ -285,10 +303,8 @@
             const weeklyHolidaysInput = document.getElementById('weekly_holidays_input');
             const weeklyHolidayCheckboxes = document.querySelectorAll('.weekly-holiday-checkbox');
             const workItemCheckboxes = document.querySelectorAll('.work-item-checkbox');
-            let currentTemplateId = templateHiddenInput.value || null;
-
-            console.log('Project Items:', projectItems);
-            console.log('Work Items:', workItems);
+            let currentTemplateId = null;
+            let itemsLoaded = false;
 
             // Update weekly holidays from checkboxes
             function updateWeeklyHolidays() {
@@ -296,7 +312,6 @@
                     .filter(checkbox => checkbox.checked)
                     .map(checkbox => checkbox.value);
                 weeklyHolidaysInput.value = selectedHolidays.join(',');
-                console.log('Weekly holidays updated:', weeklyHolidaysInput.value);
                 calculateAllDatesAndDurations();
             }
 
@@ -308,16 +323,10 @@
             // إضافة بند للجدول مع حساب التواريخ التلقائي
             function addItemToContainer(itemId, quantity = '', fallback = null, source = null) {
                 if (!itemId) return;
-                if (document.querySelector(`tr[data-item-id="${itemId}"]`)) {
-                    console.log(`Item ${itemId} already exists in container`);
-                    return;
-                }
+                if (document.querySelector(`tr[data-item-id="${itemId}"]`)) return;
 
                 const item = workItems.find(i => i.id == itemId) || fallback;
-                if (!item) {
-                    console.error(`Item ${itemId} not found in workItems`);
-                    return;
-                }
+                if (!item) return;
 
                 const name = item?.name || `Item #${itemId}`;
                 const unit = item?.unit || '';
@@ -392,7 +401,6 @@
                 `;
 
                 container.appendChild(row);
-                console.log(`Added item ${itemId} to container`);
 
                 // Update predecessors dropdown for all items
                 updatePredecessorsDropdowns();
@@ -404,10 +412,10 @@
                 if (itemPredecessor) {
                     const predecessorSelect = row.querySelector('.predecessor-select');
                     setTimeout(() => {
-                        const option = predecessorSelect.querySelector(`option[value="${itemPredecessor}"]`);
+                        const option = predecessorSelect.querySelector(
+                            `option[value="${itemPredecessor}"]`);
                         if (option) {
                             predecessorSelect.value = itemPredecessor;
-                            console.log(`Set predecessor for item ${itemId}: ${itemPredecessor}`);
                         }
                     }, 100);
                 }
@@ -417,14 +425,14 @@
                 dependencyTypeSelect.value = itemDependencyType;
 
                 // Set initial start date
-                const startDateInputRow = row.querySelector('.item-start-date-input');
+                const startDateInput = row.querySelector('.item-start-date-input');
                 const projectStartDate = document.getElementById('start_date').value;
                 if (projectStartDate) {
-                    startDateInputRow.value = projectStartDate;
+                    startDateInput.value = projectStartDate;
                 } else {
                     const tomorrow = new Date();
                     tomorrow.setDate(tomorrow.getDate() + 1);
-                    startDateInputRow.value = tomorrow.toISOString().split('T')[0];
+                    startDateInput.value = tomorrow.toISOString().split('T')[0];
                 }
 
                 // trigger calculation for this row
@@ -439,8 +447,8 @@
                 const predecessorSelect = row.querySelector('.predecessor-select');
                 const dependencyTypeSelect = row.querySelector('.dependency-type-select');
                 const lagInput = row.querySelector('.lag-input');
-                const startDateInputRow = row.querySelector('.item-start-date-input');
-                const endDateInputRow = row.querySelector('.item-end-date-input');
+                const startDateInput = row.querySelector('.item-start-date-input');
+                const endDateInput = row.querySelector('.item-end-date-input');
 
                 function updateDuration() {
                     const totalQty = parseFloat(totalQtyInput.value) || 0;
@@ -456,46 +464,29 @@
 
                     row.querySelector('.item-duration').textContent = duration;
                     row.dataset.calculatedDuration = duration;
-                    console.log(`Updated duration for item ${itemId}: ${duration} days`);
                 }
 
                 function handleDateChange() {
-                    console.log(`Date changed for item ${itemId}`);
                     calculateAllDatesAndDurations();
                 }
 
                 totalQtyInput.addEventListener('input', () => {
-                    console.log(`Total quantity changed for item ${itemId}`);
                     updateDuration();
                     calculateAllDatesAndDurations();
                 });
                 estimatedQtyInput.addEventListener('input', () => {
-                    console.log(`Estimated daily quantity changed for item ${itemId}`);
                     updateDuration();
                     calculateAllDatesAndDurations();
                 });
-                predecessorSelect.addEventListener('change', () => {
-                    console.log(`Predecessor changed for item ${itemId}: ${predecessorSelect.value}`);
-                    calculateAllDatesAndDurations();
-                });
-                dependencyTypeSelect.addEventListener('change', () => {
-                    console.log(`Dependency type changed for item ${itemId}: ${dependencyTypeSelect.value}`);
-                    calculateAllDatesAndDurations();
-                });
-                lagInput.addEventListener('input', () => {
-                    console.log(`Lag changed for item ${itemId}: ${lagInput.value}`);
-                    calculateAllDatesAndDurations();
-                });
-                startDateInputRow.addEventListener('change', handleDateChange);
-                endDateInputRow.addEventListener('change', () => {
-                    console.log(`End date changed for item ${itemId}`);
-                    calculateAllDatesAndDurations();
-                });
+                predecessorSelect.addEventListener('change', calculateAllDatesAndDurations);
+                dependencyTypeSelect.addEventListener('change', calculateAllDatesAndDurations);
+                lagInput.addEventListener('input', calculateAllDatesAndDurations);
+                startDateInput.addEventListener('change', handleDateChange);
+                endDateInput.addEventListener('change', calculateAllDatesAndDurations);
 
                 updateDuration();
 
                 row.querySelector('.remove-item').addEventListener('click', function() {
-                    console.log(`Removing item ${itemId}`);
                     const checkbox = document.querySelector(`input[value="${itemId}"].work-item-checkbox`);
                     if (checkbox) {
                         checkbox.checked = false;
@@ -509,8 +500,6 @@
 
             function updatePredecessorsDropdowns() {
                 const allRows = container.querySelectorAll('tr[data-item-id]');
-                console.log(`Updating predecessors dropdowns for ${allRows.length} items`);
-
                 allRows.forEach(currentRow => {
                     const currentItemId = currentRow.dataset.itemId;
                     const predecessorSelect = currentRow.querySelector('.predecessor-select');
@@ -520,7 +509,8 @@
                     allRows.forEach(otherRow => {
                         const otherItemId = otherRow.dataset.itemId;
                         if (otherItemId !== currentItemId) {
-                            const itemName = otherRow.querySelector('td:first-child .fw-semibold').textContent;
+                            const itemName = otherRow.querySelector('td:first-child .fw-semibold')
+                                .textContent;
                             const option = document.createElement('option');
                             option.value = otherItemId;
                             option.textContent = itemName;
@@ -534,10 +524,8 @@
             }
 
             function calculateAllDatesAndDurations() {
-                console.log('Calculating all dates and durations...');
                 const projectStartDate = new Date(startDateInput.value);
                 if (!projectStartDate || isNaN(projectStartDate)) {
-                    console.log('No valid project start date');
                     container.querySelectorAll('tr[data-item-id]').forEach(row => {
                         row.querySelector('.item-start-date-input').value = '';
                         row.querySelector('.item-end-date-input').value = '';
@@ -547,13 +535,11 @@
                     return;
                 }
 
-                const weeklyHolidays = weeklyHolidaysInput.value.split(',').map(val => parseInt(val)).filter(val => !isNaN(val));
-                console.log('Weekly holidays:', weeklyHolidays);
+                const weeklyHolidays = weeklyHolidaysInput.value.split(',').map(val => parseInt(val)).filter(val =>
+                    !isNaN(val));
 
                 const allRows = Array.from(container.querySelectorAll('tr[data-item-id]'));
                 const itemsData = new Map();
-
-                console.log(`Processing ${allRows.length} items`);
 
                 // First pass: collect all item data
                 allRows.forEach(row => {
@@ -567,24 +553,22 @@
                         duration = originalItem?.duration || 1;
                     }
 
-                    const startDateInputRow = row.querySelector('.item-start-date-input');
-                    const endDateInputRow = row.querySelector('.item-end-date-input');
+                    const startDateInput = row.querySelector('.item-start-date-input');
+                    const endDateInput = row.querySelector('.item-end-date-input');
 
                     itemsData.set(itemId, {
                         row,
                         duration,
                         predecessorId,
                         dependencyType,
-                        lag,
-                        startDate: startDateInputRow.value ? new Date(startDateInputRow.value) : null,
-                        endDate: endDateInputRow.value ? new Date(endDateInputRow.value) : null,
+                        lag, // هذا lag للبند الحالي
+                        startDate: startDateInput.value ? new Date(startDateInput.value) : null,
+                        endDate: endDateInput.value ? new Date(endDateInput.value) : null,
                         calculated: false
                     });
-
-                    console.log(`Item ${itemId}: duration=${duration}, predecessor=${predecessorId}, dependency=${dependencyType}, lag=${lag}`);
                 });
 
-                // Build dependency graph
+                // Build dependency graph - هنا بيكون الـ lag للبند الحالي هو اللي بيأثر على البند اللي بعده
                 const dependencyGraph = new Map();
                 itemsData.forEach((data, itemId) => {
                     if (data.predecessorId && itemsData.has(data.predecessorId)) {
@@ -594,9 +578,8 @@
                         dependencyGraph.get(data.predecessorId).push({
                             successorId: itemId,
                             dependencyType: data.dependencyType,
-                            lag: data.lag
+                            lag: itemsData.get(data.predecessorId).lag // ✅ التصحيح: استخدام lag الخاص بالـ predecessor (البند السابق)
                         });
-                        console.log(`Dependency: ${data.predecessorId} -> ${itemId} (${data.dependencyType}, lag: ${data.lag})`);
                     }
                 });
 
@@ -604,24 +587,22 @@
                 function calculateIndependentItems() {
                     itemsData.forEach((data, itemId) => {
                         if (!data.predecessorId) {
-                            console.log(`Independent item: ${itemId}`);
                             // Independent item - start from project start date
                             if (!data.startDate || data.startDate < projectStartDate) {
                                 data.startDate = new Date(projectStartDate);
                             }
-                            data.endDate = calculateWorkingEndDate(data.startDate, data.duration, weeklyHolidays);
+                            data.endDate = calculateWorkingEndDate(data.startDate, data.duration,
+                                weeklyHolidays);
                             data.calculated = true;
                             updateDateDisplay(data);
-                            console.log(`Independent item ${itemId}: start=${data.startDate.toISOString().split('T')[0]}, end=${data.endDate.toISOString().split('T')[0]}`);
                         }
                     });
                 }
 
                 function calculateDependentItems() {
-                    const queue = Array.from(itemsData.keys()).filter(itemId => !itemsData.get(itemId).predecessorId);
+                    const queue = Array.from(itemsData.keys()).filter(itemId => !itemsData.get(itemId)
+                        .predecessorId);
                     const visited = new Set(queue);
-
-                    console.log(`Starting BFS with queue:`, queue);
 
                     while (queue.length > 0) {
                         const currentItemId = queue.shift();
@@ -635,35 +616,37 @@
                                 const successor = itemsData.get(successorId);
 
                                 if (!visited.has(successorId)) {
-                                    console.log(`Processing successor ${successorId} of ${currentItemId}`);
                                     let baseDate;
 
+                                    // ✅ تحديد نوع العلاقة
                                     if (successorInfo.dependencyType === 'start_to_start') {
                                         baseDate = currentItem.startDate;
-                                        console.log(`Start-to-start dependency: ${currentItemId} -> ${successorId}`);
                                     } else { // end_to_start
                                         baseDate = currentItem.endDate;
-                                        console.log(`End-to-start dependency: ${currentItemId} -> ${successorId}`);
                                     }
 
                                     if (baseDate) {
+                                        // ✅ التصحيح: استخدام lag من successorInfo (اللي هو lag البند السابق)
                                         successor.startDate = new Date(baseDate);
-                                        successor.startDate.setDate(successor.startDate.getDate() + successorInfo.lag);
-                                        console.log(`Base date: ${baseDate.toISOString().split('T')[0]}, lag: ${successorInfo.lag}, new start: ${successor.startDate.toISOString().split('T')[0]}`);
+                                        successor.startDate.setDate(successor.startDate.getDate() +
+                                            successorInfo.lag);
 
-                                        // Adjust to working day
-                                        successor.startDate = adjustToWorkingDay(successor.startDate, weeklyHolidays);
-                                        console.log(`After adjustment: ${successor.startDate.toISOString().split('T')[0]}`);
+                                        // اضبطها على يوم عمل لو وقعت في إجازة
+                                        successor.startDate = adjustToWorkingDay(successor.startDate,
+                                            weeklyHolidays);
 
-                                        // Calculate end date
-                                        successor.endDate = calculateWorkingEndDate(successor.startDate, successor.duration, weeklyHolidays);
+                                        // end date = start date + duration - 1 أيام عمل
+                                        successor.endDate = calculateWorkingEndDate(successor.startDate,
+                                            successor.duration, weeklyHolidays);
+
                                         successor.calculated = true;
                                         updateDateDisplay(successor);
 
-                                        console.log(`Dependent item ${successorId}: start=${successor.startDate.toISOString().split('T')[0]}, end=${successor.endDate.toISOString().split('T')[0]}`);
-
+                                        // ✅ تحذير لو التاريخ قبل بداية المشروع
                                         if (successor.startDate < projectStartDate) {
-                                            console.warn(`Item ${successorId} start date is before project start date`);
+                                            console.warn(
+                                                `Item ${successorId} start date is before project start date`
+                                            );
                                         }
                                     }
 
@@ -687,9 +670,9 @@
                 let maxEndDate = null;
 
                 allRows.forEach(row => {
-                    const endDateInputRow = row.querySelector('.item-end-date-input');
-                    if (endDateInputRow && endDateInputRow.value) {
-                        const endDate = new Date(endDateInputRow.value);
+                    const endDateInput = row.querySelector('.item-end-date-input');
+                    if (endDateInput && endDateInput.value) {
+                        const endDate = new Date(endDateInput.value);
                         if (!maxEndDate || endDate > maxEndDate) {
                             maxEndDate = endDate;
                         }
@@ -698,19 +681,14 @@
 
                 if (maxEndDate) {
                     endDateInput.value = maxEndDate.toISOString().split('T')[0];
-                    console.log(`Project end date updated to: ${endDateInput.value}`);
                 }
             }
 
             function adjustToWorkingDay(date, weeklyHolidays) {
                 const adjustedDate = new Date(date);
-                let adjustmentCount = 0;
                 while (weeklyHolidays.includes(adjustedDate.getDay())) {
                     adjustedDate.setDate(adjustedDate.getDate() + 1);
-                    adjustmentCount++;
-                    if (adjustmentCount > 7) break; // Safety check
                 }
-                console.log(`Adjusted date from ${date.toISOString().split('T')[0]} to ${adjustedDate.toISOString().split('T')[0]}`);
                 return adjustedDate;
             }
 
@@ -730,7 +708,6 @@
                     }
                 }
 
-                console.log(`Working end date: start=${startDate.toISOString().split('T')[0]}, duration=${durationDays}, end=${currentDate.toISOString().split('T')[0]}`);
                 return currentDate;
             }
 
@@ -742,7 +719,8 @@
                         startInput.value = itemData.startDate.toISOString().split('T')[0];
                     }
                     if (calculatedStartDisplay) {
-                        calculatedStartDisplay.textContent = `Calculated: ${itemData.startDate.toLocaleDateString('en-CA')}`;
+                        calculatedStartDisplay.textContent =
+                            `Calculated: ${itemData.startDate.toLocaleDateString('en-CA')}`;
                     }
                 }
                 if (itemData.endDate) {
@@ -752,7 +730,8 @@
                         endInput.value = itemData.endDate.toISOString().split('T')[0];
                     }
                     if (calculatedEndDisplay) {
-                        calculatedEndDisplay.textContent = `Calculated: ${itemData.endDate.toLocaleDateString('en-CA')}`;
+                        calculatedEndDisplay.textContent =
+                            `Calculated: ${itemData.endDate.toLocaleDateString('en-CA')}`;
                     }
                 }
             }
@@ -766,7 +745,7 @@
                 }
             }
 
-            // Event listeners for work items
+            // Event listeners
             workItemCheckboxes.forEach(checkbox => {
                 checkbox.addEventListener('change', function() {
                     updateWorkItemStyle(this);
@@ -782,30 +761,28 @@
                 });
             });
 
-            // Template selection
             templateSelect.addEventListener('change', function() {
                 const templateId = this.value;
                 templateHiddenInput.value = templateId || '';
-
                 if (currentTemplateId) {
-                    document.querySelectorAll(`tr[data-template-source="template-${currentTemplateId}"]`).forEach(el => {
-                        const itemId = el.dataset.itemId;
-                        const checkbox = document.querySelector(`input[value="${itemId}"].work-item-checkbox`);
-                        if (checkbox) {
-                            checkbox.checked = false;
-                            updateWorkItemStyle(checkbox);
-                        }
-                        el.remove();
-                    });
+                    document.querySelectorAll(`tr[data-template-source="template-${currentTemplateId}"]`)
+                        .forEach(el => {
+                            const itemId = el.dataset.itemId;
+                            const checkbox = document.querySelector(
+                                `input[value="${itemId}"].work-item-checkbox`);
+                            if (checkbox) {
+                                checkbox.checked = false;
+                                updateWorkItemStyle(checkbox);
+                            }
+                            el.remove();
+                        });
                 }
-
                 if (!templateId) {
                     currentTemplateId = null;
                     updatePredecessorsDropdowns();
                     calculateAllDatesAndDurations();
                     return;
                 }
-
                 try {
                     const selectedOption = this.options[this.selectedIndex];
                     const items = JSON.parse(selectedOption.getAttribute('data-items'));
@@ -819,7 +796,8 @@
                             lag: item.lag || 0,
                             dependency_type: item.dependency_type || 'end_to_start'
                         }, `template-${templateId}`);
-                        const checkbox = document.querySelector(`input[value="${item.work_item_id}"].work-item-checkbox`);
+                        const checkbox = document.querySelector(
+                            `input[value="${item.work_item_id}"].work-item-checkbox`);
                         if (checkbox) {
                             checkbox.checked = true;
                             updateWorkItemStyle(checkbox);
@@ -833,14 +811,9 @@
             });
 
             // تحميل العناصر الموجودة مسبقاً من المشروع
-            console.log('Loading existing project items...');
             projectItems.forEach(projectItem => {
-                console.log('Processing project item:', projectItem);
                 const item = workItems.find(i => i.id == projectItem.work_item_id);
-                if (!item) {
-                    console.error(`Work item ${projectItem.work_item_id} not found`);
-                    return;
-                }
+                if (!item) return;
 
                 const row = document.createElement('tr');
                 row.dataset.itemId = projectItem.work_item_id;
@@ -908,7 +881,6 @@
                 `;
 
                 container.appendChild(row);
-                console.log(`Added existing project item: ${projectItem.work_item_id}`);
 
                 // Set initial calculated duration
                 const totalQty = parseFloat(projectItem.total_quantity) || 0;
@@ -935,9 +907,11 @@
                 }
             });
 
+            // Mark items as loaded
+            itemsLoaded = true;
+
             // إعادة حساب التواريخ بعد تحميل العناصر
             setTimeout(() => {
-                console.log('Setting predecessors for existing items...');
                 // Set predecessors after all items are loaded
                 projectItems.forEach(projectItem => {
                     if (projectItem.predecessor) {
@@ -948,7 +922,6 @@
                                 // Wait for dropdown to be populated
                                 setTimeout(() => {
                                     predecessorSelect.value = projectItem.predecessor;
-                                    console.log(`Set predecessor for item ${projectItem.work_item_id}: ${projectItem.predecessor}`);
                                 }, 100);
                             }
                         }
@@ -968,44 +941,42 @@
                 }
             });
 
-            // Form validation
             document.getElementById('projectForm').addEventListener('submit', function(e) {
                 const isDraft = e.submitter && e.submitter.name === 'save_as_draft';
 
                 if (isDraft) {
+                    // للمسودة نتأكد فقط من وجود اسم المشروع
                     const projectName = document.querySelector('input[name="name"]').value;
                     if (!projectName.trim()) {
                         e.preventDefault();
                         alert('{{ __('general.project_name_required') }}');
                         return false;
                     }
-                    return true;
+                    return true; // نسمح بالحفظ
                 }
-
                 const checkedEmployees = document.querySelectorAll('input[name="employees[]"]:checked');
                 if (checkedEmployees.length === 0) {
                     e.preventDefault();
                     alert('{{ __('general.select_at_least_one_employee') }}');
                     return false;
                 }
-
                 const selectedItems = container.querySelectorAll('tr[data-item-id]');
                 if (selectedItems.length === 0) {
                     e.preventDefault();
                     alert('{{ __('general.select_at_least_one_work_item') }}');
                     return false;
                 }
-
                 let hasInvalidDates = false;
                 let hasDateBeforeProjectStart = false;
 
                 selectedItems.forEach(row => {
-                    const startDateInputRow = row.querySelector('.item-start-date-input');
-                    const endDateInputRow = row.querySelector('.item-end-date-input');
+                    const startDateInput = row.querySelector('.item-start-date-input');
+                    const endDateInput = row.querySelector('.item-end-date-input');
                     const projectStartDate = new Date(document.getElementById('start_date').value);
-                    const itemStartDate = new Date(startDateInputRow.value);
+                    const itemStartDate = new Date(startDateInput.value);
 
-                    if (!startDateInputRow || !startDateInputRow.value || !endDateInputRow || !endDateInputRow.value) {
+                    if (!startDateInput || !startDateInput.value || !endDateInput || !endDateInput
+                        .value) {
                         hasInvalidDates = true;
                     }
 
@@ -1021,20 +992,14 @@
                 }
 
                 if (hasDateBeforeProjectStart) {
-                    const proceed = confirm('{{ __('general.some_items_start_before_project_start_date_continue') }}');
+                    const proceed = confirm(
+                        '{{ __('general.some_items_start_before_project_start_date_continue') }}');
                     if (!proceed) {
                         e.preventDefault();
                         return false;
                     }
                 }
-
-                return true;
             });
-
-            // Initial calculation
-            setTimeout(() => {
-                calculateAllDatesAndDurations();
-            }, 1000);
         });
     </script>
 
