@@ -140,10 +140,12 @@
                             <div class="row g-2">
                                 @php
                                     // إصلاح مشكلة أيام الإجازة - استخدام القيمة المخزنة أو القديمة
-                                    $weeklyHolidays = old('weekly_holidays', $project->weekly_holidays ?? '5,6');
+                                    $weeklyHolidays = old('weekly_holidays', $project->weekly_holidays ?? '');
                                     $holidaysArray = is_array($weeklyHolidays)
                                         ? $weeklyHolidays
-                                        : explode(',', $weeklyHolidays);
+                                        : ($weeklyHolidays
+                                            ? explode(',', $weeklyHolidays)
+                                            : []);
                                     $holidaysArray = array_map('strval', $holidaysArray); // تحويل جميع القيم لـ string للمقارنة
                                 @endphp
 
@@ -181,18 +183,27 @@
                 {{-- Template Selection --}}
                 <div class="divider my-4"></div>
                 <div class="mb-4">
-                    <label for="template_id" class="form-label fw-semibold text-primary"><i
-                            class="fas fa-layer-group me-1"></i>{{ __('general.select_template') }}</label>
-                    <select id="template_id" class="form-select rounded-pill shadow-sm">
-                        <option value="">-- {{ __('general.select') }} --</option>
+                    <label class="form-label fw-semibold text-primary"><i
+                            class="fas fa-layer-group me-1"></i>{{ __('general.select_templates') }}</label>
+                    <div class="border rounded-3 p-3 bg-light shadow-sm" style="max-height: 200px; overflow-y: auto;">
                         @foreach ($templates as $template)
-                            <option value="{{ $template['id'] }}" data-items='@json($template['items'])'>
-                                {{ $template['name'] }}
-                            </option>
+                            <div class="form-check py-2">
+                                <input class="form-check-input template-checkbox" type="checkbox"
+                                    id="template_{{ $template['id'] }}" value="{{ $template['id'] }}"
+                                    data-template='@json($template)'>
+                                <label class="form-check-label" for="template_{{ $template['id'] }}">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="fw-semibold">{{ $template['name'] }}</span>
+                                        <small class="text-muted">{{ count($template['items']) }} items</small>
+                                    </div>
+                                    @if ($template['description'])
+                                        <small class="text-muted d-block">{{ $template['description'] }}</small>
+                                    @endif
+                                </label>
+                            </div>
                         @endforeach
-                    </select>
-                    <input type="hidden" name="template_id" id="template_id_input">
-                    <small class="text-muted d-block mt-1">{{ __('general.template_selection_hint') }}</small>
+                    </div>
+                    <small class="text-muted d-block mt-1">{{ __('general.multiple_template_selection_hint') }}</small>
                 </div>
 
                 {{-- Work Items Selection with Categories --}}
@@ -280,14 +291,14 @@
                             <tr>
                                 <th style="width: 30px;">#</th>
                                 <th>{{ __('general.item_name') }}</th>
-                                <th>{{ __('general.unit') }}</th>
+                                <th>{{ __('general.notes') }}</th>
                                 <th>{{ __('general.total_quantity') }}</th>
                                 <th>{{ __('general.estimated_daily_qty') }}</th>
                                 <th>{{ __('general.estimated_duration') }}</th>
                                 <th>{{ __('general.predecessor') }}</th>
                                 <th>{{ __('general.dependency_type') }}</th>
                                 <th>{{ __('general.lag') }} ({{ __('general.days') }})</th>
-                                <th>{{ __('general.notes') }}</th>
+
                                 <th>{{ __('general.start_date') }}</th>
                                 <th>{{ __('general.end_date') }}</th>
                                 <th>{{ __('general.actions') }}</th>
@@ -356,8 +367,7 @@
             const workItems = @json($workItems);
             const projectItems = @json($project->items);
             const container = document.getElementById('selected-items-container');
-            const templateSelect = document.getElementById('template_id');
-            const templateHiddenInput = document.getElementById('template_id_input');
+            const templateCheckboxes = document.querySelectorAll('.template-checkbox');
             const startDateInput = document.getElementById('start_date');
             const endDateInput = document.getElementById('end_date');
             const weeklyHolidaysInput = document.getElementById('weekly_holidays_input');
@@ -403,7 +413,7 @@
 
             // إضافة بند للجدول مع حساب التواريخ التلقائي
             function addItemToContainer(itemId, quantity = '', fallback = null, source = null, existingData =
-            null) {
+                null) {
                 if (!itemId) return;
                 if (document.querySelector(`tr[data-item-id="${itemId}"]`)) return;
 
@@ -436,7 +446,12 @@
                         <div class="fw-semibold">${name}</div>
                         <small class="text-muted">${__('general.base_duration')}: ${baseDuration} ${__('general.days')}</small>
                     </td>
-                    <td><span class="badge bg-light text-dark">${unit}</span></td>
+                    <td>
+                        <textarea name="items[${itemId}][notes]"
+                                  class="form-control form-control-sm notes-textarea"
+                                  rows="2"
+                                  placeholder="${__('general.notes_placeholder')}">${itemNotes}</textarea>
+                    </td>
                     <td>
                         <input type="number" step="0.01" min="0"
                                name="items[${itemId}][total_quantity]"
@@ -479,12 +494,7 @@
                                placeholder="${__('general.positive_or_negative')}">
                         <small class="text-muted">${__('general.positive_or_negative')}</small>
                     </td>
-                    <td>
-                        <textarea name="items[${itemId}][notes]"
-                                  class="form-control form-control-sm notes-textarea"
-                                  rows="2"
-                                  placeholder="${__('general.notes_placeholder')}">${itemNotes}</textarea>
-                    </td>
+
                     <td>
                         <input type="date" name="items[${itemId}][start_date]"
                                class="form-control form-control-sm item-start-date-input"
@@ -522,7 +532,7 @@
                     const predecessorSelect = row.querySelector('.predecessor-select');
                     setTimeout(() => {
                         const option = predecessorSelect.querySelector(
-                        `option[value="${itemPredecessor}"]`);
+                            `option[value="${itemPredecessor}"]`);
                         if (option) {
                             predecessorSelect.value = itemPredecessor;
                         }
@@ -546,7 +556,7 @@
                 const calculatedDisplay = row.querySelector('.calculated-duration');
                 if (calculatedDisplay) {
                     calculatedDisplay.textContent =
-                    `${__('general.calculated')}: ${duration} ${__('general.days')}`;
+                        `${__('general.calculated')}: ${duration} ${__('general.days')}`;
                 }
 
                 // trigger calculation for this row
@@ -1022,53 +1032,163 @@
                 });
             });
 
-            templateSelect.addEventListener('change', function() {
-                const templateId = this.value;
-                templateHiddenInput.value = templateId || '';
-                if (currentTemplateId) {
-                    document.querySelectorAll(`tr[data-template-source="template-${currentTemplateId}"]`)
-                        .forEach(el => {
-                            const itemId = el.dataset.itemId;
-                            const checkbox = document.querySelector(
-                                `input[value="${itemId}"].work-item-checkbox`);
-                            if (checkbox) {
-                                checkbox.checked = false;
-                                updateWorkItemStyle(checkbox);
-                            }
-                            el.remove();
-                        });
-                }
-                if (!templateId) {
-                    currentTemplateId = null;
-                    updatePredecessorsDropdowns();
-                    calculateAllDatesAndDurations();
-                    return;
-                }
-                try {
-                    const selectedOption = this.options[this.selectedIndex];
-                    const items = JSON.parse(selectedOption.getAttribute('data-items'));
-                    items.forEach(item => {
-                        addItemToContainer(item.work_item_id, item.default_quantity || '', {
-                            name: item.name || `Item #${item.work_item_id}`,
-                            unit: item.unit || '',
-                            expected_quantity_per_day: item.expected_quantity_per_day || 0,
-                            duration: item.duration || 0,
-                            predecessor_id: item.predecessor_id || '',
-                            lag: item.lag || 0,
-                            dependency_type: item.dependency_type || 'end_to_start'
-                        }, `template-${templateId}`);
-                        const checkbox = document.querySelector(
-                            `input[value="${item.work_item_id}"].work-item-checkbox`);
-                        if (checkbox) {
-                            checkbox.checked = true;
-                            updateWorkItemStyle(checkbox);
-                        }
-                    });
-                    currentTemplateId = templateId;
-                    updatePredecessorsDropdowns();
-                } catch (e) {
-                    console.error('Error loading template:', e);
-                }
+            templateCheckboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    const templateId = this.value;
+
+                    if (this.checked) {
+                        // Load template data via AJAX
+                        fetch(`/project-templates/${templateId}/data`)
+                            .then(response => response.json())
+                            .then(templateData => {
+                                // Apply template project settings
+                                if (templateData.status) document.querySelector(
+                                    'select[name="status"]').value = templateData.status;
+                                if (templateData.project_type_id) document.querySelector(
+                                        'select[name="project_type_id"]').value = templateData
+                                    .project_type_id;
+                                if (templateData.working_days) document.querySelector(
+                                        'input[name="working_days"]').value = templateData
+                                    .working_days;
+                                if (templateData.daily_work_hours) document.querySelector(
+                                        'input[name="daily_work_hours"]').value = templateData
+                                    .daily_work_hours;
+                                if (templateData.weekly_holidays) {
+                                    document.getElementById('weekly_holidays_input').value =
+                                        templateData.weekly_holidays;
+                                    // Update checkboxes
+                                    const holidays = templateData.weekly_holidays.split(',');
+                                    weeklyHolidayCheckboxes.forEach(cb => {
+                                        cb.checked = holidays.includes(cb.value);
+                                    });
+                                }
+                                if (templateData.working_zone) document.querySelector(
+                                        'input[name="working_zone"]').value = templateData
+                                    .working_zone;
+
+                                // Load template items
+                                const categories = templateData.categories || [];
+                                categories.forEach(category => {
+                                    const items = category.items || [];
+                                    items.forEach(item => {
+                                        if (!document.querySelector(
+                                                `tr[data-item-id="${item.work_item_id}"]`
+                                            )) {
+                                            // Create item row with template data
+                                            const row = addItemToContainer(item
+                                                .work_item_id, '', null,
+                                                `template-${templateId}`);
+                                            if (row) {
+                                                // Fill in template values
+                                                row.querySelector(
+                                                        '.total-quantity')
+                                                    .value = item
+                                                    .default_quantity || 0;
+                                                row.querySelector(
+                                                        '.estimated-daily-qty')
+                                                    .value = item
+                                                    .estimated_daily_qty || 0;
+                                                row.querySelector(
+                                                        '.duration-input')
+                                                    .value = item.duration || 0;
+                                                row.querySelector('.lag-input')
+                                                    .value = item.lag || 0;
+                                                row.querySelector(
+                                                        '.notes-textarea')
+                                                    .value = item.notes || '';
+                                                row.querySelector(
+                                                        '.dependency-type-select'
+                                                    ).value = item
+                                                    .dependency_type ||
+                                                    'end_to_start';
+
+                                                // Mark checkbox as selected
+                                                const workItemCheckbox =
+                                                    document.querySelector(
+                                                        `input[value="${item.work_item_id}"].work-item-checkbox`
+                                                    );
+                                                if (workItemCheckbox) {
+                                                    workItemCheckbox.checked =
+                                                        true;
+                                                    updateWorkItemStyle(
+                                                        workItemCheckbox);
+                                                }
+                                            }
+                                        }
+                                    });
+                                });
+
+                                // Update predecessors after all items are loaded
+                                setTimeout(() => {
+                                    categories.forEach(category => {
+                                        category.items.forEach(item => {
+                                            if (item.predecessor) {
+                                                const row = document
+                                                    .querySelector(
+                                                        `tr[data-item-id="${item.work_item_id}"]`
+                                                    );
+                                                if (row) {
+                                                    const
+                                                        predecessorSelect =
+                                                        row
+                                                        .querySelector(
+                                                            '.predecessor-select'
+                                                        );
+                                                    // Find predecessor by work_item_id
+                                                    const
+                                                        predecessorRow =
+                                                        Array.from(
+                                                            document
+                                                            .querySelectorAll(
+                                                                'tr[data-item-id]'
+                                                            ))
+                                                        .find(r => r
+                                                            .querySelector(
+                                                                'input[name*="[work_item_id]"]'
+                                                            )
+                                                            .value ==
+                                                            item
+                                                            .predecessor
+                                                        );
+                                                    if (
+                                                        predecessorRow
+                                                        ) {
+                                                        predecessorSelect
+                                                            .value =
+                                                            predecessorRow
+                                                            .dataset
+                                                            .itemId;
+                                                    }
+                                                }
+                                            }
+                                        });
+                                    });
+                                    updatePredecessorsDropdowns();
+                                    calculateAllDatesAndDurations();
+                                }, 100);
+                            })
+                            .catch(error => {
+                                console.error('Error loading template:', error);
+                                alert('خطأ في تحميل القالب');
+                            });
+                    } else {
+                        // Remove template items
+                        document.querySelectorAll(
+                                `tr[data-template-source="template-${templateId}"]`)
+                            .forEach(el => {
+                                const itemId = el.dataset.itemId;
+                                const workItemCheckbox = document.querySelector(
+                                    `input[value="${itemId}"].work-item-checkbox`);
+                                if (workItemCheckbox) {
+                                    workItemCheckbox.checked = false;
+                                    updateWorkItemStyle(workItemCheckbox);
+                                }
+                                el.remove();
+                            });
+                        updatePredecessorsDropdowns();
+                        calculateAllDatesAndDurations();
+                    }
+                });
             });
 
             // تحميل العناصر الموجودة مسبقاً من المشروع

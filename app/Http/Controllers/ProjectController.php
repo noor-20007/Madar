@@ -251,12 +251,26 @@ public function create()
         return [
             'id' => $template->id,
             'name' => $template->name,
+            'description' => $template->description,
+            'status' => $template->status,
+            'project_type_id' => $template->project_type_id,
+            'working_days' => $template->working_days,
+            'daily_work_hours' => $template->daily_work_hours,
+            'weekly_holidays' => $template->weekly_holidays,
+            'working_zone' => $template->working_zone,
             'items' => $template->items->map(function ($it) {
                 return [
                     'work_item_id' => $it->work_item_id,
                     'name' => $it->workItem?->name ?? 'غير محدد',
                     'unit' => $it->workItem?->unit ?? '',
                     'default_quantity' => $it->default_quantity,
+                    'estimated_daily_qty' => $it->estimated_daily_qty,
+                    'duration' => $it->duration,
+                    'predecessor' => $it->predecessor,
+                    'dependency_type' => $it->dependency_type,
+                    'lag' => $it->lag,
+                    'notes' => $it->notes,
+                    'item_order' => $it->item_order,
                 ];
             })->values(),
         ];
@@ -295,12 +309,26 @@ public function edit(Project $project)
         return [
             'id' => $template->id,
             'name' => $template->name,
+            'description' => $template->description,
+            'status' => $template->status,
+            'project_type_id' => $template->project_type_id,
+            'working_days' => $template->working_days,
+            'daily_work_hours' => $template->daily_work_hours,
+            'weekly_holidays' => $template->weekly_holidays,
+            'working_zone' => $template->working_zone,
             'items' => $template->items->map(function ($it) {
                 return [
                     'work_item_id' => $it->work_item_id,
                     'name' => $it->workItem?->name ?? 'غير محدد',
                     'unit' => $it->workItem?->unit ?? '',
                     'default_quantity' => $it->default_quantity,
+                    'estimated_daily_qty' => $it->estimated_daily_qty,
+                    'duration' => $it->duration,
+                    'predecessor' => $it->predecessor,
+                    'dependency_type' => $it->dependency_type,
+                    'lag' => $it->lag,
+                    'notes' => $it->notes,
+                    'item_order' => $it->item_order,
                 ];
             })->values(),
         ];
@@ -384,7 +412,7 @@ public function store(Request $request)
         'project_type_id' => $validated['project_type_id'] ?? null,
         'working_days' => $validated['working_days'] ?? 6,
         'daily_work_hours' => $validated['daily_work_hours'] ?? 8,
-        'weekly_holidays' => $validated['weekly_holidays'] ?? '5,6',
+        'weekly_holidays' => $validated['weekly_holidays'] ?? '',
         'is_draft' => $isDraft,
     ]);
 
@@ -559,7 +587,7 @@ public function store(Request $request)
                 'description' => $validated['description'] ?? null,
                 'working_days' => $validated['working_days'] ?? 6,
                 'daily_work_hours' => $validated['daily_work_hours'] ?? 8,
-                'weekly_holidays' => $validated['weekly_holidays'] ?? '5,6',
+                'weekly_holidays' => $validated['weekly_holidays'] ?? '',
                 'working_zone' => $validated['working_zone'] ?? null,
                 'is_draft' => $isDraft,
             ]);
@@ -971,5 +999,49 @@ public function store(Request $request)
         if ($totalDays == 0) return 0;
 
         return $project->items->sum('completed_quantity') / $totalDays;
+    }
+
+    /**
+     * Save project as template
+     */
+    public function saveAsTemplate(Request $request, Project $project)
+    {
+        $validated = $request->validate([
+            'template_name' => 'required|string|max:255',
+            'template_description' => 'nullable|string',
+        ]);
+
+        DB::transaction(function () use ($validated, $project) {
+            // Create template
+            $template = ProjectTemplate::create([
+                'name' => $validated['template_name'],
+                'description' => $validated['template_description'],
+                'status' => $project->status,
+                'project_type_id' => $project->project_type_id,
+                'working_days' => $project->working_days,
+                'daily_work_hours' => $project->daily_work_hours,
+                'weekly_holidays' => $project->weekly_holidays,
+                'working_zone' => $project->working_zone,
+            ]);
+
+            // Copy project items to template items
+            foreach ($project->items()->ordered()->get() as $projectItem) {
+                $template->items()->create([
+                    'work_item_id' => $projectItem->work_item_id,
+                    'default_quantity' => $projectItem->total_quantity,
+                    'estimated_daily_qty' => $projectItem->estimated_daily_qty,
+                    'duration' => $projectItem->duration,
+                    'predecessor' => $projectItem->predecessor,
+                    'dependency_type' => $projectItem->dependency_type,
+                    'lag' => $projectItem->lag,
+                    'notes' => $projectItem->notes,
+                    'item_order' => $projectItem->item_order,
+                ]);
+            }
+        });
+
+        return redirect()
+            ->route('project-templates.index')
+            ->with('success', __('general.template_created_successfully'));
     }
 }

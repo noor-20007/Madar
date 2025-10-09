@@ -20,7 +20,7 @@ class WorkItem extends Model
 
 public function category()
 {
-    return $this->belongsTo(WorkItemCategory::class);
+    return $this->belongsTo(WorkItemCategory::class, 'category_id');
 }
 
 

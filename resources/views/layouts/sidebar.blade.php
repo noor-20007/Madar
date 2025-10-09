@@ -21,13 +21,14 @@
                 </li>
             @endcan
 
-            <li class="nav-item">
-                <a class="nav-link text-dark {{ request()->routeIs('daily-progress.*') ? 'active' : '' }}"
-                    href="{{ route('daily-progress.create') }}">
-                    <i class="fas fa-calendar-day me-2"></i> {{ __('general.daily_progress') }}
-                </a>
-            </li>
-
+            @can('dailyprogress-create')
+                <li class="nav-item">
+                    <a class="nav-link text-dark {{ request()->routeIs('daily-progress.*') ? 'active' : '' }}"
+                        href="{{ route('daily-progress.create') }}">
+                        <i class="fas fa-calendar-day me-2"></i> {{ __('general.daily_progress') }}
+                    </a>
+                </li>
+            @endcan
             @can('users-list')
                 <li class="nav-item">
                     <a class="nav-link text-dark {{ request()->routeIs('clients.*') ? 'active' : '' }}"
@@ -45,6 +46,7 @@
                     </a>
                 </li>
             @endcan
+            @can('categories-list')
             <li class="nav-item">
                 <a href="{{ route('categories.index') }}"
                     class="nav-link {{ request()->routeIs('categories.*') ? 'active' : '' }}">
@@ -52,7 +54,7 @@
                     <span>{{ __('general.categories') }}</span>
                 </a>
             </li>
-
+            @endcan
 
             @can('items-list')
                 <li class="nav-item">

@@ -511,15 +511,25 @@ button:focus,
                     <p class="mb-0">{{ __('general.project') }}: {{ $project->name }}</p>
                 </div>
                 <div class="text-center text-md-end">
-                    <span class="badge bg-success status-badge">
-                        @if($project->status == 'active')
-                            {{ __('general.active') }}
-                        @elseif($project->status == 'completed')
-                            {{ __('general.completed') }}
-                        @else
-                            {{ __('general.suspended') }}
-                        @endif
-                    </span>
+                    <div class="mb-2">
+                        <span class="badge bg-success status-badge">
+                            @if($project->status == 'active')
+                                {{ __('general.active') }}
+                            @elseif($project->status == 'completed')
+                                {{ __('general.completed') }}
+                            @else
+                                {{ __('general.suspended') }}
+                            @endif
+                        </span>
+                    </div>
+                    @can('project-templates-create')
+                    <div class="mb-2">
+                        <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#saveAsTemplateModal">
+                            <i class="fas fa-save me-1"></i>
+                            {{ __('general.save_as_template') }}
+                        </button>
+                    </div>
+                    @endcan
                     <div class="mt-2">
                         <small>{{ __('general.last_updated') }}: {{ \Carbon\Carbon::now()->format('d-m-Y H:i') }}</small>
                     </div>
@@ -1068,4 +1078,47 @@ button:focus,
         }
     });
 </script>
+
+<!-- Save as Template Modal -->
+<div class="modal fade" id="saveAsTemplateModal" tabindex="-1" aria-labelledby="saveAsTemplateModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ route('projects.save-as-template', $project) }}" method="POST">
+                @csrf
+                <div class="modal-header">
+                    <h5 class="modal-title" id="saveAsTemplateModalLabel">
+                        <i class="fas fa-save me-2"></i>
+                        {{ __('general.save_as_template') }}
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="template_name" class="form-label">{{ __('general.template_name') }}</label>
+                        <input type="text" class="form-control" id="template_name" name="template_name" 
+                               value="{{ $project->name }} - Template" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="template_description" class="form-label">{{ __('general.description') }}</label>
+                        <textarea class="form-control" id="template_description" name="template_description" rows="3"
+                                  placeholder="{{ __('general.template_description_placeholder') }}">{{ $project->description }}</textarea>
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        {{ __('general.template_save_info') }}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        {{ __('general.cancel') }}
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i>
+                        {{ __('general.save_template') }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection
