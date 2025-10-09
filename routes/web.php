@@ -7,7 +7,7 @@ use App\Http\Controllers\WorkItemController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ProjectItemController;
-
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\LangController;
 use App\Http\Controllers\LocalizationController;
 use App\Http\Controllers\ProjectTemplateController;
@@ -162,4 +162,7 @@ Route::group(['middleware' => 'auth'], function () {
     Route::get('/recycle-bin/force-delete/{type}/{id}', [RecycleBinController::class, 'forceDelete'])->name('recycle-bin.force-delete');
 });
 
-
+Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
+Route::resource('categories', CategoryController::class)->except(['show']);
+Route::resource('categories', CategoryController::class);
+Route::post('/work-items/reorder', [WorkItemController::class, 'reorder'])->name('work-items.reorder');

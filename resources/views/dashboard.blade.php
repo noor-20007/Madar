@@ -637,7 +637,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-md-4">
+                {{-- <div class="col-md-4">
                     <div class="stats-card">
                         <i class="fas fa-calendar-day icon"></i>
                         <div class="label">{{ __('general.daily_forms') }}</div>
@@ -648,7 +648,7 @@
                             </a>
                         </div>
                     </div>
-                </div>
+                </div> --}}
                 <div class="col-md-4">
                     <div class="stats-card">
                         <i class="fas fa-project-diagram icon"></i>

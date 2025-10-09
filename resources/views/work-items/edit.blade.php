@@ -110,11 +110,11 @@
                     {{ $workItem->name }}</h5>
             </div>
             <div class="card-body">
-                <form action="{{ route('work-items.update', $workItem) }}" method="POST" id="workItemForm">
+                <form action="{{ route('work-items.update', $workItem->id) }}" method="POST">
                     @csrf
                     @method('PUT')
 
-                    {{-- Basic Item Info --}}
+                    {{-- Item Name & Unit --}}
                     <div class="row mb-4">
                         <div class="col-md-6 mb-3">
                             <label class="form-label">{{ __('general.item_name') }}</label>
@@ -123,9 +123,6 @@
                                 <input type="text" name="name" class="form-control"
                                     value="{{ old('name', $workItem->name) }}" required>
                             </div>
-                            @error('name')
-                                <div class="text-danger small mt-1">{{ $message }}</div>
-                            @enderror
                         </div>
 
                         <div class="col-md-6 mb-3">
@@ -135,105 +132,33 @@
                                 <input type="text" name="unit" class="form-control"
                                     value="{{ old('unit', $workItem->unit) }}" required>
                             </div>
-                            @error('unit')
-                                <div class="text-danger small mt-1">{{ $message }}</div>
-                            @enderror
                         </div>
                     </div>
 
-                    {{-- Quantity and Duration Calculation --}}
-                    <div class="divider"></div>
-                    <h6 class="text-primary mb-3"><i
-                            class="fas fa-calculator me-2"></i>{{ __('general.quantity_calculation') }}</h6>
-
-                    <div class="row mb-4">
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">{{ __('general.total_quantity') }}</label>
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-hashtag"></i></span>
-                                <input type="number" step="0.01" min="0" name="total_quantity"
-                                    id="total_quantity" class="form-control"
-                                    value="{{ old('total_quantity', $workItem->total_quantity) }}">
-                            </div>
-                            <small class="text-muted">{{ __('general.total_quantity_hint') }}</small>
-                        </div>
-
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">{{ __('general.expected_quantity_per_day') }}</label>
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-clock"></i></span>
-                                <input type="number" step="0.01" min="0.01" name="expected_quantity_per_day"
-                                    id="expected_quantity_per_day" class="form-control"
-                                    value="{{ old('expected_quantity_per_day', $workItem->expected_quantity_per_day) }}">
-                            </div>
-                            <small class="text-muted">{{ __('general.expected_quantity_hint') }}</small>
-                        </div>
-
-                        {{-- <div class="col-md-4 mb-3">
-                            <label class="form-label">{{ __('general.calculated_duration') }}</label>
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-calendar-alt"></i></span>
-                                <input type="text" id="calculated_duration" class="form-control calculated-field" readonly>
-                                <input type="hidden" name="duration" id="duration_hidden">
-                            </div>
-                            <small class="text-muted">{{ __('general.calculated_duration_hint') }}</small>
-                        </div> --}}
-                    </div>
-
-                    {{-- Scheduling Settings --}}
-                    <div class="divider"></div>
-                    <h6 class="text-primary mb-3"><i class="fas fa-tasks me-2"></i>{{ __('general.scheduling_settings') }}
-                    </h6>
-
-                    <div class="row mb-4">
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">{{ __('general.predecessor') }}</label>
-                            <select name="predecessor_id" class="form-select">
-                                <option value="">{{ __('general.none') }}</option>
-                                @foreach ($workItems as $item)
-                                    @if ($item->id !== $workItem->id)
-                                        <option value="{{ $item->id }}"
-                                            {{ old('predecessor_id', $workItem->predecessor_id) == $item->id ? 'selected' : '' }}>
-                                            {{ $item->name }}
-                                        </option>
-                                    @endif
+                    {{-- Category --}}
+                    <div class="mb-4">
+                        <label class="form-label">{{ __('general.category') }}</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-layer-group"></i></span>
+                            <select name="category_id" class="form-select" required>
+                                <option value="">{{ __('general.choose_category') }}</option>
+                                @foreach ($categories as $category)
+                                    <option value="{{ $category->id }}"
+                                        {{ old('category_id', $workItem->category_id) == $category->id ? 'selected' : '' }}>
+                                        {{ $category->name }}
+                                    </option>
                                 @endforeach
                             </select>
-                            <small class="text-muted">{{ __('general.predecessor_hint') }}</small>
                         </div>
-
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">{{ __('general.lag') }} ({{ __('general.days') }})</label>
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-pause"></i></span>
-                                <input type="number" min="0" name="lag" class="form-control"
-                                    value="{{ old('lag', $workItem->lag) }}">
-                            </div>
-                            <small class="text-muted">{{ __('general.lag_hint') }}</small>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">{{ __('general.shift') }}</label>
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-business-time"></i></span>
-                                <input type="number" name="shift" class="form-control"
-                                    value="{{ old('shift', $workItem->shift) }}" min="0" step="1"
-                                    placeholder="{{ __('general.shift_hint') }}">
-                            </div>
-                            <small class="text-muted">{{ __('general.shift_hint') }}</small>
-                        </div>
-
-
                     </div>
 
                     {{-- Description --}}
                     <div class="mb-4">
                         <label class="form-label">{{ __('general.description') }}</label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-align-left"></i></span>
-                            <textarea name="description" class="form-control" rows="3">{{ old('description', $workItem->description) }}</textarea>
-                        </div>
+                        <textarea name="description" class="form-control" rows="3">{{ old('description', $workItem->description) }}</textarea>
                     </div>
 
+                    {{-- Buttons --}}
                     <div class="text-end mt-4">
                         <button type="submit" class="btn btn-primary">
                             <i class="fas fa-save me-2"></i> {{ __('general.save_changes') }}
@@ -243,36 +168,11 @@
                         </a>
                     </div>
                 </form>
+
             </div>
         </div>
     </div>
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const totalQuantityInput = document.getElementById('total_quantity');
-            const expectedQuantityInput = document.getElementById('expected_quantity_per_day');
-            const calculatedDurationInput = document.getElementById('calculated_duration');
-            const durationHiddenInput = document.getElementById('duration_hidden');
 
-            function calculateDuration() {
-                const totalQty = parseFloat(totalQuantityInput.value) || 0;
-                const expectedDaily = parseFloat(expectedQuantityInput.value) || 0;
 
-                if (totalQty > 0 && expectedDaily > 0) {
-                    const duration = Math.ceil(totalQty / expectedDaily);
-                    calculatedDurationInput.value = duration + ' {{ __('general.days') }}';
-                    durationHiddenInput.value = duration;
-                } else {
-                    calculatedDurationInput.value = '0 {{ __('general.days') }}';
-                    durationHiddenInput.value = 0;
-                }
-            }
-
-            totalQuantityInput.addEventListener('input', calculateDuration);
-            expectedQuantityInput.addEventListener('input', calculateDuration);
-
-            // Initial calculation
-            calculateDuration();
-        });
-    </script>
 
 @endsection
