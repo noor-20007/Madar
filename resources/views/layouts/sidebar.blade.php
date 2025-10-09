@@ -45,6 +45,14 @@
                     </a>
                 </li>
             @endcan
+            <li class="nav-item">
+                <a href="{{ route('categories.index') }}"
+                    class="nav-link {{ request()->routeIs('categories.*') ? 'active' : '' }}">
+                    <i class="fas fa-layer-group"></i>
+                    <span>{{ __('general.categories') }}</span>
+                </a>
+            </li>
+
 
             @can('items-list')
                 <li class="nav-item">
