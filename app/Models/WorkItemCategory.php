@@ -9,6 +9,6 @@ class WorkItemCategory extends Model
 
     public function workItems()
     {
-        return $this->hasMany(WorkItem::class);
+        return $this->hasMany(WorkItem::class, 'category_id');
     }
 }

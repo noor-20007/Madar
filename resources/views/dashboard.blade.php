@@ -938,9 +938,15 @@
                             return response.json();
                         })
                         .then(data => {
+                            if (data.error) {
+                                throw new Error(data.message);
+                            }
+                            
                             // Update stats cards
                             document.getElementById('itemsCount').textContent = data.itemsCount;
-                            document.getElementById('dailyFormsCount').textContent = data.dailyFormsCount;
+                            if (document.getElementById('dailyFormsCount')) {
+                                document.getElementById('dailyFormsCount').textContent = data.dailyFormsCount;
+                            }
                             document.getElementById('projectsCount').textContent = data.projectsCount;
 
                             // Update progress circle
@@ -998,10 +1004,10 @@
                             button.disabled = false;
                         })
                         .catch(error => {
-                            console.error('Error:', error);
+                            console.error('Filter Error:', error);
                             button.innerHTML = originalText;
                             button.disabled = false;
-                            alert('{{ __('general.filter_error') }}');
+                            alert('An error occurred while filtering: ' + error.message);
                         });
                 });
 

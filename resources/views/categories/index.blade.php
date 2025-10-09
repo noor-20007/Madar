@@ -18,9 +18,12 @@
                 <h2 class="mb-0">{{ __('general.categories') }}</h2>
 
             </div>
-            <a href="{{ route('categories.create') }}" class="btn btn-primary">
-                <i class="fas fa-plus me-1"></i> {{ __('general.add_new') }}
-            </a>
+            @can('categories-create')
+                <a href="{{ route('categories.create') }}" class="btn btn-primary">
+                    <i class="fas fa-plus me-1"></i> {{ __('general.add_new') }}
+                </a>
+            @endcan
+
         </div>
 
         @if (session('success'))
@@ -40,7 +43,9 @@
                                 <tr>
                                     <th>#</th>
                                     <th>{{ __('general.category_name') }}</th>
-                                    <th style="width:160px">{{ __('general.actions') }}</th>
+                                    @canany(['categories-edit', 'categories-delete'])
+                                        <th style="width:160px">{{ __('general.actions') }}</th>
+                                    @endcanany
                                 </tr>
                             </thead>
                             <tbody>
@@ -48,21 +53,26 @@
                                     <tr>
                                         <td>{{ $loop->iteration }}</td>
                                         <td>{{ $category->name }}</td>
-                                        <td>
-                                            <a href="{{ route('categories.edit', $category->id) }}"
-                                                class="btn btn-sm btn-outline-primary">
-                                                <i class="fas fa-edit"></i>
-                                            </a>
-
-                                            <form action="{{ route('categories.destroy', $category->id) }}" method="POST"
-                                                class="d-inline" onsubmit="return confirm('هل أنت متأكدة من الحذف؟');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button class="btn btn-sm btn-outline-danger">
-                                                    <i class="fas fa-trash"></i>
-                                                </button>
-                                            </form>
-                                        </td>
+                                        @canany(['categories-edit', 'categories-delete'])
+                                            <td>
+                                                @can('categories-edit')
+                                                    <a href="{{ route('categories.edit', $category->id) }}"
+                                                        class="btn btn-sm btn-outline-primary">
+                                                        <i class="fas fa-edit"></i>
+                                                    </a>
+                                                @endcan
+                                                @can('categories-delete')
+                                                    <form action="{{ route('categories.destroy', $category->id) }}" method="POST"
+                                                        class="d-inline" onsubmit="return confirm('هل أنت متأكدة من الحذف؟');">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button class="btn btn-sm btn-outline-danger">
+                                                            <i class="fas fa-trash"></i>
+                                                        </button>
+                                                    </form>
+                                                @endcan
+                                            </td>
+                                        @endcanany
                                     </tr>
                                 @endforeach
                             </tbody>

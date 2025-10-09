@@ -61,6 +61,20 @@ Route::resource('daily-progress', DailyProgressController::class);
 // JSON: جلب بنود القالب للاستخدام في AJAX عند إنشاء مشروع
 Route::get('project-templates/{project_template}/items', [ProjectTemplateController::class, 'items'])
     ->name('project-templates.items');
+
+// JSON: جلب بيانات القالب مع الفئات للاستخدام في المشروع
+Route::get('project-templates/{project_template}/data', [ProjectTemplateController::class, 'getTemplateData'])
+    ->name('project-templates.data');
+
+// Save project as template
+Route::post('/projects/{project}/save-as-template', [ProjectController::class, 'saveAsTemplate'])
+    ->name('projects.save-as-template')
+    ->middleware('can:project-templates-create');
+
+// Reorder template items
+Route::post('/project-templates/{project_template}/reorder-items', [ProjectTemplateController::class, 'reorderItems'])
+    ->name('project-templates.reorder-items')
+    ->middleware('can:project-templates-edit');
 Route::middleware(['guest'])->group(function () {
     Route::get('/login', [App\Http\Controllers\Auth\LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [App\Http\Controllers\Auth\LoginController::class, 'login']);

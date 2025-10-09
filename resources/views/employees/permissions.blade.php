@@ -43,6 +43,7 @@
                                     'employees' => ['list', 'create', 'permissions', 'edit', 'delete'],
                                     'dailyprogress' => ['list', 'create', 'edit', 'delete'],
                                     'items' => ['list', 'create', 'edit', 'delete'],
+                                    'categories' => ['list', 'create', 'edit', 'delete'],
                                     'dashboard' => ['view'],
                                     'project-types' => ['list', 'create', 'edit', 'delete'],
                                     'activity-logs' => ['list', 'view', 'delete'],
