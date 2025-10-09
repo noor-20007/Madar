@@ -284,23 +284,7 @@
                                     </div>
                                 </td>
                                 <td>
-                                    <span class="badge bg-light text-dark">{{ $item->unit }}</span>
-                                </td>
-                                <td>
-                                    <strong>{{ number_format($item->total_quantity ?? 0, 2) }}</strong>
-                                </td>
-                                <td>
-                                    {{ number_format($item->expected_quantity_per_day ?? 0, 2) }}
-                                </td>
-                                <td>
-                                    {{$item->shift}}
-                                </td> --}}
-                                <td>
-                                    @if ($item->predecessor)
-                                        <small class="text-muted">{{ $item->predecessor->name }}</small>
-                                    @else
-                                        <span class="text-muted">—</span>
-                                    @endif
+                                    <span class="badge bg-light text-dark">{{ $item->category->name }}</span>
                                 </td>
 
                                 {{-- Unit --}}
