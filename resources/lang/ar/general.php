@@ -256,6 +256,16 @@ return [
     'project_name_required' => 'يجب إدخال اسم المشروع',
         'project_updated_successfully' => 'تم تحديث المشروع بنجاح',
     'update_draft' => 'تحديث المسودة',
+    'category' => 'الفئة',
+'choose_category' => 'اختر الفئة',
+
+'categories' => 'الفئات',
+'category_name' => 'اسم الفئة',
+'add_new_category' => 'إضافة فئة جديدة',
+'all_categories' => 'جميع الفئات',
+'selected_items' => 'العناصر المحددة',
+'drag_to_reorder' => 'اسحب لإعادة الترتيب',
+
 
 'sunday' => 'الأحد',
 'monday' => 'الإثنين',

@@ -24,6 +24,7 @@
             <form action="{{ route('projects.update', $project) }}" method="POST" id="projectForm">
                 @csrf
                 @method('PUT')
+                <input type="hidden" name="prevent_enter_submission" value="1">
 
                 {{-- Basic Project Info --}}
                 <div class="row mb-4">
@@ -140,20 +141,22 @@
                                 @php
                                     // إصلاح مشكلة أيام الإجازة - استخدام القيمة المخزنة أو القديمة
                                     $weeklyHolidays = old('weekly_holidays', $project->weekly_holidays ?? '5,6');
-                                    $holidaysArray = is_array($weeklyHolidays) ? $weeklyHolidays : explode(',', $weeklyHolidays);
+                                    $holidaysArray = is_array($weeklyHolidays)
+                                        ? $weeklyHolidays
+                                        : explode(',', $weeklyHolidays);
                                     $holidaysArray = array_map('strval', $holidaysArray); // تحويل جميع القيم لـ string للمقارنة
                                 @endphp
 
                                 {{-- الأيام --}}
                                 @foreach ([
-                                    'sunday' => '0',
-                                    'monday' => '1',
-                                    'tuesday' => '2',
-                                    'wednesday' => '3',
-                                    'thursday' => '4',
-                                    'friday' => '5',
-                                    'saturday' => '6',
-                                ] as $dayName => $dayValue)
+            'sunday' => '0',
+            'monday' => '1',
+            'tuesday' => '2',
+            'wednesday' => '3',
+            'thursday' => '4',
+            'friday' => '5',
+            'saturday' => '6',
+        ] as $dayName => $dayValue)
                                     <div class="col-4">
                                         <div class="form-check">
                                             <input class="form-check-input weekly-holiday-checkbox" type="checkbox"
@@ -192,50 +195,105 @@
                     <small class="text-muted d-block mt-1">{{ __('general.template_selection_hint') }}</small>
                 </div>
 
-                {{-- Work Items Selection --}}
+                {{-- Work Items Selection with Categories --}}
                 <div class="mb-4">
                     <label class="form-label fw-semibold text-primary"><i
                             class="fas fa-list-check me-1"></i>{{ __('general.select_items_for_project') }}</label>
-                    <div class="border rounded-3 p-3 bg-light shadow-sm work-items-container"
+
+                    {{-- Category Tabs --}}
+                    <ul class="nav nav-tabs mb-3" id="categoryTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all"
+                                type="button" role="tab">
+                                {{ __('general.all_categories') }}
+                            </button>
+                        </li>
+                        @foreach ($categories as $category)
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="cat-{{ $category->id }}-tab" data-bs-toggle="tab"
+                                    data-bs-target="#cat-{{ $category->id }}" type="button" role="tab">
+                                    {{ $category->name }} ({{ $category->workItems->count() }})
+                                </button>
+                            </li>
+                        @endforeach
+                    </ul>
+
+                    {{-- Tab Content --}}
+                    <div class="tab-content border rounded-3 p-3 bg-light shadow-sm work-items-container"
                         style="max-height: 300px; overflow-y: auto;">
-                        @foreach ($workItems as $item)
-                            <div class="form-check py-2 work-item-option" data-item-id="{{ $item->id }}">
-                                <input class="form-check-input work-item-checkbox" type="checkbox"
-                                    id="work_item_{{ $item->id }}" value="{{ $item->id }}"
-                                    data-unit="{{ $item->unit }}" data-name="{{ $item->name }}"
-                                    data-expected-daily="{{ $item->expected_quantity_per_day ?? 0 }}"
-                                    data-duration="{{ $item->duration ?? 0 }}"
-                                    @if (in_array($item->id, $project->items->pluck('work_item_id')->toArray())) checked @endif>
-                                <label class="form-check-label" for="work_item_{{ $item->id }}">
-                                    <div class="d-flex justify-content-between">
-                                        <span>{{ $item->name }} ({{ $item->unit }})</span>
+
+                        {{-- All Items Tab --}}
+                        <div class="tab-pane fade show active" id="all" role="tabpanel">
+                            @foreach ($workItems as $item)
+                                <div class="form-check py-2 work-item-option" data-item-id="{{ $item->id }}"
+                                    data-category="{{ $item->category_id }}">
+                                    <input class="form-check-input work-item-checkbox" type="checkbox"
+                                        id="work_item_{{ $item->id }}" value="{{ $item->id }}"
+                                        data-unit="{{ $item->unit }}" data-name="{{ $item->name }}"
+                                        data-expected-daily="{{ $item->expected_quantity_per_day ?? 0 }}"
+                                        data-duration="{{ $item->duration ?? 0 }}"
+                                        @if (in_array($item->id, $project->items->pluck('work_item_id')->toArray())) checked @endif>
+                                    <label class="form-check-label" for="work_item_{{ $item->id }}">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span>{{ $item->name }} ({{ $item->unit }})</span>
+                                            <small
+                                                class="text-muted">{{ $item->category->name ?? __('general.uncategorized') }}</small>
+                                        </div>
+                                    </label>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        {{-- Category Tabs --}}
+                        @foreach ($categories as $category)
+                            <div class="tab-pane fade" id="cat-{{ $category->id }}" role="tabpanel">
+                                @foreach ($category->workItems as $item)
+                                    <div class="form-check py-2 work-item-option" data-item-id="{{ $item->id }}"
+                                        data-category="{{ $item->category_id }}">
+                                        <input class="form-check-input work-item-checkbox" type="checkbox"
+                                            id="work_item_cat_{{ $item->id }}" value="{{ $item->id }}"
+                                            data-unit="{{ $item->unit }}" data-name="{{ $item->name }}"
+                                            data-expected-daily="{{ $item->expected_quantity_per_day ?? 0 }}"
+                                            data-duration="{{ $item->duration ?? 0 }}"
+                                            @if (in_array($item->id, $project->items->pluck('work_item_id')->toArray())) checked @endif>
+                                        <label class="form-check-label" for="work_item_cat_{{ $item->id }}">
+                                            <div class="d-flex justify-content-between">
+                                                <span>{{ $item->name }} ({{ $item->unit }})</span>
+                                            </div>
+                                        </label>
                                     </div>
-                                </label>
+                                @endforeach
                             </div>
                         @endforeach
                     </div>
                     <small class="text-muted">{{ __('general.select_multiple_items') }}</small>
                 </div>
 
-                {{-- Selected Items Container --}}
+                {{-- Selected Items Container with Drag & Drop --}}
                 <div class="mt-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="mb-0">{{ __('general.selected_items') }}</h6>
+                        <small class="text-muted">{{ __('general.drag_to_reorder') }}</small>
+                    </div>
                     <table class="table table-bordered table-striped align-middle shadow-sm" id="selected-items-table">
                         <thead class="table-primary">
                             <tr>
+                                <th style="width: 30px;">#</th>
                                 <th>{{ __('general.item_name') }}</th>
                                 <th>{{ __('general.unit') }}</th>
                                 <th>{{ __('general.total_quantity') }}</th>
                                 <th>{{ __('general.estimated_daily_qty') }}</th>
-                                <th>{{ __('general.estimated_duration') }} </th>
+                                <th>{{ __('general.estimated_duration') }}</th>
                                 <th>{{ __('general.predecessor') }}</th>
                                 <th>{{ __('general.dependency_type') }}</th>
                                 <th>{{ __('general.lag') }} ({{ __('general.days') }})</th>
+                                <th>{{ __('general.notes') }}</th>
                                 <th>{{ __('general.start_date') }}</th>
                                 <th>{{ __('general.end_date') }}</th>
                                 <th>{{ __('general.actions') }}</th>
                             </tr>
                         </thead>
-                        <tbody id="selected-items-container">
+                        <tbody id="selected-items-container" class="sortable-table">
                             {{-- Items will be loaded here by JavaScript --}}
                         </tbody>
                     </table>
@@ -271,6 +329,7 @@
                     <small class="text-muted">{{ __('general.select_multiple_by_clicking') }}</small>
                 </div>
 
+                {{-- الأزرار --}}
                 <div class="text-end mt-4">
                     <!-- زر الحفظ العادي -->
                     <button type="submit" name="save_type" value="normal" class="btn btn-gradient me-2 px-4">
@@ -291,6 +350,7 @@
         </div>
     </div>
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const workItems = @json($workItems);
@@ -305,6 +365,27 @@
             const workItemCheckboxes = document.querySelectorAll('.work-item-checkbox');
             let currentTemplateId = null;
             let itemsLoaded = false;
+
+            // Initialize Sortable for drag & drop
+            const sortable = new Sortable(container, {
+                handle: '.drag-handle',
+                animation: 150,
+                onEnd: function(evt) {
+                    updateItemOrders();
+                    calculateAllDatesAndDurations();
+                }
+            });
+
+            // Update item orders after drag & drop
+            function updateItemOrders() {
+                const rows = container.querySelectorAll('tr[data-item-id]');
+                rows.forEach((row, index) => {
+                    const orderInput = row.querySelector('.item-order');
+                    if (orderInput) {
+                        orderInput.value = index;
+                    }
+                });
+            }
 
             // Update weekly holidays from checkboxes
             function updateWeeklyHolidays() {
@@ -321,7 +402,8 @@
             });
 
             // إضافة بند للجدول مع حساب التواريخ التلقائي
-            function addItemToContainer(itemId, quantity = '', fallback = null, source = null) {
+            function addItemToContainer(itemId, quantity = '', fallback = null, source = null, existingData =
+            null) {
                 if (!itemId) return;
                 if (document.querySelector(`tr[data-item-id="${itemId}"]`)) return;
 
@@ -330,36 +412,50 @@
 
                 const name = item?.name || `Item #${itemId}`;
                 const unit = item?.unit || '';
-                const expectedDaily = item?.expected_quantity_per_day || 0;
-                const baseDuration = item?.duration || 0;
-                const itemPredecessor = item?.predecessor_id || '';
-                const itemLag = item?.lag || 0;
-                const itemDependencyType = item?.dependency_type || 'end_to_start';
+                const expectedDaily = existingData?.estimated_daily_qty || item?.expected_quantity_per_day || 0;
+                const baseDuration = existingData?.duration || item?.duration || 0;
+                const itemPredecessor = existingData?.predecessor || item?.predecessor_id || '';
+                const itemLag = existingData?.lag || item?.lag || 0;
+                const itemDependencyType = existingData?.dependency_type || item?.dependency_type || 'end_to_start';
+                const itemNotes = existingData?.notes || '';
+                const itemTotalQuantity = existingData?.total_quantity || quantity || item?.total_quantity || '0';
 
                 const row = document.createElement('tr');
                 row.dataset.itemId = itemId;
                 if (source) row.dataset.templateSource = source;
 
+                const rowCount = container.querySelectorAll('tr[data-item-id]').length;
+
                 row.innerHTML = `
+                    <td class="drag-handle text-center" style="cursor: move;">
+                        <i class="fas fa-grip-vertical text-muted"></i>
+                        <input type="hidden" class="item-order" name="items[${itemId}][item_order]" value="${existingData?.item_order || rowCount}">
+                    </td>
                     <td>
                         <input type="hidden" name="items[${itemId}][work_item_id]" value="${itemId}">
                         <div class="fw-semibold">${name}</div>
-                        <small class="text-muted">Base Duration: ${baseDuration} days</small>
+                        <small class="text-muted">${__('general.base_duration')}: ${baseDuration} ${__('general.days')}</small>
                     </td>
                     <td><span class="badge bg-light text-dark">${unit}</span></td>
                     <td>
                         <input type="number" step="0.01" min="0"
                                name="items[${itemId}][total_quantity]"
                                class="form-control form-control-sm total-quantity"
-                               value="${quantity || item?.total_quantity || '0'}" >
+                               value="${itemTotalQuantity}" >
                     </td>
                     <td>
                         <input type="number" step="0.01" min="0"
                                name="items[${itemId}][estimated_daily_qty]"
                                class="form-control form-control-sm estimated-daily-qty"
-                               value="${expectedDaily || '0'}">
+                               value="${expectedDaily}">
                     </td>
-                    <td class="item-duration text-center fw-bold text-success">${baseDuration}</td>
+                    <td>
+                        <input type="number" step="1" min="0"
+                               name="items[${itemId}][duration]"
+                               class="form-control form-control-sm duration-input"
+                               value="${baseDuration}">
+                        <div class="calculated-duration small text-muted mt-1"></div>
+                    </td>
                     <td>
                         <select name="items[${itemId}][predecessor]" class="form-select form-select-sm predecessor-select">
                             <option value="">{{ __('general.none') }}</option>
@@ -368,10 +464,10 @@
                     <td>
                         <select name="items[${itemId}][dependency_type]" class="form-select form-select-sm dependency-type-select">
                             <option value="end_to_start" ${itemDependencyType === 'end_to_start' ? 'selected' : ''}>
-                                {{ __('general.after_end') }}
+                                ${__('general.after_end')}
                             </option>
                             <option value="start_to_start" ${itemDependencyType === 'start_to_start' ? 'selected' : ''}>
-                                {{ __('general.after_start') }}
+                                ${__('general.after_start')}
                             </option>
                         </select>
                     </td>
@@ -379,24 +475,37 @@
                         <input type="number" step="1"
                                name="items[${itemId}][lag]"
                                class="form-control form-control-sm lag-input"
-                               value="${itemLag || '0'}"
-                               placeholder="{{ __('general.positive_or_negative') }}">
-                        <small class="text-muted">{{ __('general.positive_or_negative') }}</small>
+                               value="${itemLag}"
+                               placeholder="${__('general.positive_or_negative')}">
+                        <small class="text-muted">${__('general.positive_or_negative')}</small>
+                    </td>
+                    <td>
+                        <textarea name="items[${itemId}][notes]"
+                                  class="form-control form-control-sm notes-textarea"
+                                  rows="2"
+                                  placeholder="${__('general.notes_placeholder')}">${itemNotes}</textarea>
                     </td>
                     <td>
                         <input type="date" name="items[${itemId}][start_date]"
-                               class="form-control form-control-sm item-start-date-input" >
+                               class="form-control form-control-sm item-start-date-input"
+                               value="${existingData?.start_date ? new Date(existingData.start_date).toISOString().split('T')[0] : ''}">
                         <div class="calculated-start-date small text-muted mt-1"></div>
                     </td>
                     <td>
                         <input type="date" name="items[${itemId}][end_date]"
-                               class="form-control form-control-sm item-end-date-input" >
+                               class="form-control form-control-sm item-end-date-input"
+                               value="${existingData?.end_date ? new Date(existingData.end_date).toISOString().split('T')[0] : ''}">
                         <div class="calculated-end-date small text-muted mt-1"></div>
                     </td>
                     <td>
-                        <button type="button" class="btn btn-sm btn-outline-danger remove-item">
-                            <i class="fas fa-times"></i>
-                        </button>
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-success duplicate-item" title="${__('general.duplicate')}">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-danger remove-item" title="${__('general.remove')}">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
                     </td>
                 `;
 
@@ -408,31 +517,36 @@
                 // Add event listeners
                 setupRowEventListeners(row, itemId);
 
-                // Set initial predecessor if exists in work item data
+                // Set initial predecessor if exists
                 if (itemPredecessor) {
                     const predecessorSelect = row.querySelector('.predecessor-select');
                     setTimeout(() => {
                         const option = predecessorSelect.querySelector(
-                            `option[value="${itemPredecessor}"]`);
+                        `option[value="${itemPredecessor}"]`);
                         if (option) {
                             predecessorSelect.value = itemPredecessor;
                         }
                     }, 100);
                 }
 
-                // Set initial dependency type
-                const dependencyTypeSelect = row.querySelector('.dependency-type-select');
-                dependencyTypeSelect.value = itemDependencyType;
+                // Set calculated duration
+                const totalQty = parseFloat(itemTotalQuantity) || 0;
+                const estimatedQty = parseFloat(expectedDaily) || 0;
+                let duration = baseDuration;
 
-                // Set initial start date
-                const startDateInput = row.querySelector('.item-start-date-input');
-                const projectStartDate = document.getElementById('start_date').value;
-                if (projectStartDate) {
-                    startDateInput.value = projectStartDate;
-                } else {
-                    const tomorrow = new Date();
-                    tomorrow.setDate(tomorrow.getDate() + 1);
-                    startDateInput.value = tomorrow.toISOString().split('T')[0];
+                if (totalQty > 0 && estimatedQty > 0) {
+                    duration = Math.ceil(totalQty / estimatedQty);
+                }
+
+                const durationInput = row.querySelector('.duration-input');
+                durationInput.value = duration;
+                row.dataset.calculatedDuration = duration;
+
+                // Update calculated duration display
+                const calculatedDisplay = row.querySelector('.calculated-duration');
+                if (calculatedDisplay) {
+                    calculatedDisplay.textContent =
+                    `${__('general.calculated')}: ${duration} ${__('general.days')}`;
                 }
 
                 // trigger calculation for this row
@@ -444,6 +558,7 @@
             function setupRowEventListeners(row, itemId) {
                 const totalQtyInput = row.querySelector('.total-quantity');
                 const estimatedQtyInput = row.querySelector('.estimated-daily-qty');
+                const durationInput = row.querySelector('.duration-input');
                 const predecessorSelect = row.querySelector('.predecessor-select');
                 const dependencyTypeSelect = row.querySelector('.dependency-type-select');
                 const lagInput = row.querySelector('.lag-input');
@@ -462,11 +577,24 @@
                         duration = originalItem?.duration || 0;
                     }
 
-                    row.querySelector('.item-duration').textContent = duration;
+                    durationInput.value = duration;
                     row.dataset.calculatedDuration = duration;
+
+                    // Update calculated duration display
+                    const calculatedDisplay = row.querySelector('.calculated-duration');
+                    if (calculatedDisplay) {
+                        calculatedDisplay.textContent =
+                            `${__('general.calculated')}: ${duration} ${__('general.days')}`;
+                    }
                 }
 
                 function handleDateChange() {
+                    calculateAllDatesAndDurations();
+                }
+
+                function handleDurationChange() {
+                    const manualDuration = parseInt(durationInput.value) || 0;
+                    row.dataset.calculatedDuration = manualDuration;
                     calculateAllDatesAndDurations();
                 }
 
@@ -478,14 +606,19 @@
                     updateDuration();
                     calculateAllDatesAndDurations();
                 });
+                durationInput.addEventListener('input', handleDurationChange);
                 predecessorSelect.addEventListener('change', calculateAllDatesAndDurations);
                 dependencyTypeSelect.addEventListener('change', calculateAllDatesAndDurations);
                 lagInput.addEventListener('input', calculateAllDatesAndDurations);
                 startDateInput.addEventListener('change', handleDateChange);
                 endDateInput.addEventListener('change', calculateAllDatesAndDurations);
 
-                updateDuration();
+                // Duplicate item functionality
+                row.querySelector('.duplicate-item').addEventListener('click', function() {
+                    duplicateItem(itemId);
+                });
 
+                // Remove item functionality
                 row.querySelector('.remove-item').addEventListener('click', function() {
                     const checkbox = document.querySelector(`input[value="${itemId}"].work-item-checkbox`);
                     if (checkbox) {
@@ -496,6 +629,134 @@
                     updatePredecessorsDropdowns();
                     calculateAllDatesAndDurations();
                 });
+
+                updateDuration();
+            }
+
+            // Duplicate item function
+            function duplicateItem(itemId) {
+                const originalRow = document.querySelector(`tr[data-item-id="${itemId}"]`);
+                if (!originalRow) return;
+
+                const originalItem = workItems.find(i => i.id == itemId);
+                if (!originalItem) return;
+
+                // Create new item ID (temporary for form)
+                const newItemId = 'dup_' + Date.now() + '_' + itemId;
+
+                const name = originalItem.name + ' - ' + __('general.copy');
+                const unit = originalItem.unit;
+
+                // Get values from original row
+                const originalTotalQty = originalRow.querySelector('.total-quantity').value;
+                const originalEstimatedQty = originalRow.querySelector('.estimated-daily-qty').value;
+                const originalDuration = originalRow.querySelector('.duration-input').value;
+                const originalNotes = originalRow.querySelector('.notes-textarea').value;
+                const originalLag = originalRow.querySelector('.lag-input').value;
+
+                const row = document.createElement('tr');
+                row.dataset.itemId = newItemId;
+
+                const rowCount = container.querySelectorAll('tr[data-item-id]').length;
+
+                row.innerHTML = `
+                    <td class="drag-handle text-center" style="cursor: move;">
+                        <i class="fas fa-grip-vertical text-muted"></i>
+                        <input type="hidden" class="item-order" name="items[${newItemId}][item_order]" value="${rowCount}">
+                    </td>
+                    <td>
+                        <input type="hidden" name="items[${newItemId}][work_item_id]" value="${itemId}">
+                        <div class="fw-semibold">${name}</div>
+                        <small class="text-muted">${__('general.base_duration')}: ${originalDuration} ${__('general.days')}</small>
+                    </td>
+                    <td><span class="badge bg-light text-dark">${unit}</span></td>
+                    <td>
+                        <input type="number" step="0.01" min="0"
+                               name="items[${newItemId}][total_quantity]"
+                               class="form-control form-control-sm total-quantity"
+                               value="${originalTotalQty}" >
+                    </td>
+                    <td>
+                        <input type="number" step="0.01" min="0"
+                               name="items[${newItemId}][estimated_daily_qty]"
+                               class="form-control form-control-sm estimated-daily-qty"
+                               value="${originalEstimatedQty}">
+                    </td>
+                    <td>
+                        <input type="number" step="1" min="0"
+                               name="items[${newItemId}][duration]"
+                               class="form-control form-control-sm duration-input"
+                               value="${originalDuration}">
+                        <div class="calculated-duration small text-muted mt-1"></div>
+                    </td>
+                    <td>
+                        <select name="items[${newItemId}][predecessor]" class="form-select form-select-sm predecessor-select">
+                            <option value="">{{ __('general.none') }}</option>
+                        </select>
+                    </td>
+                    <td>
+                        <select name="items[${newItemId}][dependency_type]" class="form-select form-select-sm dependency-type-select">
+                            <option value="end_to_start">${__('general.after_end')}</option>
+                            <option value="start_to_start">${__('general.after_start')}</option>
+                        </select>
+                    </td>
+                    <td>
+                        <input type="number" step="1"
+                               name="items[${newItemId}][lag]"
+                               class="form-control form-control-sm lag-input"
+                               value="${originalLag}"
+                               placeholder="${__('general.positive_or_negative')}">
+                        <small class="text-muted">${__('general.positive_or_negative')}</small>
+                    </td>
+                    <td>
+                        <textarea name="items[${newItemId}][notes]"
+                                  class="form-control form-control-sm notes-textarea"
+                                  rows="2"
+                                  placeholder="${__('general.notes_placeholder')}">${originalNotes}</textarea>
+                    </td>
+                    <td>
+                        <input type="date" name="items[${newItemId}][start_date]"
+                               class="form-control form-control-sm item-start-date-input" >
+                        <div class="calculated-start-date small text-muted mt-1"></div>
+                    </td>
+                    <td>
+                        <input type="date" name="items[${newItemId}][end_date]"
+                               class="form-control form-control-sm item-end-date-input" >
+                        <div class="calculated-end-date small text-muted mt-1"></div>
+                    </td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-success duplicate-item" title="${__('general.duplicate')}">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-danger remove-item" title="${__('general.remove')}">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+
+                container.appendChild(row);
+                updatePredecessorsDropdowns();
+                setupRowEventListeners(row, newItemId);
+                calculateAllDatesAndDurations();
+            }
+
+            // Helper function for translations in JavaScript
+            function __(key) {
+                const translations = {
+                    'general.base_duration': 'Base Duration',
+                    'general.days': 'days',
+                    'general.calculated': 'Calculated',
+                    'general.duplicate': 'Duplicate',
+                    'general.remove': 'Remove',
+                    'general.after_end': 'After End',
+                    'general.after_start': 'After Start',
+                    'general.positive_or_negative': 'Positive or negative',
+                    'general.notes_placeholder': 'Add notes...',
+                    'general.copy': 'Copy'
+                };
+                return translations[key] || key;
             }
 
             function updatePredecessorsDropdowns() {
@@ -509,7 +770,7 @@
                     allRows.forEach(otherRow => {
                         const otherItemId = otherRow.dataset.itemId;
                         if (otherItemId !== currentItemId) {
-                            const itemName = otherRow.querySelector('td:first-child .fw-semibold')
+                            const itemName = otherRow.querySelector('td:nth-child(2) .fw-semibold')
                                 .textContent;
                             const option = document.createElement('option');
                             option.value = otherItemId;
@@ -549,6 +810,10 @@
                     const lag = parseInt(row.querySelector('.lag-input').value) || 0;
                     let duration = parseInt(row.dataset.calculatedDuration) || 0;
                     if (duration === 0) {
+                        const durationInput = row.querySelector('.duration-input');
+                        duration = parseInt(durationInput?.value) || 0;
+                    }
+                    if (duration === 0) {
                         const originalItem = workItems.find(i => i.id == itemId);
                         duration = originalItem?.duration || 1;
                     }
@@ -561,14 +826,14 @@
                         duration,
                         predecessorId,
                         dependencyType,
-                        lag, // هذا lag للبند الحالي
+                        lag,
                         startDate: startDateInput.value ? new Date(startDateInput.value) : null,
                         endDate: endDateInput.value ? new Date(endDateInput.value) : null,
                         calculated: false
                     });
                 });
 
-                // Build dependency graph - هنا بيكون الـ lag للبند الحالي هو اللي بيأثر على البند اللي بعده
+                // Build dependency graph
                 const dependencyGraph = new Map();
                 itemsData.forEach((data, itemId) => {
                     if (data.predecessorId && itemsData.has(data.predecessorId)) {
@@ -578,7 +843,7 @@
                         dependencyGraph.get(data.predecessorId).push({
                             successorId: itemId,
                             dependencyType: data.dependencyType,
-                            lag: itemsData.get(data.predecessorId).lag // ✅ التصحيح: استخدام lag الخاص بالـ predecessor (البند السابق)
+                            lag: data.lag
                         });
                     }
                 });
@@ -618,7 +883,6 @@
                                 if (!visited.has(successorId)) {
                                     let baseDate;
 
-                                    // ✅ تحديد نوع العلاقة
                                     if (successorInfo.dependencyType === 'start_to_start') {
                                         baseDate = currentItem.startDate;
                                     } else { // end_to_start
@@ -626,23 +890,20 @@
                                     }
 
                                     if (baseDate) {
-                                        // ✅ التصحيح: استخدام lag من successorInfo (اللي هو lag البند السابق)
                                         successor.startDate = new Date(baseDate);
                                         successor.startDate.setDate(successor.startDate.getDate() +
                                             successorInfo.lag);
 
-                                        // اضبطها على يوم عمل لو وقعت في إجازة
+                                        // Adjust to working day
                                         successor.startDate = adjustToWorkingDay(successor.startDate,
                                             weeklyHolidays);
 
-                                        // end date = start date + duration - 1 أيام عمل
                                         successor.endDate = calculateWorkingEndDate(successor.startDate,
                                             successor.duration, weeklyHolidays);
 
                                         successor.calculated = true;
                                         updateDateDisplay(successor);
 
-                                        // ✅ تحذير لو التاريخ قبل بداية المشروع
                                         if (successor.startDate < projectStartDate) {
                                             console.warn(
                                                 `Item ${successorId} start date is before project start date`
@@ -815,92 +1076,22 @@
                 const item = workItems.find(i => i.id == projectItem.work_item_id);
                 if (!item) return;
 
-                const row = document.createElement('tr');
-                row.dataset.itemId = projectItem.work_item_id;
-
-                row.innerHTML = `
-                    <td>
-                        <input type="hidden" name="items[${projectItem.work_item_id}][work_item_id]" value="${projectItem.work_item_id}">
-                        <div class="fw-semibold">${item.name}</div>
-                        <small class="text-muted">Base Duration: ${item.duration || 0} days</small>
-                    </td>
-                    <td><span class="badge bg-light text-dark">${item.unit}</span></td>
-                    <td>
-                        <input type="number" step="0.01" min="0"
-                               name="items[${projectItem.work_item_id}][total_quantity]"
-                               class="form-control form-control-sm total-quantity"
-                               value="${projectItem.total_quantity || 0}">
-                    </td>
-                    <td>
-                        <input type="number" step="0.01" min="0"
-                               name="items[${projectItem.work_item_id}][estimated_daily_qty]"
-                               class="form-control form-control-sm estimated-daily-qty"
-                               value="${projectItem.estimated_daily_qty || 0}">
-                    </td>
-                    <td class="item-duration text-center fw-bold text-success">${item.duration || 0}</td>
-                    <td>
-                        <select name="items[${projectItem.work_item_id}][predecessor]" class="form-select form-select-sm predecessor-select">
-                            <option value="">{{ __('general.none') }}</option>
-                        </select>
-                    </td>
-                    <td>
-                        <select name="items[${projectItem.work_item_id}][dependency_type]" class="form-select form-select-sm dependency-type-select">
-                            <option value="end_to_start" ${(projectItem.dependency_type || 'end_to_start') === 'end_to_start' ? 'selected' : ''}>
-                                {{ __('general.after_end') }}
-                            </option>
-                            <option value="start_to_start" ${(projectItem.dependency_type || 'end_to_start') === 'start_to_start' ? 'selected' : ''}>
-                                {{ __('general.after_start') }}
-                            </option>
-                        </select>
-                    </td>
-                    <td>
-                        <input type="number" step="1"
-                               name="items[${projectItem.work_item_id}][lag]"
-                               class="form-control form-control-sm lag-input"
-                               value="${projectItem.lag || 0}"
-                               placeholder="{{ __('general.positive_or_negative') }}">
-                        <small class="text-muted">{{ __('general.positive_or_negative') }}</small>
-                    </td>
-                    <td>
-                        <input type="date" name="items[${projectItem.work_item_id}][start_date]"
-                               class="form-control form-control-sm item-start-date-input"
-                               value="${projectItem.start_date ? new Date(projectItem.start_date).toISOString().split('T')[0] : ''}">
-                        <div class="calculated-start-date small text-muted mt-1"></div>
-                    </td>
-                    <td>
-                        <input type="date" name="items[${projectItem.work_item_id}][end_date]"
-                               class="form-control form-control-sm item-end-date-input"
-                               value="${projectItem.end_date ? new Date(projectItem.end_date).toISOString().split('T')[0] : ''}">
-                        <div class="calculated-end-date small text-muted mt-1"></div>
-                    </td>
-                    <td>
-                        <button type="button" class="btn btn-sm btn-outline-danger remove-item">
-                            <i class="fas fa-times"></i>
-                        </button>
-                    </td>
-                `;
-
-                container.appendChild(row);
-
-                // Set initial calculated duration
-                const totalQty = parseFloat(projectItem.total_quantity) || 0;
-                const estimatedQty = parseFloat(projectItem.estimated_daily_qty) || 0;
-                let duration = 0;
-
-                if (totalQty > 0 && estimatedQty > 0) {
-                    duration = Math.ceil(totalQty / estimatedQty);
-                } else {
-                    duration = item.duration || 0;
-                }
-
-                row.querySelector('.item-duration').textContent = duration;
-                row.dataset.calculatedDuration = duration;
-
-                // Add event listeners
-                setupRowEventListeners(row, projectItem.work_item_id);
+                addItemToContainer(projectItem.work_item_id, '', null, null, {
+                    total_quantity: projectItem.total_quantity,
+                    estimated_daily_qty: projectItem.estimated_daily_qty,
+                    duration: projectItem.duration,
+                    predecessor: projectItem.predecessor,
+                    dependency_type: projectItem.dependency_type,
+                    lag: projectItem.lag,
+                    notes: projectItem.notes,
+                    item_order: projectItem.item_order,
+                    start_date: projectItem.start_date,
+                    end_date: projectItem.end_date
+                });
 
                 // تحديد الـ checkbox المقابل
-                const checkbox = document.querySelector(`input[value="${projectItem.work_item_id}"].work-item-checkbox`);
+                const checkbox = document.querySelector(
+                    `input[value="${projectItem.work_item_id}"].work-item-checkbox`);
                 if (checkbox) {
                     checkbox.checked = true;
                     updateWorkItemStyle(checkbox);
@@ -915,7 +1106,8 @@
                 // Set predecessors after all items are loaded
                 projectItems.forEach(projectItem => {
                     if (projectItem.predecessor) {
-                        const row = document.querySelector(`tr[data-item-id="${projectItem.work_item_id}"]`);
+                        const row = document.querySelector(
+                            `tr[data-item-id="${projectItem.work_item_id}"]`);
                         if (row) {
                             const predecessorSelect = row.querySelector('.predecessor-select');
                             if (predecessorSelect) {
@@ -941,64 +1133,14 @@
                 }
             });
 
+            // Note: Removed keydown prevention to allow form submission
+
+            // Simple form submission - no validation blocks
             document.getElementById('projectForm').addEventListener('submit', function(e) {
-                const isDraft = e.submitter && e.submitter.name === 'save_as_draft';
-
-                if (isDraft) {
-                    // للمسودة نتأكد فقط من وجود اسم المشروع
-                    const projectName = document.querySelector('input[name="name"]').value;
-                    if (!projectName.trim()) {
-                        e.preventDefault();
-                        alert('{{ __('general.project_name_required') }}');
-                        return false;
-                    }
-                    return true; // نسمح بالحفظ
-                }
-                const checkedEmployees = document.querySelectorAll('input[name="employees[]"]:checked');
-                if (checkedEmployees.length === 0) {
-                    e.preventDefault();
-                    alert('{{ __('general.select_at_least_one_employee') }}');
-                    return false;
-                }
-                const selectedItems = container.querySelectorAll('tr[data-item-id]');
-                if (selectedItems.length === 0) {
-                    e.preventDefault();
-                    alert('{{ __('general.select_at_least_one_work_item') }}');
-                    return false;
-                }
-                let hasInvalidDates = false;
-                let hasDateBeforeProjectStart = false;
-
-                selectedItems.forEach(row => {
-                    const startDateInput = row.querySelector('.item-start-date-input');
-                    const endDateInput = row.querySelector('.item-end-date-input');
-                    const projectStartDate = new Date(document.getElementById('start_date').value);
-                    const itemStartDate = new Date(startDateInput.value);
-
-                    if (!startDateInput || !startDateInput.value || !endDateInput || !endDateInput
-                        .value) {
-                        hasInvalidDates = true;
-                    }
-
-                    if (itemStartDate < projectStartDate) {
-                        hasDateBeforeProjectStart = true;
-                    }
-                });
-
-                if (hasInvalidDates) {
-                    e.preventDefault();
-                    alert('{{ __('general.please_set_dates_for_all_items') }}');
-                    return false;
-                }
-
-                if (hasDateBeforeProjectStart) {
-                    const proceed = confirm(
-                        '{{ __('general.some_items_start_before_project_start_date_continue') }}');
-                    if (!proceed) {
-                        e.preventDefault();
-                        return false;
-                    }
-                }
+                console.log('Form is submitting!');
+                console.log('Action:', this.action);
+                console.log('Method:', this.method);
+                // Allow form to submit normally
             });
         });
     </script>
@@ -1100,13 +1242,40 @@
             font-size: 0.7rem;
         }
 
-        /* Weekly holidays checkboxes styling */
+        .drag-handle {
+            cursor: move;
+            color: #6c757d;
+        }
+
+        .sortable-table tr {
+            cursor: move;
+        }
+
+        .sortable-table tr.sortable-ghost {
+            opacity: 0.4;
+        }
+
+        .notes-textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
         .weekly-holiday-checkbox {
             margin-right: 0.25rem;
         }
 
         .form-check-label.small {
             font-size: 0.8rem;
+        }
+
+        .nav-tabs .nav-link.active {
+            background-color: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+        }
+
+        .nav-tabs .nav-link {
+            color: #6c757d;
         }
     </style>
 @endsection
