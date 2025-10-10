@@ -21,6 +21,10 @@ class DatabaseSeeder extends Seeder
             RolesAndPermissionsSeeder::class,
         ]);
 
+              $this->call([
+                AddBackupAndProjectsPermissionsSeeder::class,
+        ]);
+
         // $this->call([
         //     ActivityLogSeeder::class,
         // ]);
