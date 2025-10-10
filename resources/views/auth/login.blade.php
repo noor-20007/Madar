@@ -7,7 +7,7 @@
             <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
                 <!-- Header with gradient background -->
                 <div class="card-header text-center text-white rounded-0 border-0 py-4"
-                     style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                     style="background: linear-gradient(135deg,rgb(255, 0, 149) 0%,rgb(190, 0, 73) 100%);">
                     <div class="mb-3">
                         <i class="fas fa-user-circle fa-3x text-white-50"></i>
                     </div>
