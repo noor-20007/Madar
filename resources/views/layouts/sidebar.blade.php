@@ -21,13 +21,14 @@
                 </li>
             @endcan
 
-            <li class="nav-item">
-                <a class="nav-link text-dark {{ request()->routeIs('daily-progress.*') ? 'active' : '' }}"
-                    href="{{ route('daily-progress.create') }}">
-                    <i class="fas fa-calendar-day me-2"></i> {{ __('general.daily_progress') }}
-                </a>
-            </li>
-
+            @can('dailyprogress-create')
+                <li class="nav-item">
+                    <a class="nav-link text-dark {{ request()->routeIs('daily-progress.*') ? 'active' : '' }}"
+                        href="{{ route('daily-progress.create') }}">
+                        <i class="fas fa-calendar-day me-2"></i> {{ __('general.daily_progress') }}
+                    </a>
+                </li>
+            @endcan
             @can('users-list')
                 <li class="nav-item">
                     <a class="nav-link text-dark {{ request()->routeIs('clients.*') ? 'active' : '' }}"
@@ -44,6 +45,15 @@
                         <i class="fas fa-user-tie me-2"></i> {{ __('general.employees') }}
                     </a>
                 </li>
+            @endcan
+            @can('categories-list')
+            <li class="nav-item">
+                <a href="{{ route('categories.index') }}"
+                    class="nav-link {{ request()->routeIs('categories.*') ? 'active' : '' }}">
+                    <i class="fas fa-layer-group"></i>
+                    <span>{{ __('general.categories') }}</span>
+                </a>
+            </li>
             @endcan
 
             @can('items-list')
@@ -74,18 +84,29 @@
 
             @can('activity-logs-list')
                 <li class="nav-item">
-                    <a class="nav-link text-dark {{ request()->routeIs('activity-logs.*') ? 'active' : '' }}" href="{{ route('activity-logs.index') }}">
+                    <a class="nav-link text-dark {{ request()->routeIs('activity-logs.*') ? 'active' : '' }}"
+                        href="{{ route('activity-logs.index') }}">
                         <i class="fas fa-history me-2"></i> {{ __('activity-logs.activity_logs_nav') }}
                     </a>
                 </li>
             @endcan
             @can('recycle-bin-list')
-            <li class="nav-item">
-                <a class="nav-link text-dark {{ request()->routeIs('recycle-bin.*') ? 'active' : '' }}" href="{{ route('recycle-bin.index') }}">
-                    <i class="fas fa-trash-alt me-2"></i>{{ __('general.recycle_bin_title') }}
-                </a>
-            </li>
+                <li class="nav-item">
+                    <a class="nav-link text-dark {{ request()->routeIs('recycle-bin.*') ? 'active' : '' }}"
+                        href="{{ route('recycle-bin.index') }}">
+                        <i class="fas fa-trash-alt me-2"></i>{{ __('general.recycle_bin_title') }}
+                    </a>
+                </li>
             @endcan
+            @can('backup-view')
+                <li class="nav-item">
+                    <a class="nav-link text-dark {{ request()->routeIs('export.page') ? 'active' : '' }}"
+                        href="{{ route('export.page') }}">
+                        <i class="fas fa-database me-2"></i> {{ __('general.backup') }}
+                    </a>
+                </li>
+            @endcan
+
 
 
         </ul>

@@ -89,6 +89,18 @@
             padding: 0.75rem 2rem;
             font-weight: 600;
         }
+
+        .calculated-field {
+            background-color: #f8f9fa;
+            border-color: #e9ecef;
+            color: #6c757d;
+            font-weight: 600;
+        }
+
+        .divider {
+            border-top: 2px dashed #e5e7eb;
+            margin: 2rem 0;
+        }
     </style>
 
     <div class="container">
@@ -99,48 +111,46 @@
             <div class="card-body">
                 <form action="{{ route('work-items.store') }}" method="POST">
                     @csrf
+
                     <div class="row mb-4">
                         <div class="col-md-6 mb-3">
                             <label class="form-label">{{ __('general.item_name') }}</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-tag"></i></span>
-                                <input type="text" name="name" class="form-control" required>
+                                <input type="text" name="name" class="form-control" value="{{ old('name') }}"
+                                    required>
                             </div>
                         </div>
+
                         <div class="col-md-6 mb-3">
                             <label class="form-label">{{ __('general.unit_of_measurement') }}</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-ruler"></i></span>
-                                <input type="text" name="unit" class="form-control" required>
-                                {{--
-                            <select name="unit" class="form-select" required>
-                                <option value="">{{ __('general.select_unit') }}</option>
-                                <option value="NOS">{{ __('general.nos') }}</option>
-                                <option value="M3">{{ __('general.m3') }}</option>
-                                <option value="TCM">{{ __('general.tcm') }}</option>
-                                <option value="Liter">{{ __('general.liter') }}</option>
-                                <option value="Meter">{{ __('general.meter') }}</option>
-                            </select>
-                            --}}
+                                <input type="text" name="unit" class="form-control" value="{{ old('unit') }}"
+                                    required>
                             </div>
                         </div>
                     </div>
-                    <div class="mb-3">
-                        <label for="expected_quantity_per_day" class="form-label">
-                            {{ __('general.expected_quantity_per_day') }}
-                        </label>
-                        <input type="number" name="expected_quantity_per_day" id="expected_quantity_per_day"
-                            class="form-control"
-                            value="{{ old('expected_quantity_per_day', $workItem->expected_quantity_per_day ?? '') }}">
-                    </div>
 
+                    <div class="mb-4">
+                        <label class="form-label">{{ __('general.category') }}</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-layer-group"></i></span>
+                            <select name="category_id" class="form-select" required>
+                                <option value="">{{ __('general.choose_category') }}</option>
+                                @foreach ($categories as $category)
+                                    <option value="{{ $category->id }}"
+                                        {{ old('category_id') == $category->id ? 'selected' : '' }}>
+                                        {{ $category->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
 
                     <div class="mb-4">
                         <label class="form-label">{{ __('general.description') }}</label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-align-left"></i></span>
-                            <textarea name="description" class="form-control" rows="3"></textarea>
-                        </div>
+                        <textarea name="description" class="form-control" rows="3">{{ old('description') }}</textarea>
                     </div>
 
                     <div class="text-end mt-4">
@@ -152,7 +162,10 @@
                         </a>
                     </div>
                 </form>
+
             </div>
         </div>
     </div>
+
+
 @endsection

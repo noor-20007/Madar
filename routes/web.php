@@ -1,4 +1,3 @@
-
 <?php
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
@@ -8,7 +7,7 @@ use App\Http\Controllers\WorkItemController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ProjectItemController;
-
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\LangController;
 use App\Http\Controllers\LocalizationController;
 use App\Http\Controllers\ProjectTemplateController;
@@ -19,9 +18,34 @@ use Spatie\Permission\Models\Permission;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Mail;
 use App\Http\Controllers\RecycleBinController;
+use App\Http\Controllers\DataExportController;
 
-// حل رقم 1: تجربة SMTP Gmail بـ SSL بدلاً من TLS
+Route::get('/projects/drafts', [ProjectController::class, 'drafts'])
+    ->name('projects.drafts');
 
+    Route::post('/projects/{project}/publish', [ProjectController::class, 'publishDraft'])
+        ->name('projects.publish')
+        ->middleware('can:projects-edit');
+
+    // باقي الـ routes...
+Route::delete('/recycle-bin/{id}/permanent-delete', [RecycleBinController::class, 'permanentDelete'])
+    ->name('recycle-bin.permanent-delete');
+
+
+Route::get('/projects/{project}/gantt', [ProjectController::class, 'ganttChart'])
+    ->name('projects.gantt');
+
+Route::get('/projects/{project}/gantt-data', [ProjectController::class, 'ganttData'])
+    ->name('projects.gantt.data');
+Route::get('/export', function () {
+    return view('export'); // resources/views/export.blade.php
+})->name('export.page');
+
+// زرار تصدير كل البيانات (zip)
+Route::get('/export-data', [DataExportController::class, 'exportAllData'])->name('export.data');
+
+// زرار تصدير SQL dump
+Route::get('/export-sql', [DataExportController::class, 'exportSqlDump'])->name('export.sql');
 
 
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -37,6 +61,20 @@ Route::resource('daily-progress', DailyProgressController::class);
 // JSON: جلب بنود القالب للاستخدام في AJAX عند إنشاء مشروع
 Route::get('project-templates/{project_template}/items', [ProjectTemplateController::class, 'items'])
     ->name('project-templates.items');
+
+// JSON: جلب بيانات القالب مع الفئات للاستخدام في المشروع
+Route::get('project-templates/{project_template}/data', [ProjectTemplateController::class, 'getTemplateData'])
+    ->name('project-templates.data');
+
+// Save project as template
+Route::post('/projects/{project}/save-as-template', [ProjectController::class, 'saveAsTemplate'])
+    ->name('projects.save-as-template')
+    ->middleware('can:project-templates-create');
+
+// Reorder template items
+Route::post('/project-templates/{project_template}/reorder-items', [ProjectTemplateController::class, 'reorderItems'])
+    ->name('project-templates.reorder-items')
+    ->middleware('can:project-templates-edit');
 Route::middleware(['guest'])->group(function () {
     Route::get('/login', [App\Http\Controllers\Auth\LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [App\Http\Controllers\Auth\LoginController::class, 'login']);
@@ -123,6 +161,10 @@ Route::prefix('activity-logs')->middleware('auth')->name('activity-logs.')->grou
     Route::get('/api/activities', [App\Http\Controllers\ActivityLogController::class, 'getActivities'])->name('api.activities');
 });
 
+Route::get('/projects/{project}/dashboard', [ProjectController::class, 'dashboard'])
+    ->name('projects.dashboard')
+    ->middleware('auth');
+
 // Test Activity Logs Route
 Route::get('/test-activity-logs', function () {
     return view('activity-logs.test');
@@ -133,3 +175,8 @@ Route::group(['middleware' => 'auth'], function () {
     Route::get('/recycle-bin/restore/{type}/{id}', [RecycleBinController::class, 'restore'])->name('recycle-bin.restore');
     Route::get('/recycle-bin/force-delete/{type}/{id}', [RecycleBinController::class, 'forceDelete'])->name('recycle-bin.force-delete');
 });
+
+Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
+Route::resource('categories', CategoryController::class)->except(['show']);
+Route::resource('categories', CategoryController::class);
+Route::post('/work-items/reorder', [WorkItemController::class, 'reorder'])->name('work-items.reorder');

@@ -4,19 +4,26 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-
 class ProjectItem extends Model
 {
-
     protected $fillable = [
         'project_id',
         'work_item_id',
         'total_quantity',
         'completed_quantity',
+        'remaining_quantity',
         'start_date',
         'end_date',
+        'planned_end_date',
         'daily_quantity',
-        'estimated_daily_qty', // ✅ لازم يكون هنا
+        'estimated_daily_qty',
+        'duration',
+        'shift',
+        'lag',
+        'notes',
+        'item_order',
+        'predecessor',
+        'dependency_type',
     ];
 
     public function project()
@@ -26,7 +33,12 @@ class ProjectItem extends Model
 
     public function workItem()
     {
-        return $this->belongsTo(WorkItem::class)->withTrashed();;
+        return $this->belongsTo(WorkItem::class)->withTrashed();
+    }
+
+    public function dailyProgresses()
+    {
+        return $this->hasMany(DailyProgress::class);
     }
 
     public function dailyProgress()
@@ -34,9 +46,108 @@ class ProjectItem extends Model
         return $this->hasMany(DailyProgress::class);
     }
 
-    // حساب النسبة المئوية للإنجاز
+    /**
+     * Get predecessor item
+     */
+    public function predecessorItem()
+    {
+        return $this->belongsTo(ProjectItem::class, 'predecessor', 'id');
+    }
+
+    /**
+     * Get successor items
+     */
+    public function successorItems()
+    {
+        return $this->hasMany(ProjectItem::class, 'predecessor', 'id');
+    }
+
+    /**
+     * Calculate completion percentage
+     */
     public function getCompletionPercentageAttribute()
     {
+        if ($this->total_quantity == 0) {
+            return 0;
+        }
         return ($this->completed_quantity / $this->total_quantity) * 100;
+    }
+
+    /**
+     * Check if item has notes
+     */
+    public function getHasNotesAttribute()
+    {
+        return !empty($this->notes);
+    }
+
+    /**
+     * Calculate actual duration based on start and end dates
+     */
+    public function getActualDurationAttribute()
+    {
+        if (!$this->start_date || !$this->end_date) {
+            return 0;
+        }
+
+        $start = \Carbon\Carbon::parse($this->start_date);
+        $end = \Carbon\Carbon::parse($this->end_date);
+
+        return $start->diffInDays($end) + 1; // Include both start and end days
+    }
+
+    /**
+     * Calculate duration variance
+     */
+    public function getDurationVarianceAttribute()
+    {
+        return $this->actual_duration - $this->duration;
+    }
+
+    /**
+     * Scope for items with predecessors
+     */
+    public function scopeWithPredecessors($query)
+    {
+        return $query->whereNotNull('predecessor');
+    }
+
+    /**
+     * Scope for items without predecessors
+     */
+    public function scopeWithoutPredecessors($query)
+    {
+        return $query->whereNull('predecessor');
+    }
+
+    /**
+     * Scope for items with lag
+     */
+    public function scopeWithLag($query)
+    {
+        return $query->where('lag', '!=', 0);
+    }
+
+    /**
+     * Scope for items with notes
+     */
+    public function scopeWithNotes($query)
+    {
+        return $query->whereNotNull('notes');
+    }
+
+    /**
+     * Duplicate the item
+     */
+    public function duplicate($newProjectId = null)
+    {
+        $newItem = $this->replicate();
+        $newItem->project_id = $newProjectId ?: $this->project_id;
+        $newItem->completed_quantity = 0;
+        $newItem->remaining_quantity = $this->total_quantity;
+        $newItem->item_order = $this->item_order + 1;
+        $newItem->save();
+
+        return $newItem;
     }
 }

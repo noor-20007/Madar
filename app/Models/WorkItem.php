@@ -4,17 +4,27 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+
 class WorkItem extends Model
 {
     use SoftDeletes;
     protected $fillable = [
-        'name',
-        'unit',
-        'description',
-        'expected_quantity_per_day'
+    'name',
+    'unit',
+    'description',
+    'category_id',
 
-    ];
+];
+
+public function category()
+{
+    return $this->belongsTo(WorkItemCategory::class, 'category_id');
+}
+
+
+    // العلاقة مع البند السابق (إذا كان predecessor_id في نفس الجدول)
 
     // العلاقة مع ProjectItem (بنود المشروع)
     public function projectItems(): HasMany
@@ -27,4 +37,5 @@ class WorkItem extends Model
     {
         return $this->hasMany(TemplateItem::class);
     }
+
 }

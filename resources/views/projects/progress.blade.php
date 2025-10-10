@@ -85,226 +85,263 @@
             </div>
             <hr>
         </div>
-<!-- Performance Indicators -->
-<div class="row no-print mb-4">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="card-title">{{ __('general.performance_indicators') }}</h5>
-            </div>
-            <div class="card-body">
-                <div class="d-flex gap-4">
-                    <div class="d-flex align-items-center">
-                        <span class="key-color me-2" style="background-color: #dcfce7;"></span>
-                        <span>{{ __('general.above_expected') }}</span>
-                        <i class="fas fa-arrow-up text-success ms-2"></i>
+
+        <!-- Performance Indicators -->
+        <div class="row no-print mb-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title">{{ __('general.performance_indicators') }}</h5>
                     </div>
-                    <div class="d-flex align-items-center">
-                        <span class="key-color me-2" style="background-color: #fee2e2;"></span>
-                        <span>{{ __('general.below_expected') }}</span>
-                        <i class="fas fa-arrow-down text-danger ms-2"></i>
-                    </div>
-                    <div class="d-flex align-items-center">
-                        <span class="key-color me-2" style="background-color: #fef3c7;"></span>
-                        <span>{{ __('general.equal_expected') }}</span>
-                        <i class="fas fa-equals text-warning ms-2"></i>
+                    <div class="card-body">
+                        <div class="d-flex gap-4">
+                            <div class="d-flex align-items-center">
+                                <span class="key-color me-2" style="background-color: #dcfce7;"></span>
+                                <span>{{ __('general.above_expected') }}</span>
+                                <i class="fas fa-arrow-up text-success ms-2"></i>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <span class="key-color me-2" style="background-color: #fee2e2;"></span>
+                                <span>{{ __('general.below_expected') }}</span>
+                                <i class="fas fa-arrow-down text-danger ms-2"></i>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <span class="key-color me-2" style="background-color: #fef3c7;"></span>
+                                <span>{{ __('general.equal_expected') }}</span>
+                                <i class="fas fa-equals text-warning ms-2"></i>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
-</div>
 
-<!-- Progress Table -->
-<div class="card printable-area">
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-bordered mb-0 progress-table">
-                <thead>
-                    <tr class="table-header">
-                        <th rowspan="2">SL</th>
-                        <th rowspan="2">{{ __('general.activity_description') }}</th>
-                        <th rowspan="2">{{ __('general.total_quantity') }}</th>
-                        <th rowspan="2">{{ __('general.unit') }}</th>
-                        <th colspan="4">{{ __('general.previous') }}</th>
-                        <th colspan="4">{{ __('general.current') }}</th>
-                        <th colspan="4">{{ __('general.completed') }}</th>
-                        <th colspan="2">{{ __('general.remaining') }}</th>
-                        <th rowspan="2">{{ __('general.target_completion_date') }}</th>
-                    </tr>
-                    <tr class="table-header">
-                        <th class="prev-planned">{{ __('general.planned_qty') }}</th>
-                        <th class="prev-planned-percent">{{ __('general.planned_percent') }}</th>
-                        <th class="prev-actual">{{ __('general.actual_qty') }}</th>
-                        <th class="prev-actual">{{ __('general.actual_percent') }}</th>
+        <!-- Progress Table -->
+        <div class="card printable-area">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-bordered mb-0 progress-table">
+                        <thead>
+                            <tr class="table-header">
+                                <th rowspan="2" class="sl-header">SL</th>
+                                <th rowspan="2" class="activity-header">{{ __('general.activity_description') }}</th>
+                                <th rowspan="2" class="totalQty-header">{{ __('general.total_quantity') }}</th>
+                                <th rowspan="2" class="unit-header">{{ __('general.unit') }}</th>
+                                <th colspan="4" class="prev-header">{{ __('general.previous') }}</th>
+                                <th colspan="4" class="curr-header">{{ __('general.current') }}</th>
+                                <th colspan="4" class="comp-header">{{ __('general.completed') }}</th>
+                                <th colspan="2" class="remaining-header">{{ __('general.remaining') }}</th>
+                                <th rowspan="2" class="target-header">{{ __('general.target_completion_date') }}</th>
+                            </tr>
+                            <tr class="table-header">
+                                <th class="planned-cell">{{ __('general.planned_qty') }}</th>
+                                <th class="planned-cell">{{ __('general.planned_percent') }}</th>
+                                <th class="actual-cell">{{ __('general.actual_qty') }}</th>
+                                <th class="actual-cell">{{ __('general.actual_percent') }}</th>
 
-                        <th class="curr-planned">{{ __('general.planned_qty') }}</th>
-                        <th class="curr-planned-percent">{{ __('general.planned_percent') }}</th>
-                        <th class="curr-actual">{{ __('general.actual_qty') }}</th>
-                        <th class="curr-actual">{{ __('general.actual_percent') }}</th>
+                                <th class="planned-cell">{{ __('general.planned_qty') }}</th>
+                                <th class="planned-cell">{{ __('general.planned_percent') }}</th>
+                                <th class="actual-cell">{{ __('general.actual_qty') }}</th>
+                                <th class="actual-cell">{{ __('general.actual_percent') }}</th>
 
-                        <th class="comp-planned">{{ __('general.planned_qty') }}</th>
-                        <th class="comp-planned-percent">{{ __('general.planned_percent') }}</th>
-                        <th class="comp-actual">{{ __('general.actual_qty') }}</th>
-                        <th class="comp-actual">{{ __('general.actual_percent') }}</th>
+                                <th class="planned-cell">{{ __('general.planned_qty') }}</th>
+                                <th class="planned-cell">{{ __('general.planned_percent') }}</th>
+                                <th class="actual-cell">{{ __('general.actual_qty') }}</th>
+                                <th class="actual-cell">{{ __('general.actual_percent') }}</th>
 
-                        <th class="remaining-cell">{{ __('general.qty_remaining') }}</th>
-                        <th class="remaining-cell">{{ __('general.percent_remaining') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($project->items as $index => $item)
-                        @php
-                            $today = \Carbon\Carbon::today();
-                            $fromDateObj = \Carbon\Carbon::parse($fromDate);
-                            $toDateObj   = \Carbon\Carbon::parse($toDate);
+                                <th class="remaining-cell">{{ __('general.qty_remaining') }}</th>
+                                <th class="remaining-cell">{{ __('general.percent_remaining') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($project->items as $index => $item)
+                                @php
+                                    $today = \Carbon\Carbon::today();
+                                    $fromDateObj = \Carbon\Carbon::parse($fromDate);
+                                    $toDateObj = \Carbon\Carbon::parse($toDate);
 
-                            // item start/end date (لو مش موجودة fallback على المشروع)
-                            $itemStartDate = $item->start_date ? \Carbon\Carbon::parse($item->start_date) : $projectStartDate;
-                            $itemEndDate   = $item->end_date   ? \Carbon\Carbon::parse($item->end_date)   : $projectEndDate;
+                                    // item start/end date (لو مش موجودة fallback على المشروع)
+                                    $itemStartDate = $item->start_date
+                                        ? \Carbon\Carbon::parse($item->start_date)
+                                        : $projectStartDate;
+                                    $itemEndDate = $item->end_date
+                                        ? \Carbon\Carbon::parse($item->end_date)
+                                        : $projectEndDate;
 
-                            // Progress data
-                            $previousProgress = $item->dailyProgress()
-                                ->where('progress_date', '<', $today->format('Y-m-d'))
-                                ->sum('quantity') ?? 0;
+                                    // Progress data
+                                    $previousProgress =
+                                        $item
+                                            ->dailyProgress()
+                                            ->where('progress_date', '<', $today->format('Y-m-d'))
+                                            ->sum('quantity') ?? 0;
 
-                            $currentProgress = 0;
-                            if ($today->between($fromDateObj, $toDateObj)) {
-                                $currentProgress = $item->dailyProgress()
-                                    ->where('progress_date', $today->format('Y-m-d'))
-                                    ->sum('quantity') ?? 0;
-                            }
+                                    $currentProgress = 0;
+                                    if ($today->between($fromDateObj, $toDateObj)) {
+                                        $currentProgress =
+                                            $item
+                                                ->dailyProgress()
+                                                ->where('progress_date', $today->format('Y-m-d'))
+                                                ->sum('quantity') ?? 0;
+                                    }
 
-                            $totalCompleted = $item->dailyProgress()
-                                ->where('progress_date', '<=', $toDate)
-                                ->sum('quantity') ?? 0;
+                                    $totalCompleted =
+                                        $item
+                                            ->dailyProgress()
+                                            ->where('progress_date', '<=', $toDate)
+                                            ->sum('quantity') ?? 0;
 
-                            $remaining = max($item->total_quantity - $totalCompleted, 0);
+                                    $remaining = max($item->total_quantity - $totalCompleted, 0);
 
-                            // Planned calculations
-                            $totalItemDays = $itemStartDate->diffInDays($itemEndDate) + 1;
-                            $dailyPlannedQuantity = $totalItemDays > 0 ? $item->total_quantity / $totalItemDays : 0;
+                                    // Planned calculations
+                                    $totalItemDays = $itemStartDate->diffInDays($itemEndDate) + 1;
+                                    $dailyPlannedQuantity =
+                                        $totalItemDays > 0 ? $item->total_quantity / $totalItemDays : 0;
 
-                            $daysUntilFromDate = max($itemStartDate->diffInDays($fromDateObj) + 1, 0);
-                            $plannedUntilFromDate = min($daysUntilFromDate * $dailyPlannedQuantity, $item->total_quantity);
+                                    $daysUntilFromDate = max($itemStartDate->diffInDays($fromDateObj) + 1, 0);
+                                    $plannedUntilFromDate = min(
+                                        $daysUntilFromDate * $dailyPlannedQuantity,
+                                        $item->total_quantity,
+                                    );
 
-                            $plannedToday = 0;
-                            if ($today->between($fromDateObj, $toDateObj) && $today->between($itemStartDate, $itemEndDate)) {
-                                $plannedToday = $dailyPlannedQuantity;
-                            }
+                                    $plannedToday = 0;
+                                    if (
+                                        $today->between($fromDateObj, $toDateObj) &&
+                                        $today->between($itemStartDate, $itemEndDate)
+                                    ) {
+                                        $plannedToday = $dailyPlannedQuantity;
+                                    }
 
-                            $daysUntilToDate = min($itemStartDate->diffInDays($toDateObj) + 1, $totalItemDays);
-                            $plannedTotalQuantity = min($daysUntilToDate * $dailyPlannedQuantity, $item->total_quantity);
+                                    $daysUntilToDate = min($itemStartDate->diffInDays($toDateObj) + 1, $totalItemDays);
+                                    $plannedTotalQuantity = min(
+                                        $daysUntilToDate * $dailyPlannedQuantity,
+                                        $item->total_quantity,
+                                    );
 
-                            // Percentages
-                            $previousProgressPercentage = round(
-                                $item->total_quantity > 0 ? min(($previousProgress / $item->total_quantity) * 100, 100) : 0,
-                            );
+                                    // Percentages
+                                    $previousProgressPercentage = round(
+                                        $item->total_quantity > 0
+                                            ? min(($previousProgress / $item->total_quantity) * 100, 100)
+                                            : 0,
+                                    );
 
-                            $currentProgressPercentage = round(
-                                $item->total_quantity > 0 ? min(($currentProgress / $item->total_quantity) * 100, 100) : 0,
-                            );
+                                    $currentProgressPercentage = round(
+                                        $item->total_quantity > 0
+                                            ? min(($currentProgress / $item->total_quantity) * 100, 100)
+                                            : 0,
+                                    );
 
-                            $totalCompletedPercentage = round(
-                                $item->total_quantity > 0 ? min(($totalCompleted / $item->total_quantity) * 100, 100) : 0,
-                            );
+                                    $totalCompletedPercentage = round(
+                                        $item->total_quantity > 0
+                                            ? min(($totalCompleted / $item->total_quantity) * 100, 100)
+                                            : 0,
+                                    );
 
-                            $remainingPercentage = round(
-                                $item->total_quantity > 0 ? max(($remaining / $item->total_quantity) * 100, 0) : 0,
-                            );
+                                    $remainingPercentage = round(
+                                        $item->total_quantity > 0
+                                            ? max(($remaining / $item->total_quantity) * 100, 0)
+                                            : 0,
+                                    );
 
-                            $plannedUntilFromDatePercentage = round(
-                                $item->total_quantity > 0 ? min(($plannedUntilFromDate / $item->total_quantity) * 100, 100) : 0,
-                            );
+                                    $plannedUntilFromDatePercentage = round(
+                                        $item->total_quantity > 0
+                                            ? min(($plannedUntilFromDate / $item->total_quantity) * 100, 100)
+                                            : 0,
+                                    );
 
-                            $plannedTodayPercentage = round(
-                                $item->total_quantity > 0 ? min(($plannedToday / $item->total_quantity) * 100, 100) : 0,
-                            );
+                                    $plannedTodayPercentage = round(
+                                        $item->total_quantity > 0
+                                            ? min(($plannedToday / $item->total_quantity) * 100, 100)
+                                            : 0,
+                                    );
 
-                            $plannedTotalPercentage = round(
-                                $item->total_quantity > 0 ? min(($plannedTotalQuantity / $item->total_quantity) * 100, 100) : 0,
-                            );
+                                    $plannedTotalPercentage = round(
+                                        $item->total_quantity > 0
+                                            ? min(($plannedTotalQuantity / $item->total_quantity) * 100, 100)
+                                            : 0,
+                                    );
 
-                            // Performance comparison
-                            $currentQtyClass = match (true) {
-                                $currentProgress > $plannedToday => 'above-expected',
-                                $currentProgress < $plannedToday => 'below-expected',
-                                default => 'equal-expected',
-                            };
+                                    // Performance comparison
+                                    $currentQtyClass = match (true) {
+                                        $currentProgress > $plannedToday => 'above-expected',
+                                        $currentProgress < $plannedToday => 'below-expected',
+                                        default => 'equal-expected',
+                                    };
 
-                            $currentQtyIcon = match (true) {
-                                $currentProgress > $plannedToday => 'fa-arrow-up',
-                                $currentProgress < $plannedToday => 'fa-arrow-down',
-                                default => 'fa-equals',
-                            };
+                                    $currentQtyIcon = match (true) {
+                                        $currentProgress > $plannedToday => 'fa-arrow-up',
+                                        $currentProgress < $plannedToday => 'fa-arrow-down',
+                                        default => 'fa-equals',
+                                    };
 
-                            $currentQtyColor = match (true) {
-                                $currentProgress > $plannedToday => 'text-success',
-                                $currentProgress < $plannedToday => 'text-danger',
-                                default => 'text-warning',
-                            };
-                        @endphp
+                                    $currentQtyColor = match (true) {
+                                        $currentProgress > $plannedToday => 'text-success',
+                                        $currentProgress < $plannedToday => 'text-danger',
+                                        default => 'text-warning',
+                                    };
+                                @endphp
 
-                        <tr>
-                            <td class="sl-cell">{{ $index + 1 }}</td>
-                            <td class="activity-cell">{{ $item->workItem->name }}</td>
-                            <td class="quantity-cell">{{ number_format($item->total_quantity, 2) }}</td>
-                            <td class="unit-cell">{{ strtoupper($item->workItem->unit) }}</td>
+                                <tr>
+                                    <td class="sl-cell">{{ $index + 1 }}</td>
+                                    <td class="activity-cell">{{ $item->workItem->name }}</td>
+                                    <td class="quantity-cell">{{ number_format($item->total_quantity, 2) }}</td>
+                                    <td class="unit-cell">{{ strtoupper($item->workItem->unit) }}</td>
 
-                            <!-- Previous -->
-                            <td class="prev-planned">{{ number_format($plannedUntilFromDate, 2) }}</td>
-                            <td class="prev-planned-percent">{{ $plannedUntilFromDatePercentage }}%</td>
-                            <td class="prev-actual">{{ number_format($previousProgress, 2) }}</td>
-                            <td class="prev-actual">{{ $previousProgressPercentage }}%</td>
+                                    <!-- Previous -->
+                                    <td class="prev-planned planned-cell">{{ number_format($plannedUntilFromDate, 2) }}
+                                    </td>
+                                    <td class="prev-planned-percent planned-cell">{{ $plannedUntilFromDatePercentage }}%
+                                    </td>
+                                    <td class="prev-actual actual-cell">{{ number_format($previousProgress, 2) }}</td>
+                                    <td class="prev-actual actual-cell">{{ $previousProgressPercentage }}%</td>
 
-                            <!-- Current -->
-                            <td class="curr-planned">{{ number_format($plannedToday, 2) }}</td>
-                            <td class="curr-planned-percent">{{ $plannedTodayPercentage }}%</td>
-                            <td class="curr-actual {{ $currentQtyClass }}">
-                                <div class="d-flex align-items-center justify-content-center">
-                                    {{ number_format($currentProgress, 2) }}
-                                    @if ($plannedToday > 0)
-                                        <i class="fas {{ $currentQtyIcon }} {{ $currentQtyColor }} ms-1"></i>
-                                    @endif
-                                </div>
-                            </td>
-                            <td class="curr-actual {{ $currentQtyClass }}">
-                                <div class="d-flex align-items-center justify-content-center">
-                                    {{ $currentProgressPercentage }}%
-                                    @if ($plannedToday > 0)
-                                        <i class="fas {{ $currentQtyIcon }} {{ $currentQtyColor }} ms-1"></i>
-                                    @endif
-                                </div>
-                            </td>
+                                    <!-- Current -->
+                                    <td class="curr-planned planned-cell">{{ number_format($plannedToday, 2) }}</td>
+                                    <td class="curr-planned-percent planned-cell">{{ $plannedTodayPercentage }}%</td>
+                                    <td class="curr-actual actual-cell {{ $currentQtyClass }}">
+                                        <div class="d-flex align-items-center justify-content-center">
+                                            {{ number_format($currentProgress, 2) }}
+                                            @if ($plannedToday > 0)
+                                                <i class="fas {{ $currentQtyIcon }} {{ $currentQtyColor }} ms-1"></i>
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td class="curr-actual actual-cell {{ $currentQtyClass }}">
+                                        <div class="d-flex align-items-center justify-content-center">
+                                            {{ $currentProgressPercentage }}%
+                                            @if ($plannedToday > 0)
+                                                <i class="fas {{ $currentQtyIcon }} {{ $currentQtyColor }} ms-1"></i>
+                                            @endif
+                                        </div>
+                                    </td>
 
-                            <!-- Completed -->
-                            <td class="comp-planned">{{ number_format($plannedTotalQuantity, 2) }}</td>
-                            <td class="comp-planned-percent">{{ $plannedTotalPercentage }}%</td>
-                            <td class="comp-actual">{{ number_format($totalCompleted, 2) }}</td>
-                            <td class="comp-actual">{{ $totalCompletedPercentage }}%</td>
+                                    <!-- Completed -->
+                                    <td class="comp-planned planned-cell">{{ number_format($plannedTotalQuantity, 2) }}
+                                    </td>
+                                    <td class="comp-planned-percent planned-cell">{{ $plannedTotalPercentage }}%</td>
+                                    <td class="comp-actual actual-cell">{{ number_format($totalCompleted, 2) }}</td>
+                                    <td class="comp-actual actual-cell">{{ $totalCompletedPercentage }}%</td>
 
-                            <!-- Remaining -->
-                            <td class="remaining-cell">{{ number_format($remaining, 2) }}</td>
-                            <td class="remaining-cell">{{ $remainingPercentage }}%</td>
+                                    <!-- Remaining -->
+                                    <td class="remaining-cell">{{ number_format($remaining, 2) }}</td>
+                                    <td class="remaining-cell">{{ $remainingPercentage }}%</td>
 
-                            <!-- Target Date -->
-                            <td class="target-date-cell">
-                                @if ($item->end_date)
-                                    {{ \Carbon\Carbon::parse($item->end_date)->format('d-M-y') }}
-                                @elseif($item->planned_end_date)
-                                    {{ \Carbon\Carbon::parse($item->planned_end_date)->format('d-M-y') }}
-                                @else
-                                    {{ __('general.na') }}
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+                                    <!-- Target Date -->
+                                    <td class="target-date-cell">
+                                        @if ($item->end_date)
+                                            {{ \Carbon\Carbon::parse($item->end_date)->format('d-M-y') }}
+                                        @elseif($item->planned_end_date)
+                                            {{ \Carbon\Carbon::parse($item->planned_end_date)->format('d-M-y') }}
+                                        @else
+                                            {{ __('general.na') }}
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
-    </div>
-</div>
-
 
         <!-- User Color Controls (Hidden when printing) -->
         <div class="no-print mb-4 p-3 border rounded">
@@ -330,6 +367,19 @@
                                 <td><input type="color" id="currHeaderColor" value="#a78bfa"
                                         class="form-control form-control-color p-0"></td>
                             </tr>
+                            <tr>
+                                <td><label>{{ __('general.completed_header') }}</label></td>
+                                <td><input type="color" id="compHeaderColor" value="#fbbf24"
+                                        class="form-control form-control-color p-0"></td>
+                                <td><label>{{ __('general.remaining_header') }}</label></td>
+                                <td><input type="color" id="remainingHeaderColor" value="#9ca3af"
+                                        class="form-control form-control-color p-0"></td>
+                            </tr>
+                            <tr>
+                                <td><label>{{ __('general.target_header') }}</label></td>
+                                <td><input type="color" id="targetHeaderColor" value="#f472b6"
+                                        class="form-control form-control-color p-0"></td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
@@ -338,19 +388,37 @@
                     <table class="table table-borderless table-sm">
                         <tbody>
                             <tr>
-                                <td><label>{{ __('general.previous_planned') }}</label></td>
-                                <td><input type="color" id="prevPlannedColor" value="#fef9c3"
-                                        class="form-control form-control-color p-0"></td>
-                                <td><label>{{ __('general.previous_actual') }}</label></td>
-                                <td><input type="color" id="prevActualColor" value="#dcfce7"
+                                <td><label>{{ __('general.planned_cells') }}</label></td>
+                                <td><input type="color" id="plannedColor" value="#fef9c3"
                                         class="form-control form-control-color p-0"></td>
                             </tr>
                             <tr>
-                                <td><label>{{ __('general.current_planned') }}</label></td>
-                                <td><input type="color" id="currPlannedColor" value="#ede9fe"
+                                <td><label>{{ __('general.actual_cells') }}</label></td>
+                                <td><input type="color" id="actualColor" value="#dcfce7"
                                         class="form-control form-control-color p-0"></td>
-                                <td><label>{{ __('general.current_actual') }}</label></td>
-                                <td><input type="color" id="currActualColor" value="#dbeafe"
+                            </tr>
+                            <tr>
+                                <td><label>{{ __('general.sl_cell') }}</label></td>
+                                <td><input type="color" id="slColor" value="#fef3c7"
+                                        class="form-control form-control-color p-0"></td>
+                                <td><label>{{ __('general.activity_cell') }}</label></td>
+                                <td><input type="color" id="activityColor" value="#fce7f3"
+                                        class="form-control form-control-color p-0"></td>
+                            </tr>
+                            <tr>
+                                <td><label>{{ __('general.total_quantity_cell') }}</label></td>
+                                <td><input type="color" id="totalQtyColor" value="#e0f2fe"
+                                        class="form-control form-control-color p-0"></td>
+                                <td><label>{{ __('general.unit_cell') }}</label></td>
+                                <td><input type="color" id="unitColor" value="#d1fae5"
+                                        class="form-control form-control-color p-0"></td>
+                            </tr>
+                            <tr>
+                                <td><label>{{ __('general.remaining_cell') }}</label></td>
+                                <td><input type="color" id="remainingColor" value="#f3f4f6"
+                                        class="form-control form-control-color p-0"></td>
+                                <td><label>{{ __('general.target_cell') }}</label></td>
+                                <td><input type="color" id="targetColor" value="#fde68a"
                                         class="form-control form-control-color p-0"></td>
                             </tr>
                         </tbody>
@@ -358,6 +426,7 @@
                 </div>
             </div>
         </div>
+
     </div>
 
     <style>
@@ -368,8 +437,6 @@
                 padding: 0;
                 font-size: 10px;
                 line-height: 1.2;
-                /* color: #000 !important;
-                        background: white !important; */
                 width: 100%;
             }
 
@@ -431,26 +498,22 @@
 
             /* تحسين للألوان عند الطباعة */
             .above-expected {
-                /* background-color: #e6ffe6 !important; */
                 -webkit-print-color-adjust: exact;
                 color-adjust: exact;
             }
 
             .below-expected {
-                /* background-color: #ffe6e6 !important; */
                 -webkit-print-color-adjust: exact;
                 color-adjust: exact;
             }
 
             .equal-expected {
-                /* background-color: #ffffe6 !important; */
                 -webkit-print-color-adjust: exact;
                 color-adjust: exact;
             }
 
             /* تنسيق رأس الجدول عند الطباعة */
             .table-header th {
-                /* background-color: #f0f0f0 !important; */
                 -webkit-print-color-adjust: exact;
                 color-adjust: exact;
                 font-weight: bold;
@@ -495,8 +558,20 @@
                 text-align: right;
                 font-size: 7px;
             }
-        }
 
+            /* توحيد ألوان الخلايا عند الطباعة */
+            .planned-cell {
+                background-color: #fef9c3 !important;
+                -webkit-print-color-adjust: exact;
+                color-adjust: exact;
+            }
+
+            .actual-cell {
+                background-color: #dcfce7 !important;
+                -webkit-print-color-adjust: exact;
+                color-adjust: exact;
+            }
+        }
 
         /* Screen Styles */
         .print-only {
@@ -536,9 +611,9 @@
             background-color: #fee2e2 !important;
         }
 
-        .equal-expected {
+        /* .equal-expected {
             background-color: #fef3c7 !important;
-        }
+        } */
 
         .key-color {
             width: 20px;
@@ -551,6 +626,15 @@
         .table-header {
             background-color: #f8f9fa;
             font-weight: 600;
+        }
+
+        /* توحيد ألوان الخلايا على الشاشة */
+        .planned-cell {
+            background-color: #fef9c3;
+        }
+
+        .actual-cell {
+            background-color: #dcfce7;
         }
 
         /* Responsive adjustments */
@@ -568,7 +652,6 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            // Apply colors on load
             applyColors();
 
             // Add event listeners for color changes
@@ -583,12 +666,8 @@
                 activity: document.getElementById('activityColor')?.value || '#fce7f3',
                 totalQty: document.getElementById('totalQtyColor')?.value || '#e0f2fe',
                 unit: document.getElementById('unitColor')?.value || '#d1fae5',
-                prevPlanned: document.getElementById('prevPlannedColor').value,
-                prevActual: document.getElementById('prevActualColor').value,
-                currPlanned: document.getElementById('currPlannedColor').value,
-                currActual: document.getElementById('currActualColor').value,
-                compPlanned: document.getElementById('compPlannedColor')?.value || '#ffedd5',
-                compActual: document.getElementById('compActualColor')?.value || '#fbcfe8',
+                planned: document.getElementById('plannedColor').value,
+                actual: document.getElementById('actualColor').value,
                 remaining: document.getElementById('remainingColor')?.value || '#f3f4f6',
                 target: document.getElementById('targetColor')?.value || '#fde68a'
             };
@@ -598,67 +677,35 @@
                 activity: document.getElementById('activityHeaderColor').value,
                 prev: document.getElementById('prevHeaderColor').value,
                 curr: document.getElementById('currHeaderColor').value,
-                comp: document.getElementById('compHeaderColor')?.value || '#fbbf24',
-                remaining: document.getElementById('remainingHeaderColor')?.value || '#9ca3af',
-                target: document.getElementById('targetHeaderColor')?.value || '#f472b6'
+                comp: document.getElementById('compHeaderColor').value,
+                remaining: document.getElementById('remainingHeaderColor').value,
+                target: document.getElementById('targetHeaderColor').value
             };
 
-            // Apply header colors
-            document.querySelectorAll('.progress-table thead tr:first-child th').forEach((th, index) => {
-                switch (index) {
-                    case 0:
-                        th.style.backgroundColor = headerColors.sl;
-                        break;
-                    case 1:
-                        th.style.backgroundColor = headerColors.activity;
-                        break;
-                    case 2:
-                        th.style.backgroundColor = headerColors.activity;
-                        break;
-                    case 3:
-                        th.style.backgroundColor = headerColors.activity;
-                        break;
-                    case 4:
-                    case 5:
-                    case 6:
-                    case 7:
-                        th.style.backgroundColor = headerColors.prev;
-                        break;
-                    case 8:
-                    case 9:
-                    case 10:
-                    case 11:
-                        th.style.backgroundColor = headerColors.curr;
-                        break;
-                    case 12:
-                    case 13:
-                    case 14:
-                    case 15:
-                        th.style.backgroundColor = headerColors.comp;
-                        break;
-                    case 16:
-                    case 17:
-                        th.style.backgroundColor = headerColors.remaining;
-                        break;
-                    case 18:
-                        th.style.backgroundColor = headerColors.target;
-                        break;
-                }
-            });
+            // Apply header + cell colors by class
+            document.querySelectorAll('.sl-cell, .sl-header')
+                .forEach(el => el.style.backgroundColor = colors.sl);
+            document.querySelectorAll('.activity-cell, .activity-header')
+                .forEach(el => el.style.backgroundColor = colors.activity);
+            document.querySelectorAll('.quantity-cell, .totalQty-header')
+                .forEach(el => el.style.backgroundColor = colors.totalQty);
+            document.querySelectorAll('.unit-cell, .unit-header')
+                .forEach(el => el.style.backgroundColor = colors.unit);
 
-            // Apply cell colors
-            document.querySelectorAll('.sl-cell').forEach(el => el.style.backgroundColor = colors.sl);
-            document.querySelectorAll('.activity-cell').forEach(el => el.style.backgroundColor = colors.activity);
-            document.querySelectorAll('.quantity-cell').forEach(el => el.style.backgroundColor = colors.totalQty);
-            document.querySelectorAll('.unit-cell').forEach(el => el.style.backgroundColor = colors.unit);
-            document.querySelectorAll('.prev-planned').forEach(el => el.style.backgroundColor = colors.prevPlanned);
-            document.querySelectorAll('.prev-actual').forEach(el => el.style.backgroundColor = colors.prevActual);
-            document.querySelectorAll('.curr-planned').forEach(el => el.style.backgroundColor = colors.currPlanned);
-            document.querySelectorAll('.curr-actual').forEach(el => el.style.backgroundColor = colors.currActual);
-            document.querySelectorAll('.comp-planned').forEach(el => el.style.backgroundColor = colors.compPlanned);
-            document.querySelectorAll('.comp-actual').forEach(el => el.style.backgroundColor = colors.compActual);
-            document.querySelectorAll('.remaining-cell').forEach(el => el.style.backgroundColor = colors.remaining);
-            document.querySelectorAll('.target-date-cell').forEach(el => el.style.backgroundColor = colors.target);
+            document.querySelectorAll('.planned-cell, .planned-header')
+                .forEach(el => el.style.backgroundColor = colors.planned);
+            document.querySelectorAll('.actual-cell, .actual-header')
+                .forEach(el => el.style.backgroundColor = colors.actual);
+
+            document.querySelectorAll('.remaining-cell, .remaining-header')
+                .forEach(el => el.style.backgroundColor = colors.remaining);
+            document.querySelectorAll('.target-date-cell, .target-header')
+                .forEach(el => el.style.backgroundColor = colors.target);
+
+            // Apply header background overrides
+            document.querySelectorAll('.prev-header').forEach(el => el.style.backgroundColor = headerColors.prev);
+            document.querySelectorAll('.curr-header').forEach(el => el.style.backgroundColor = headerColors.curr);
+            document.querySelectorAll('.comp-header').forEach(el => el.style.backgroundColor = headerColors.comp);
         }
 
         // Print function

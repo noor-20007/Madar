@@ -637,7 +637,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-md-4">
+                {{-- <div class="col-md-4">
                     <div class="stats-card">
                         <i class="fas fa-calendar-day icon"></i>
                         <div class="label">{{ __('general.daily_forms') }}</div>
@@ -648,7 +648,7 @@
                             </a>
                         </div>
                     </div>
-                </div>
+                </div> --}}
                 <div class="col-md-4">
                     <div class="stats-card">
                         <i class="fas fa-project-diagram icon"></i>
@@ -664,8 +664,8 @@
             </div>
 
             <!-- Overall Progress -->
-            <div class="row">
-                <div class="col-12">
+            <div class="row" >
+                <div class="col-12 h-25" >
                     <div class="progress-container">
                         <h3 class="label">{{ __('general.overall_progress') }}</h3>
                         <div class="progress-circle-container">
@@ -679,7 +679,7 @@
             </div>
 
             <!-- Planned vs Actual Progress Chart -->
-            <div class="row">
+            <div class="row" >
                 <div class="col-12">
                     <div class="chart-container">
                         <div class="chart-title">
@@ -938,9 +938,15 @@
                             return response.json();
                         })
                         .then(data => {
+                            if (data.error) {
+                                throw new Error(data.message);
+                            }
+                            
                             // Update stats cards
                             document.getElementById('itemsCount').textContent = data.itemsCount;
-                            document.getElementById('dailyFormsCount').textContent = data.dailyFormsCount;
+                            if (document.getElementById('dailyFormsCount')) {
+                                document.getElementById('dailyFormsCount').textContent = data.dailyFormsCount;
+                            }
                             document.getElementById('projectsCount').textContent = data.projectsCount;
 
                             // Update progress circle
@@ -998,10 +1004,10 @@
                             button.disabled = false;
                         })
                         .catch(error => {
-                            console.error('Error:', error);
+                            console.error('Filter Error:', error);
                             button.innerHTML = originalText;
                             button.disabled = false;
-                            alert('{{ __('general.filter_error') }}');
+                            alert('An error occurred while filtering: ' + error.message);
                         });
                 });
 

@@ -38,15 +38,17 @@
 
                                 $permissionsByCategory = [
                                     'users' => ['list', 'create', 'edit', 'delete'],
-                                    'projects' => ['list', 'view-all', 'create', 'edit', 'delete', 'view', 'progress'],
+                                    'projects' => ['list', 'view-all', 'create', 'edit', 'delete', 'view', 'progress','gantt'],
                                     'project-templates' => ['list', 'create', 'edit', 'delete', 'view'],
                                     'employees' => ['list', 'create', 'permissions', 'edit', 'delete'],
                                     'dailyprogress' => ['list', 'create', 'edit', 'delete'],
                                     'items' => ['list', 'create', 'edit', 'delete'],
+                                    'categories' => ['list', 'create', 'edit', 'delete'],
                                     'dashboard' => ['view'],
                                     'project-types' => ['list', 'create', 'edit', 'delete'],
                                     'activity-logs' => ['list', 'view', 'delete'],
                                     'recycle-bin' => ['list', 'restore', 'permanent-delete'],
+                                    'backup'=>['view']
                                 ];
 
                                 $allActions = collect($permissionsByCategory)->flatten()->unique()->values()->toArray();
