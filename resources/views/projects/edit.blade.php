@@ -624,12 +624,14 @@
                 endDateInput.addEventListener('change', calculateAllDatesAndDurations);
 
                 // Duplicate item functionality
-                row.querySelector('.duplicate-item').addEventListener('click', function() {
+                row.querySelector('.duplicate-item').addEventListener('click', function(e) {
+                    e.preventDefault();
                     duplicateItem(itemId);
                 });
 
                 // Remove item functionality
-                row.querySelector('.remove-item').addEventListener('click', function() {
+                row.querySelector('.remove-item').addEventListener('click', function(e) {
+                    e.preventDefault();
                     const checkbox = document.querySelector(`input[value="${itemId}"].work-item-checkbox`);
                     if (checkbox) {
                         checkbox.checked = false;
