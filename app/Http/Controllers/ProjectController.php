@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Client;
@@ -16,150 +17,145 @@ use Carbon\Traits\Boundaries;
 use Carbon\Carbon;
 use Rap2hpoutre\FastExcel\FastExcel;
 use App\Models\DailyProgress;
+use App\Models\WorkItemCategory;
 
 use Illuminate\Support\Facades\Storage;
 
 class ProjectController extends Controller
 {
+    public function export(Project $project, Request $request)
+    {
+        try {
+            $toDate = $request->input('to_date', Carbon::today()->format('Y-m-d'));
+            $fromDate = $request->input('from_date', Carbon::parse($toDate)->subWeek()->format('Y-m-d'));
 
+            // Load data with relationships
+            $project->load(['client', 'items.workItem', 'items.dailyProgress']);
 
+            // Calculate progress for each item
+            $project->items->each(function ($item) use ($fromDate, $toDate, $project) {
+                // Progress during the specified period
+                $item->period_progress = max($item->dailyProgress
+                    ->whereBetween('progress_date', [$fromDate, $toDate])
+                    ->sum('quantity'), 0);
 
+                // Progress before from_date
+                $item->previous_progress = max($item->dailyProgress
+                    ->where('progress_date', '<', $fromDate)
+                    ->sum('quantity'), 0);
 
+                // Total progress until to_date
+                $item->total_completed = max($item->dailyProgress
+                    ->where('progress_date', '<=', $toDate)
+                    ->sum('quantity'), 0);
 
+                // Calculate planned values
+                $startDate = $project->start_date ? Carbon::parse($project->start_date) : now();
+                $endDate = $project->end_date ? Carbon::parse($project->end_date) : now()->addYear();
 
+                $totalDays = $startDate->diffInDays($endDate);
+                $daysUntilFromDate = $startDate->diffInDays(Carbon::parse($fromDate));
+                $daysInPeriod = Carbon::parse($fromDate)->diffInDays(Carbon::parse($toDate)) + 1;
+                $daysUntilToDate = $daysUntilFromDate + $daysInPeriod;
 
-public function export(Project $project, Request $request)
-{
-    try {
-        $toDate = $request->input('to_date', Carbon::today()->format('Y-m-d'));
-        $fromDate = $request->input('from_date', Carbon::parse($toDate)->subWeek()->format('Y-m-d'));
+                $item->planned_previous = $totalDays > 0 ? ($daysUntilFromDate / $totalDays) * $item->total_quantity : 0;
+                $item->planned_period = $totalDays > 0 ? ($daysInPeriod / $totalDays) * $item->total_quantity : 0;
+                $item->planned_total = $totalDays > 0 ? ($daysUntilToDate / $totalDays) * $item->total_quantity : 0;
 
-        // Load data with relationships
-        $project->load(['client', 'items.workItem', 'items.dailyProgress']);
+                // Percentages
+                $item->planned_previous_percent = $item->total_quantity > 0
+                    ? round(($item->planned_previous / $item->total_quantity) * 100, 2)
+                    : 0;
 
-        // Calculate progress for each item
-        $project->items->each(function ($item) use ($fromDate, $toDate, $project) {
-            // Progress during the specified period
-            $item->period_progress = max($item->dailyProgress
-                ->whereBetween('progress_date', [$fromDate, $toDate])
-                ->sum('quantity'), 0);
+                $item->previous_progress_percent = $item->total_quantity > 0
+                    ? round(($item->previous_progress / $item->total_quantity) * 100, 2)
+                    : 0;
 
-            // Progress before from_date
-            $item->previous_progress = max($item->dailyProgress
-                ->where('progress_date', '<', $fromDate)
-                ->sum('quantity'), 0);
+                $item->planned_period_percent = $item->total_quantity > 0
+                    ? round(($item->planned_period / $item->total_quantity) * 100, 2)
+                    : 0;
 
-            // Total progress until to_date
-            $item->total_completed = max($item->dailyProgress
-                ->where('progress_date', '<=', $toDate)
-                ->sum('quantity'), 0);
+                $item->period_progress_percent = $item->total_quantity > 0
+                    ? round(($item->period_progress / $item->total_quantity) * 100, 2)
+                    : 0;
 
-            // Calculate planned values
-            $startDate = $project->start_date ? Carbon::parse($project->start_date) : now();
-            $endDate = $project->end_date ? Carbon::parse($project->end_date) : now()->addYear();
+                $item->planned_total_percent = $item->total_quantity > 0
+                    ? round(($item->planned_total / $item->total_quantity) * 100, 2)
+                    : 0;
 
-            $totalDays = $startDate->diffInDays($endDate);
-            $daysUntilFromDate = $startDate->diffInDays(Carbon::parse($fromDate));
-            $daysInPeriod = Carbon::parse($fromDate)->diffInDays(Carbon::parse($toDate)) + 1;
-            $daysUntilToDate = $daysUntilFromDate + $daysInPeriod;
+                $item->total_completed_percent = $item->total_quantity > 0
+                    ? round(($item->total_completed / $item->total_quantity) * 100, 2)
+                    : 0;
 
-            $item->planned_previous = $totalDays > 0 ? ($daysUntilFromDate / $totalDays) * $item->total_quantity : 0;
-            $item->planned_period = $totalDays > 0 ? ($daysInPeriod / $totalDays) * $item->total_quantity : 0;
-            $item->planned_total = $totalDays > 0 ? ($daysUntilToDate / $totalDays) * $item->total_quantity : 0;
+                $item->remaining = max($item->total_quantity - $item->total_completed, 0);
+                $item->remaining_percent = $item->total_quantity > 0
+                    ? round(($item->remaining / $item->total_quantity) * 100, 2)
+                    : 0;
+            });
 
-            // Percentages
-            $item->planned_previous_percent = $item->total_quantity > 0
-                ? round(($item->planned_previous / $item->total_quantity) * 100, 2)
-                : 0;
+            // Prepare data for export
+            $exportData = [];
 
-            $item->previous_progress_percent = $item->total_quantity > 0
-                ? round(($item->previous_progress / $item->total_quantity) * 100, 2)
-                : 0;
+            // Add main headers
+            $exportData[] = ['Project Progress Report'];
+            $exportData[] = ['Project: ' . $project->name];
+            $exportData[] = ['Period: From ' . Carbon::parse($fromDate)->format('d/m/Y') . ' To ' . Carbon::parse($toDate)->format('d/m/Y')];
+            $exportData[] = ['Export Date: ' . Carbon::now()->format('d/m/Y')];
+            $exportData[] = []; // Empty row
 
-            $item->planned_period_percent = $item->total_quantity > 0
-                ? round(($item->planned_period / $item->total_quantity) * 100, 2)
-                : 0;
-
-            $item->period_progress_percent = $item->total_quantity > 0
-                ? round(($item->period_progress / $item->total_quantity) * 100, 2)
-                : 0;
-
-            $item->planned_total_percent = $item->total_quantity > 0
-                ? round(($item->planned_total / $item->total_quantity) * 100, 2)
-                : 0;
-
-            $item->total_completed_percent = $item->total_quantity > 0
-                ? round(($item->total_completed / $item->total_quantity) * 100, 2)
-                : 0;
-
-            $item->remaining = max($item->total_quantity - $item->total_completed, 0);
-            $item->remaining_percent = $item->total_quantity > 0
-                ? round(($item->remaining / $item->total_quantity) * 100, 2)
-                : 0;
-        });
-
-        // Prepare data for export
-        $exportData = [];
-
-        // Add main headers
-        $exportData[] = ['Project Progress Report'];
-        $exportData[] = ['Project: ' . $project->name];
-        $exportData[] = ['Period: From ' . Carbon::parse($fromDate)->format('d/m/Y') . ' To ' . Carbon::parse($toDate)->format('d/m/Y')];
-        $exportData[] = ['Export Date: ' . Carbon::now()->format('d/m/Y')];
-        $exportData[] = []; // Empty row
-
-        // Add column headers (two rows like in the HTML table)
-        $exportData[] = [
-            'SL', 'Activity Description', 'Total Quantity', 'Unit',
-            'Planned Qty', 'Planned %', 'Actual Qty', 'Actual %', // Previous
-            'Planned Qty', 'Planned %', 'Actual Qty', 'Actual %', // Current
-            'Planned Qty', 'Planned %', 'Actual Qty', 'Actual %', // Completed
-            'Qty Remaining', '% Remaining', 'Target Completion Date'
-        ];
-
-        $exportData[] = [
-            '', '', '', '',
-            'Previous', 'Previous', 'Previous', 'Previous', // Previous section
-            'Current', 'Current', 'Current', 'Current', // Current section
-            'Completed', 'Completed', 'Completed', 'Completed', // Completed section
-            '', '', '' // Remaining and target date
-        ];
-
-        // Add data rows
-        foreach ($project->items as $index => $item) {
+            // Add column headers (two rows like in the HTML table)
             $exportData[] = [
-                $index + 1,
-                $item->workItem->name,
-                $item->total_quantity,
-                strtoupper($item->workItem->unit),
-                $item->planned_previous,
-                $item->planned_previous_percent . '%',
-                $item->previous_progress,
-                $item->previous_progress_percent . '%',
-                $item->planned_period,
-                $item->planned_period_percent . '%',
-                $item->period_progress,
-                $item->period_progress_percent . '%',
-                $item->planned_total,
-                $item->planned_total_percent . '%',
-                $item->total_completed,
-                $item->total_completed_percent . '%',
-                $item->remaining,
-                $item->remaining_percent . '%',
-                $item->end_date ? Carbon::parse($item->end_date)->format('d/m/Y') : 'N/A'
+                'SL', 'Activity Description', 'Total Quantity', 'Unit',
+                'Planned Qty', 'Planned %', 'Actual Qty', 'Actual %', // Previous
+                'Planned Qty', 'Planned %', 'Actual Qty', 'Actual %', // Current
+                'Planned Qty', 'Planned %', 'Actual Qty', 'Actual %', // Completed
+                'Qty Remaining', '% Remaining', 'Target Completion Date'
             ];
+
+            $exportData[] = [
+                '', '', '', '',
+                'Previous', 'Previous', 'Previous', 'Previous', // Previous section
+                'Current', 'Current', 'Current', 'Current', // Current section
+                'Completed', 'Completed', 'Completed', 'Completed', // Completed section
+                '', '', '' // Remaining and target date
+            ];
+
+            // Add data rows
+            foreach ($project->items as $index => $item) {
+                $exportData[] = [
+                    $index + 1,
+                    $item->workItem->name,
+                    $item->total_quantity,
+                    strtoupper($item->workItem->unit),
+                    $item->planned_previous,
+                    $item->planned_previous_percent . '%',
+                    $item->previous_progress,
+                    $item->previous_progress_percent . '%',
+                    $item->planned_period,
+                    $item->planned_period_percent . '%',
+                    $item->period_progress,
+                    $item->period_progress_percent . '%',
+                    $item->planned_total,
+                    $item->planned_total_percent . '%',
+                    $item->total_completed,
+                    $item->total_completed_percent . '%',
+                    $item->remaining,
+                    $item->remaining_percent . '%',
+                    $item->end_date ? Carbon::parse($item->end_date)->format('d/m/Y') : 'N/A'
+                ];
+            }
+
+            // File name
+            $fileName = 'Progress_Report_' . $project->name . '_' . now()->format('Y_m_d_His') . '.xlsx';
+
+            // Export using FastExcel
+            return (new FastExcel(collect($exportData)))->download($fileName);
+
+        } catch (\Exception $e) {
+            return back()->with('error', 'Error exporting project report: ' . $e->getMessage());
         }
-
-        // File name
-        $fileName = 'Progress_Report_' . $project->name . '_' . now()->format('Y_m_d_His') . '.xlsx';
-
-        // Export using FastExcel
-        return (new FastExcel(collect($exportData)))->download($fileName);
-
-    } catch (\Exception $e) {
-        return back()->with('error', 'Error exporting project report: ' . $e->getMessage());
     }
-}
+
     public function __construct()
     {
         $this->middleware('can:projects-list')->only('index');
@@ -167,118 +163,199 @@ public function export(Project $project, Request $request)
         $this->middleware('can:projects-edit')->only(['edit','update']);
         $this->middleware('can:projects-delete')->only('destroy');
         $this->middleware('can:projects-view')->only('show');
-        // $this->middleware('can:projects-progress')->only('progress');
-    }
-public function index()
-{
-    if (
-        Auth::user()->hasRole('admin') ||
-        Auth::user()->hasRole('manager') ||
-        Auth::user()->can('projects-view-all')
-    ) {
-        $projects = Project::with('client')
-            ->where('is_draft', false) // ← فقط المشاريع غير المسودة
-            ->withCount('items')
-            ->latest()
-            ->get();
-    } else {
-        $employee = Auth::user()->employee;
-
-        if (!$employee) {
-            $projects = collect();
-        } else {
-            $projects = Project::whereHas('employees', function ($query) use ($employee) {
-                    $query->where('employee_id', $employee->id);
-                })
-                ->where('is_draft', false) // ← فقط المشاريع غير المسودة
-                ->with('client')
-                ->withCount('items')
-                ->latest()
-                ->get();
-        }
     }
 
-    return view('projects.index', compact('projects'));
-}
-
-public function drafts()
-{
-    if (
-        Auth::user()->hasRole('admin') ||
-        Auth::user()->hasRole('manager') ||
-        Auth::user()->can('projects-view-all')
-    ) {
-        $drafts = Project::with('client')
-            ->where('is_draft', true)
-            ->withCount('items')
-            ->latest()
-            ->get();
-    } else {
-        $employee = Auth::user()->employee;
-
-        if (!$employee) {
-            $drafts = collect();
-        } else {
-            $drafts = Project::whereHas('employees', function ($query) use ($employee) {
-                    $query->where('employee_id', $employee->id);
-                })
-                ->where('is_draft', true)
-                ->with('client')
-                ->withCount('items')
-                ->latest()
-                ->get();
-        }
-    }
-
-    $draftsCount = Project::where('is_draft', true)->count();
-
-    return view('projects.drafts', compact('drafts', 'draftsCount'));
-}
-    /**
-     * صفحة إنشاء مشروع
-     */
-    public function create()
+    public function index()
     {
-        $clients = Client::all();
-        $workItems = WorkItem::all();
-        $employees = Employee::all();
-        $templates = ProjectTemplate::with(['items.workItem'])->get();
-        $projectTypes = ProjectType::all();
+        if (
+            Auth::user()->hasRole('admin') ||
+            Auth::user()->hasRole('manager') ||
+            Auth::user()->can('projects-view-all')
+        ) {
+            $projects = Project::with('client')
+                ->where('is_draft', false)
+                ->withCount('items')
+                ->latest()
+                ->get();
+        } else {
+            $employee = Auth::user()->employee;
 
-        $templates = $templates->map(function ($template) {
-            return [
-                'id' => $template->id,
-                'name' => $template->name,
-                'items' => $template->items->map(function ($it) {
-                    return [
-                        'work_item_id' => $it->work_item_id,
-                        'name' => $it->workItem?->name ?? 'غير محدد',
-                        'unit' => $it->workItem?->unit ?? '',
-                        'default_quantity' => $it->default_quantity,
-                    ];
-                })->values(),
-            ];
-        });
+            if (!$employee) {
+                $projects = collect();
+            } else {
+                $projects = Project::whereHas('employees', function ($query) use ($employee) {
+                        $query->where('employee_id', $employee->id);
+                    })
+                    ->where('is_draft', false)
+                    ->with('client')
+                    ->withCount('items')
+                    ->latest()
+                    ->get();
+            }
+        }
 
-        return view('projects.create', compact('clients', 'workItems', 'employees', 'templates', 'projectTypes'));
+        return view('projects.index', compact('projects'));
     }
 
-    /**
-     * تخزين مشروع جديد
-     */
+    public function drafts()
+    {
+        if (
+            Auth::user()->hasRole('admin') ||
+            Auth::user()->hasRole('manager') ||
+            Auth::user()->can('projects-view-all')
+        ) {
+            $drafts = Project::with('client')
+                ->where('is_draft', true)
+                ->withCount('items')
+                ->latest()
+                ->get();
+        } else {
+            $employee = Auth::user()->employee;
+
+            if (!$employee) {
+                $drafts = collect();
+            } else {
+                $drafts = Project::whereHas('employees', function ($query) use ($employee) {
+                        $query->where('employee_id', $employee->id);
+                    })
+                    ->where('is_draft', true)
+                    ->with('client')
+                    ->withCount('items')
+                    ->latest()
+                    ->get();
+            }
+        }
+
+        $draftsCount = Project::where('is_draft', true)->count();
+
+        return view('projects.drafts', compact('drafts', 'draftsCount'));
+    }
+public function create()
+{
+    $clients = Client::all();
+    $workItems = WorkItem::orderBy('order')->get();
+    $employees = Employee::all();
+    $templates = ProjectTemplate::with(['items.workItem'])->get();
+    $projectTypes = ProjectType::all();
+
+    // FIX: Manual loading of categories with work items to avoid relationship issues
+    $categories = WorkItemCategory::all()->map(function($category) {
+        // Manually load work items for this category using the correct column name
+        $category->workItems = WorkItem::where('category_id', $category->id)
+                                   ->orderBy('order')
+                                   ->get();
+        return $category;
+    });
+
+    $templates = $templates->map(function ($template) {
+        return [
+            'id' => $template->id,
+            'name' => $template->name,
+            'description' => $template->description,
+            'status' => $template->status,
+            'project_type_id' => $template->project_type_id,
+            'working_days' => $template->working_days,
+            'daily_work_hours' => $template->daily_work_hours,
+            'weekly_holidays' => $template->weekly_holidays,
+            'working_zone' => $template->working_zone,
+            'items' => $template->items->map(function ($it) {
+                return [
+                    'work_item_id' => $it->work_item_id,
+                    'name' => $it->workItem?->name ?? 'غير محدد',
+                    'unit' => $it->workItem?->unit ?? '',
+                    'default_quantity' => $it->default_quantity,
+                    'estimated_daily_qty' => $it->estimated_daily_qty,
+                    'duration' => $it->duration,
+                    'predecessor' => $it->predecessor,
+                    'dependency_type' => $it->dependency_type,
+                    'lag' => $it->lag,
+                    'notes' => $it->notes,
+                    'item_order' => $it->item_order,
+                ];
+            })->values(),
+        ];
+    });
+
+    return view('projects.create', compact('clients', 'workItems', 'employees', 'templates', 'projectTypes', 'categories'));
+}
+
+public function edit(Project $project)
+{
+    // تحميل البيانات الأساسية فقط
+    $project->load([
+        'items.workItem',
+        'employees',
+        'client',
+        'type'
+    ]);
+
+    $clients = Client::all();
+    $workItems = WorkItem::orderBy('order')->get();
+    $employees = Employee::all();
+    $templates = ProjectTemplate::with(['items.workItem'])->get();
+    $projectTypes = ProjectType::all();
+
+    // FIX: Manual loading of categories with work items to avoid relationship issues
+    $categories = WorkItemCategory::all()->map(function($category) {
+        // Manually load work items for this category using the correct column name
+        $category->workItems = WorkItem::where('category_id', $category->id)
+                                   ->orderBy('order')
+                                   ->get();
+        return $category;
+    });
+
+    // معالجة القوالب
+    $templates = $templates->map(function ($template) {
+        return [
+            'id' => $template->id,
+            'name' => $template->name,
+            'description' => $template->description,
+            'status' => $template->status,
+            'project_type_id' => $template->project_type_id,
+            'working_days' => $template->working_days,
+            'daily_work_hours' => $template->daily_work_hours,
+            'weekly_holidays' => $template->weekly_holidays,
+            'working_zone' => $template->working_zone,
+            'items' => $template->items->map(function ($it) {
+                return [
+                    'work_item_id' => $it->work_item_id,
+                    'name' => $it->workItem?->name ?? 'غير محدد',
+                    'unit' => $it->workItem?->unit ?? '',
+                    'default_quantity' => $it->default_quantity,
+                    'estimated_daily_qty' => $it->estimated_daily_qty,
+                    'duration' => $it->duration,
+                    'predecessor' => $it->predecessor,
+                    'dependency_type' => $it->dependency_type,
+                    'lag' => $it->lag,
+                    'notes' => $it->notes,
+                    'item_order' => $it->item_order,
+                ];
+            })->values(),
+        ];
+    });
+
+    return view('projects.edit', compact(
+        'project',
+        'clients',
+        'workItems',
+        'employees',
+        'templates',
+        'projectTypes',
+        'categories'
+    ));
+}
 
 public function store(Request $request)
 {
     \Log::info('Project Form Data:', $request->all());
 
     // تحديد إذا كان draft أو مشروع كامل
-    $isDraft = $request->has('save_as_draft');
+    $isDraft = $request->input('save_as_draft') === '1';
 
     // Validation مخففة للـ draft
     if ($isDraft) {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            // باقي الحقول اختيارية للمسودة
             'client_id' => 'nullable|exists:clients,id',
             'status' => 'nullable|in:active,completed,pending',
             'start_date' => 'nullable|date',
@@ -308,13 +385,14 @@ public function store(Request $request)
             'weekly_holidays' => 'nullable|string',
             'items' => 'required|array|min:1',
             'items.*.work_item_id' => 'required|exists:work_items,id',
-            'items.*.total_quantity' => 'required|numeric|min:0.01',
-            'items.*.estimated_daily_qty' => 'required|numeric|min:0.01',
+            'items.*.total_quantity' => 'required|numeric',
+            'items.*.estimated_daily_qty' => 'required|numeric',
             'items.*.start_date' => 'required|date',
             'items.*.end_date' => 'required|date|after_or_equal:items.*.start_date',
             'items.*.predecessor' => 'nullable|string',
             'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
             'items.*.lag' => 'nullable|integer',
+            'items.*.notes' => 'nullable|string',
             'employees' => 'required|array|min:1',
             'employees.*' => 'exists:employees,id',
         ]);
@@ -334,13 +412,14 @@ public function store(Request $request)
         'project_type_id' => $validated['project_type_id'] ?? null,
         'working_days' => $validated['working_days'] ?? 6,
         'daily_work_hours' => $validated['daily_work_hours'] ?? 8,
-        'weekly_holidays' => $validated['weekly_holidays'] ?? '5,6',
+        'weekly_holidays' => $validated['weekly_holidays'] ?? '',
         'is_draft' => $isDraft,
     ]);
 
     // إضافة البنود (إذا موجودة)
     if (isset($validated['items']) && is_array($validated['items'])) {
-        foreach ($validated['items'] as $item) {
+        $order = 0;
+        foreach ($validated['items'] as $itemId => $item) {
             // تخطي البنود الفارغة في حالة المسودة
             if ($isDraft && empty($item['work_item_id'])) {
                 continue;
@@ -369,6 +448,8 @@ public function store(Request $request)
                 'predecessor' => $item['predecessor'] ?? null,
                 'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
                 'lag' => $lag,
+                'notes' => $item['notes'] ?? null,
+                'item_order' => $order++,
             ]);
         }
     }
@@ -388,9 +469,6 @@ public function store(Request $request)
         ->route('projects.show', $project->id)
         ->with('success', __('general.project_created_successfully'));
 }
-    /**
-     * عرض تفاصيل المشروع
-     */
     public function show(Project $project)
     {
         if (
@@ -428,274 +506,220 @@ public function store(Request $request)
         return view('projects.show', compact('project', 'employees', 'overallProgress'));
     }
 
-    /**
-     * صفحة تعديل المشروع
-     */
-/**
- * صفحة تعديل المشروع
- */
-/**
- * صفحة تعديل المشروع
- */
-public function edit(Project $project)
-{
-    // تحميل البيانات الأساسية فقط
-    $project->load([
-        'items.workItem',
-        'employees',
-        'client',
-        'type'
+
+    public function update(Request $request, Project $project)
+    {
+            // تحديد نوع الحفظ
+    $isDraft = $request->has('save_as_draft') && $request->input('save_as_draft') === '1';
+
+    \Log::info('Save type detected:', [
+        'is_draft' => $isDraft,
+        'save_as_draft' => $request->input('save_as_draft'),
+        'save_type' => $request->input('save_type')
     ]);
-
-    $clients = Client::all();
-    $workItems = WorkItem::all();
-    $employees = Employee::all();
-    $templates = ProjectTemplate::with(['items.workItem'])->get();
-    $projectTypes = ProjectType::all();
-
-    // معالجة القوالب
-    $templates = $templates->map(function ($template) {
-        return [
-            'id' => $template->id,
-            'name' => $template->name,
-            'items' => $template->items->map(function ($it) {
-                return [
-                    'work_item_id' => $it->work_item_id,
-                    'name' => $it->workItem?->name ?? 'غير محدد',
-                    'unit' => $it->workItem?->unit ?? '',
-                    'default_quantity' => $it->default_quantity,
-                ];
-            })->values(),
-        ];
-    });
-
-    return view('projects.edit', compact(
-        'project',
-        'clients',
-        'workItems',
-        'employees',
-        'templates',
-        'projectTypes'
-    ));
-}
-    /**
-     * تحديث بيانات المشروع
-     */
-/**
- * تحديث بيانات المشروع
- */
-/**
- * تحديث بيانات المشروع
- */
-/**
- * تحديث بيانات المشروع
- */
-public function update(Request $request, Project $project)
-{
-    // تحديد إذا كان draft أو تحديث عادي
-    $isDraft = $request->has('save_as_draft');
-
-    // Validation مخففة للـ draft
-    if ($isDraft) {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'client_id' => 'required|exists:clients,id',
-            // باقي الحقول اختيارية للمسودة
-            'status' => 'nullable|in:active,completed,pending',
-            'project_type_id' => 'nullable|exists:project_types,id',
-            'start_date' => 'nullable|date',
-            'end_date' => 'nullable|date|after_or_equal:start_date',
-            'description' => 'nullable|string',
-            'working_days' => 'nullable|integer|min:1|max:7',
-            'daily_work_hours' => 'nullable|integer|min:1|max:24',
-            'weekly_holidays' => 'nullable|string',
-            'working_zone' => 'nullable|string|max:255',
-            'employees' => 'nullable|array',
-            'employees.*' => 'exists:employees,id',
-            'items' => 'nullable|array',
-            'items.*.work_item_id' => 'nullable|exists:work_items,id',
-            'items.*.total_quantity' => 'nullable|numeric|min:0',
-            'items.*.estimated_daily_qty' => 'nullable|numeric|min:0',
-            'items.*.predecessor' => 'nullable|string',
-            'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
-            'items.*.lag' => 'nullable|integer',
-            'items.*.start_date' => 'nullable|date',
-            'items.*.end_date' => 'nullable|date|after_or_equal:items.*.start_date',
-        ]);
-    } else {
-        // الـ validation الكامل للتحديث العادي
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'client_id' => 'required|exists:clients,id',
-            'status' => 'required|in:pending,active,completed',
-            'project_type_id' => 'required|exists:project_types,id',
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
-            'description' => 'nullable|string',
-            'working_days' => 'required|integer|min:1|max:7',
-            'daily_work_hours' => 'required|integer|min:1|max:24',
-            'weekly_holidays' => 'nullable|string',
-            'working_zone' => 'required|string|max:255',
-            'employees' => 'required|array|min:1',
-            'employees.*' => 'exists:employees,id',
-            'items' => 'required|array|min:1',
-            'items.*.work_item_id' => 'required|exists:work_items,id',
-            'items.*.total_quantity' => 'required|numeric|min:0',
-            'items.*.estimated_daily_qty' => 'required|numeric|min:0',
-            'items.*.predecessor' => 'nullable|string',
-            'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
-            'items.*.lag' => 'nullable|integer',
-            'items.*.start_date' => 'required|date',
-            'items.*.end_date' => 'required|date|after_or_equal:items.*.start_date',
-        ]);
-    }
-
-    \Log::info('Validated data:', $validated);
-
-    DB::transaction(function () use ($request, $project, $validated, $isDraft) {
-        // Update project basic info
-        $project->update([
-            'name' => $validated['name'],
-            'client_id' => $validated['client_id'],
-            'status' => $validated['status'] ?? 'pending',
-            'project_type_id' => $validated['project_type_id'] ?? null,
-            'start_date' => $validated['start_date'] ?? null,
-            'end_date' => $validated['end_date'] ?? null,
-            'description' => $validated['description'] ?? null,
-            'working_days' => $validated['working_days'] ?? 6,
-            'daily_work_hours' => $validated['daily_work_hours'] ?? 8,
-            'weekly_holidays' => $validated['weekly_holidays'] ?? '5,6',
-            'working_zone' => $validated['working_zone'] ?? null,
-            'is_draft' => $isDraft,
-        ]);
-
-        // Sync employees (إذا موجودين)
-        if (isset($validated['employees']) && is_array($validated['employees'])) {
-            $project->employees()->sync($validated['employees']);
-        } elseif ($isDraft) {
-            // للمسودة، لا نحذف الموظفين إذا لم يتم إرسالهم
-            // نتركهم كما هم
+        // Validation مخففة للـ draft
+        if ($isDraft) {
+            $validated = $request->validate([
+                'name' => 'required|string|max:255',
+                'client_id' => 'required|exists:clients,id',
+                'status' => 'nullable|in:active,completed,pending',
+                'project_type_id' => 'nullable|exists:project_types,id',
+                'start_date' => 'nullable|date',
+                'end_date' => 'nullable|date|after_or_equal:start_date',
+                'description' => 'nullable|string',
+                'working_days' => 'nullable|integer|min:1|max:7',
+                'daily_work_hours' => 'nullable|integer|min:1|max:24',
+                'weekly_holidays' => 'nullable|string',
+                'working_zone' => 'nullable|string|max:255',
+                'employees' => 'nullable|array',
+                'employees.*' => 'exists:employees,id',
+                'items' => 'nullable|array',
+                'items.*.work_item_id' => 'nullable|exists:work_items,id',
+                'items.*.total_quantity' => 'nullable|numeric|min:0',
+                'items.*.estimated_daily_qty' => 'nullable|numeric|min:0',
+                'items.*.predecessor' => 'nullable|string',
+                'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
+                'items.*.lag' => 'nullable|integer',
+                'items.*.notes' => 'nullable|string',
+                'items.*.start_date' => 'nullable|date',
+                'items.*.end_date' => 'nullable|date|after_or_equal:items.*.start_date',
+            ]);
         } else {
-            // للتحديث العادي، إذا لم يتم إرسال موظفين نستخدم مصفوفة فارغة
-            $project->employees()->sync([]);
+            // الـ validation الكامل للتحديث العادي
+            $validated = $request->validate([
+                'name' => 'required|string|max:255',
+                'client_id' => 'required|exists:clients,id',
+                'status' => 'required|in:pending,active,completed',
+                'project_type_id' => 'required|exists:project_types,id',
+                'start_date' => 'required|date',
+                'end_date' => 'required|date|after_or_equal:start_date',
+                'description' => 'nullable|string',
+                'working_days' => 'required|integer|min:1|max:7',
+                'daily_work_hours' => 'required|integer|min:1|max:24',
+                'weekly_holidays' => 'nullable|string',
+                'working_zone' => 'required|string|max:255',
+                'employees' => 'required|array|min:1',
+                'employees.*' => 'exists:employees,id',
+                'items' => 'required|array|min:1',
+                'items.*.work_item_id' => 'required|exists:work_items,id',
+                'items.*.total_quantity' => 'required|numeric|min:0',
+                'items.*.estimated_daily_qty' => 'required|numeric|min:0',
+                'items.*.predecessor' => 'nullable|string',
+                'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
+                'items.*.lag' => 'nullable|integer',
+                'items.*.notes' => 'nullable|string',
+                'items.*.start_date' => 'required|date',
+                'items.*.end_date' => 'required|date|after_or_equal:items.*.start_date',
+            ]);
         }
 
-        // التعامل مع البنود - التحديث بدلاً من الحذف الكامل
-        if (isset($validated['items']) && is_array($validated['items'])) {
-            $existingItemIds = [];
+        \Log::info('Validated data:', $validated);
 
-            foreach ($validated['items'] as $itemData) {
-                // تخطي البنود الفارغة في حالة المسودة
-                if ($isDraft && empty($itemData['work_item_id'])) {
-                    continue;
-                }
+        DB::transaction(function () use ($request, $project, $validated, $isDraft) {
+            // Update project basic info
+            $project->update([
+                'name' => $validated['name'],
+                'client_id' => $validated['client_id'],
+                'status' => $validated['status'] ?? 'pending',
+                'project_type_id' => $validated['project_type_id'] ?? null,
+                'start_date' => $validated['start_date'] ?? null,
+                'end_date' => $validated['end_date'] ?? null,
+                'description' => $validated['description'] ?? null,
+                'working_days' => $validated['working_days'] ?? 6,
+                'daily_work_hours' => $validated['daily_work_hours'] ?? 8,
+                'weekly_holidays' => $validated['weekly_holidays'] ?? '',
+                'working_zone' => $validated['working_zone'] ?? null,
+                'is_draft' => $isDraft,
+            ]);
 
-                // البحث عن item موجود بنفس work_item_id أو إنشاء جديد
-                $projectItem = $project->items()
-                    ->where('work_item_id', $itemData['work_item_id'])
-                    ->first();
-
-                if ($projectItem) {
-                    // تحديث الـ item الموجود مع الحفاظ على completed_quantity
-                    $projectItem->update([
-                        'total_quantity' => $itemData['total_quantity'] ?? 0,
-                        'estimated_daily_qty' => $itemData['estimated_daily_qty'] ?? 0,
-                        'remaining_quantity' => max(($itemData['total_quantity'] ?? 0) - $projectItem->completed_quantity, 0),
-                        'predecessor' => $itemData['predecessor'] ?? null,
-                        'dependency_type' => $itemData['dependency_type'] ?? 'end_to_start',
-                        'lag' => $itemData['lag'] ?? 0,
-                        'start_date' => $itemData['start_date'] ?? null,
-                        'end_date' => $itemData['end_date'] ?? null,
-                        'planned_end_date' => $itemData['end_date'] ?? null,
-                    ]);
-
-                    $existingItemIds[] = $projectItem->id;
-                } else {
-                    // إنشاء item جديد
-                    $newItem = ProjectItem::create([
-                        'project_id' => $project->id,
-                        'work_item_id' => $itemData['work_item_id'],
-                        'total_quantity' => $itemData['total_quantity'] ?? 0,
-                        'estimated_daily_qty' => $itemData['estimated_daily_qty'] ?? 0,
-                        'completed_quantity' => 0,
-                        'remaining_quantity' => $itemData['total_quantity'] ?? 0,
-                        'predecessor' => $itemData['predecessor'] ?? null,
-                        'dependency_type' => $itemData['dependency_type'] ?? 'end_to_start',
-                        'lag' => $itemData['lag'] ?? 0,
-                        'start_date' => $itemData['start_date'] ?? null,
-                        'end_date' => $itemData['end_date'] ?? null,
-                        'planned_end_date' => $itemData['end_date'] ?? null,
-                    ]);
-
-                    $existingItemIds[] = $newItem->id;
-                }
+            // Sync employees (إذا موجودين)
+            if (isset($validated['employees']) && is_array($validated['employees'])) {
+                $project->employees()->sync($validated['employees']);
+            } elseif ($isDraft) {
+                // للمسودة، لا نحذف الموظفين إذا لم يتم إرسالهم
+            } else {
+                // للتحديث العادي، إذا لم يتم إرسال موظفين نستخدم مصفوفة فارغة
+                $project->employees()->sync([]);
             }
 
-            // حذف البنود التي لم تعد موجودة في البيانات الجديدة
-            if (!empty($existingItemIds)) {
-                $project->items()
-                    ->whereNotIn('id', $existingItemIds)
-                    ->delete();
+            // التعامل مع البنود - التحديث بدلاً من الحذف الكامل
+            if (isset($validated['items']) && is_array($validated['items'])) {
+                $existingItemIds = [];
+                $order = 0;
+
+                foreach ($validated['items'] as $itemData) {
+                    // تخطي البنود الفارغة في حالة المسودة
+                    if ($isDraft && empty($itemData['work_item_id'])) {
+                        continue;
+                    }
+
+                    // البحث عن item موجود بنفس work_item_id أو إنشاء جديد
+                    $projectItem = $project->items()
+                        ->where('work_item_id', $itemData['work_item_id'])
+                        ->first();
+
+                    if ($projectItem) {
+                        // تحديث الـ item الموجود مع الحفاظ على completed_quantity
+                        $projectItem->update([
+                            'total_quantity' => $itemData['total_quantity'] ?? 0,
+                            'estimated_daily_qty' => $itemData['estimated_daily_qty'] ?? 0,
+                            'remaining_quantity' => max(($itemData['total_quantity'] ?? 0) - $projectItem->completed_quantity, 0),
+                            'predecessor' => $itemData['predecessor'] ?? null,
+                            'dependency_type' => $itemData['dependency_type'] ?? 'end_to_start',
+                            'lag' => $itemData['lag'] ?? 0,
+                            'notes' => $itemData['notes'] ?? null,
+                            'item_order' => $order++,
+                            'start_date' => $itemData['start_date'] ?? null,
+                            'end_date' => $itemData['end_date'] ?? null,
+                            'planned_end_date' => $itemData['end_date'] ?? null,
+                        ]);
+
+                        $existingItemIds[] = $projectItem->id;
+                    } else {
+                        // إنشاء item جديد
+                        $newItem = ProjectItem::create([
+                            'project_id' => $project->id,
+                            'work_item_id' => $itemData['work_item_id'],
+                            'total_quantity' => $itemData['total_quantity'] ?? 0,
+                            'estimated_daily_qty' => $itemData['estimated_daily_qty'] ?? 0,
+                            'completed_quantity' => 0,
+                            'remaining_quantity' => $itemData['total_quantity'] ?? 0,
+                            'predecessor' => $itemData['predecessor'] ?? null,
+                            'dependency_type' => $itemData['dependency_type'] ?? 'end_to_start',
+                            'lag' => $itemData['lag'] ?? 0,
+                            'notes' => $itemData['notes'] ?? null,
+                            'item_order' => $order++,
+                            'start_date' => $itemData['start_date'] ?? null,
+                            'end_date' => $itemData['end_date'] ?? null,
+                            'planned_end_date' => $itemData['end_date'] ?? null,
+                        ]);
+
+                        $existingItemIds[] = $newItem->id;
+                    }
+                }
+
+                // حذف البنود التي لم تعد موجودة في البيانات الجديدة
+                if (!empty($existingItemIds)) {
+                    $project->items()
+                        ->whereNotIn('id', $existingItemIds)
+                        ->delete();
+                } elseif (!$isDraft) {
+                    // إذا لم تكن مسودة ولم توجد بنود جديدة، نحذف كل البنود
+                    $project->items()->delete();
+                }
             } elseif (!$isDraft) {
-                // إذا لم تكن مسودة ولم توجد بنود جديدة، نحذف كل البنود
+                // للتحديث العادي فقط، إذا لم يتم إرسال بنود نحذف البنود الحالية
                 $project->items()->delete();
             }
-        } elseif (!$isDraft) {
-            // للتحديث العادي فقط، إذا لم يتم إرسال بنود نحذف البنود الحالية
-            $project->items()->delete();
-        }
 
-        // إعادة حساب تاريخ الانتهاء بناءً على البنود (إذا كان هناك بنود)
-        if ($project->items()->exists()) {
-            $maxEndDate = $project->items()->max('end_date');
-            if ($maxEndDate) {
-                $project->update(['end_date' => $maxEndDate]);
+            // إعادة حساب تاريخ الانتهاء بناءً على البنود (إذا كان هناك بنود)
+            if ($project->items()->exists()) {
+                $maxEndDate = $project->items()->max('end_date');
+                if ($maxEndDate) {
+                    $project->update(['end_date' => $maxEndDate]);
+                }
             }
+        });
+
+        if ($isDraft) {
+            return redirect()
+                ->route('projects.drafts')
+                ->with('success', __('general.draft_updated_successfully'));
         }
-    });
 
-    if ($isDraft) {
         return redirect()
-            ->route('projects.drafts')
-            ->with('success', __('general.draft_updated_successfully'));
+            ->route('projects.show', $project->id)
+            ->with('success', __('general.project_updated_successfully'));
     }
 
-    return redirect()
-        ->route('projects.show', $project->id)
-        ->with('success', __('general.project_updated_successfully'));
-}
+    public function publishDraft(Project $project)
+    {
+        if (!$project->is_draft) {
+            return back()->with('error', __('general.project_is_not_draft'));
+        }
 
-// method جديدة لتحويل المسودة لمشروع فعلي
-public function publishDraft(Project $project)
-{
-    if (!$project->is_draft) {
-        return back()->with('error', __('general.project_is_not_draft'));
+        // Validate that all required data exists
+        $errors = [];
+
+        if (!$project->client_id) $errors[] = __('general.client_required');
+        if (!$project->start_date) $errors[] = __('general.start_date_required');
+        if (!$project->end_date) $errors[] = __('general.end_date_required');
+        if (!$project->project_type_id) $errors[] = __('general.project_type_required');
+        if (!$project->working_zone) $errors[] = __('general.working_zone_required');
+        if ($project->items->count() === 0) $errors[] = __('general.items_required');
+        if ($project->employees->count() === 0) $errors[] = __('general.employees_required');
+
+        if (count($errors) > 0) {
+            return back()->with('error', implode('<br>', $errors));
+        }
+
+        $project->update(['is_draft' => false]);
+
+        return redirect()
+            ->route('projects.show', $project->id)
+            ->with('success', __('general.draft_published_successfully'));
     }
 
-    // Validate that all required data exists
-    $errors = [];
-
-    if (!$project->client_id) $errors[] = __('general.client_required');
-    if (!$project->start_date) $errors[] = __('general.start_date_required');
-    if (!$project->end_date) $errors[] = __('general.end_date_required');
-    if (!$project->project_type_id) $errors[] = __('general.project_type_required');
-    if (!$project->working_zone) $errors[] = __('general.working_zone_required');
-    if ($project->items->count() === 0) $errors[] = __('general.items_required');
-    if ($project->employees->count() === 0) $errors[] = __('general.employees_required');
-
-    if (count($errors) > 0) {
-        return back()->with('error', implode('<br>', $errors));
-    }
-
-    $project->update(['is_draft' => false]);
-
-    return redirect()
-        ->route('projects.show', $project->id)
-        ->with('success', __('general.draft_published_successfully'));
-}
-    /**
-     * حذف مشروع
-     */
     public function destroy(Project $project)
     {
         DB::beginTransaction();
@@ -722,73 +746,67 @@ public function publishDraft(Project $project)
         }
     }
 
+    public function ganttChart(Project $project)
+    {
+        $projectItems = $project->projectItems()
+            ->with(['workItem'])
+            ->orderBy('start_date')
+            ->get();
 
-public function ganttChart(Project $project)
-{
-
-    $projectItems = $project->projectItems()
-        ->with(['workItem'])
-        ->orderBy('start_date')
-        ->get();
-
-    return view('projects.gantt', compact('project', 'projectItems'));
-}
-
-
-// غير إلى:
-public function ganttData(Project $project)
-{
-    $projectItems = $project->projectItems()
-        ->with(['workItem', 'dailyProgresses'])
-        ->orderBy('start_date')
-        ->get();
-
-    $ganttData = [];
-
-    foreach ($projectItems as $item) {
-        // حساب التقدم الفعلي
-        $totalCompleted = $item->dailyProgresses->sum('quantity');
-        $progressPercentage = $item->total_quantity > 0
-            ? min(100, ($totalCompleted / $item->total_quantity) * 100)
-            : 0;
-
-        // تحديد حالة المهمة
-        $status = 'pending';
-        if ($progressPercentage >= 100) {
-            $status = 'completed';
-        } elseif ($progressPercentage > 0) {
-            $status = 'active';
-        }
-
-        $ganttData[] = [
-            'id' => $item->id,
-            'name' => $item->workItem->name,
-            'unit' => $item->workItem->unit,
-            'start_date' => $item->start_date,
-            'end_date' => $item->end_date,
-            'total_quantity' => $item->total_quantity,
-            'completed_quantity' => $totalCompleted,
-            'progress' => round($progressPercentage, 1),
-            'status' => $status,
-            'shift' => $item->shift,
-            'estimated_daily_qty' => $item->estimated_daily_qty
-        ];
+        return view('projects.gantt', compact('project', 'projectItems'));
     }
 
-    return response()->json([
-        'project' => [
-            'id' => $project->id,
-            'name' => $project->name,
-            'start_date' => $project->start_date,
-            'status' => $project->status,
-            'client' => $project->client->name
-        ],
-        'tasks' => $ganttData
-    ]);
-}
-    /**
-     * عرض تقدم المشروع
-     */
+    public function ganttData(Project $project)
+    {
+        $projectItems = $project->projectItems()
+            ->with(['workItem', 'dailyProgresses'])
+            ->orderBy('start_date')
+            ->get();
+
+        $ganttData = [];
+
+        foreach ($projectItems as $item) {
+            // حساب التقدم الفعلي
+            $totalCompleted = $item->dailyProgresses->sum('quantity');
+            $progressPercentage = $item->total_quantity > 0
+                ? min(100, ($totalCompleted / $item->total_quantity) * 100)
+                : 0;
+
+            // تحديد حالة المهمة
+            $status = 'pending';
+            if ($progressPercentage >= 100) {
+                $status = 'completed';
+            } elseif ($progressPercentage > 0) {
+                $status = 'active';
+            }
+
+            $ganttData[] = [
+                'id' => $item->id,
+                'name' => $item->workItem->name,
+                'unit' => $item->workItem->unit,
+                'start_date' => $item->start_date,
+                'end_date' => $item->end_date,
+                'total_quantity' => $item->total_quantity,
+                'completed_quantity' => $totalCompleted,
+                'progress' => round($progressPercentage, 1),
+                'status' => $status,
+                'shift' => $item->shift,
+                'estimated_daily_qty' => $item->estimated_daily_qty
+            ];
+        }
+
+        return response()->json([
+            'project' => [
+                'id' => $project->id,
+                'name' => $project->name,
+                'start_date' => $project->start_date,
+                'status' => $project->status,
+                'client' => $project->client->name
+            ],
+            'tasks' => $ganttData
+        ]);
+    }
+
     public function progress(Project $project, Request $request)
     {
         $toDate = $request->input('to_date', Carbon::today()->format('Y-m-d'));
@@ -818,71 +836,69 @@ public function ganttData(Project $project)
 
         return view('projects.progress', compact('project', 'projectProgress', 'fromDate', 'toDate'));
     }
-public function dashboard(Project $project, Request $request)
-{
-    // تحميل العلاقات المطلوبة مع البيانات الإضافية
-    $project->load([
-        'client',
-        'items.workItem',
-        'items.dailyProgress' => function($query) {
-            $query->orderBy('progress_date', 'desc');
-        },
-        'employees.dailyProgress', // تحميل تقدم الموظفين
-        'dailyProgress.employee'
-    ]);
 
-    // حساب الإحصائيات الأساسية
-    $totalItems = $project->items->count();
-    $totalEmployees = $project->employees->count();
+    public function dashboard(Project $project, Request $request)
+    {
+        // تحميل العلاقات المطلوبة مع البيانات الإضافية
+        $project->load([
+            'client',
+            'items.workItem',
+            'items.dailyProgress' => function($query) {
+                $query->orderBy('progress_date', 'desc');
+            },
+            'employees.dailyProgress',
+            'dailyProgress.employee'
+        ]);
 
-    // حساب التقدم العام
-    $totalQuantity = $project->items->sum('total_quantity');
-    $totalCompleted = $project->items->sum('completed_quantity');
-    $overallProgress = $totalQuantity > 0 ? ($totalCompleted / $totalQuantity) * 100 : 0;
+        // حساب الإحصائيات الأساسية
+        $totalItems = $project->items->count();
+        $totalEmployees = $project->employees->count();
 
-    // حساب الأيام
-    $daysPassed = 0;
-    $daysRemaining = 0;
+        // حساب التقدم العام
+        $totalQuantity = $project->items->sum('total_quantity');
+        $totalCompleted = $project->items->sum('completed_quantity');
+        $overallProgress = $totalQuantity > 0 ? ($totalCompleted / $totalQuantity) * 100 : 0;
 
-    if ($project->start_date && $project->end_date) {
-        $startDate = Carbon::parse($project->start_date);
-        $endDate = Carbon::parse($project->end_date);
-        $today = Carbon::today();
+        // حساب الأيام
+        $daysPassed = 0;
+        $daysRemaining = 0;
 
-        $daysPassed = $today->diffInDays($startDate);
-        $daysRemaining = $today->diffInDays($endDate);
+        if ($project->start_date && $project->end_date) {
+            $startDate = Carbon::parse($project->start_date);
+            $endDate = Carbon::parse($project->end_date);
+            $today = Carbon::today();
 
-        // إذا انتهى المشروع
-        if ($today->gt($endDate)) {
-            $daysRemaining = 0;
+            $daysPassed = $today->diffInDays($startDate);
+            $daysRemaining = $today->diffInDays($endDate);
+
+            // إذا انتهى المشروع
+            if ($today->gt($endDate)) {
+                $daysRemaining = 0;
+            }
         }
+
+        // تحضير بيانات الرسوم البيانية
+        $chartData = $this->prepareChartData($project);
+
+        // التقدم اليومي (آخر 7 أيام)
+        $recentProgress = $this->getRecentProgress($project);
+
+        // حالة المشروع
+        $projectStatus = $this->getProjectStatus($project, $overallProgress, $daysRemaining);
+
+        return view('projects.dashboard', compact(
+            'project',
+            'totalItems',
+            'totalEmployees',
+            'overallProgress',
+            'daysPassed',
+            'daysRemaining',
+            'chartData',
+            'recentProgress',
+            'projectStatus'
+        ));
     }
 
-    // تحضير بيانات الرسوم البيانية
-    $chartData = $this->prepareChartData($project);
-
-    // التقدم اليومي (آخر 7 أيام)
-    $recentProgress = $this->getRecentProgress($project);
-
-    // حالة المشروع
-    $projectStatus = $this->getProjectStatus($project, $overallProgress, $daysRemaining);
-
-    return view('projects.dashboard', compact(
-        'project',
-        'totalItems',
-        'totalEmployees',
-        'overallProgress',
-        'daysPassed',
-        'daysRemaining',
-        'chartData',
-        'recentProgress',
-        'projectStatus'
-    ));
-}
-
-    /**
-     * تحضير بيانات الرسوم البيانية
-     */
     private function prepareChartData(Project $project)
     {
         $workItems = $project->items->map(function($item) {
@@ -918,9 +934,6 @@ public function dashboard(Project $project, Request $request)
         ];
     }
 
-    /**
-     * الحصول على التقدم الحديث
-     */
     private function getRecentProgress(Project $project)
     {
         return DailyProgress::whereHas('projectItem', function($query) use ($project) {
@@ -934,9 +947,6 @@ public function dashboard(Project $project, Request $request)
             ->take(5);
     }
 
-    /**
-     * تحديد حالة المشروع
-     */
     private function getProjectStatus(Project $project, $progress, $daysRemaining)
     {
         if ($project->status == 'completed') {
@@ -983,9 +993,6 @@ public function dashboard(Project $project, Request $request)
         }
     }
 
-    /**
-     * حساب متوسط التقدم اليومي
-     */
     private function getAverageDailyProgress(Project $project)
     {
         $totalDays = Carbon::parse($project->start_date)->diffInDays(Carbon::today());
@@ -994,4 +1001,47 @@ public function dashboard(Project $project, Request $request)
         return $project->items->sum('completed_quantity') / $totalDays;
     }
 
+    /**
+     * Save project as template
+     */
+    public function saveAsTemplate(Request $request, Project $project)
+    {
+        $validated = $request->validate([
+            'template_name' => 'required|string|max:255',
+            'template_description' => 'nullable|string',
+        ]);
+
+        DB::transaction(function () use ($validated, $project) {
+            // Create template
+            $template = ProjectTemplate::create([
+                'name' => $validated['template_name'],
+                'description' => $validated['template_description'],
+                'status' => $project->status,
+                'project_type_id' => $project->project_type_id,
+                'working_days' => $project->working_days,
+                'daily_work_hours' => $project->daily_work_hours,
+                'weekly_holidays' => $project->weekly_holidays,
+                'working_zone' => $project->working_zone,
+            ]);
+
+            // Copy project items to template items
+            foreach ($project->items()->ordered()->get() as $projectItem) {
+                $template->items()->create([
+                    'work_item_id' => $projectItem->work_item_id,
+                    'default_quantity' => $projectItem->total_quantity,
+                    'estimated_daily_qty' => $projectItem->estimated_daily_qty,
+                    'duration' => $projectItem->duration,
+                    'predecessor' => $projectItem->predecessor,
+                    'dependency_type' => $projectItem->dependency_type,
+                    'lag' => $projectItem->lag,
+                    'notes' => $projectItem->notes,
+                    'item_order' => $projectItem->item_order,
+                ]);
+            }
+        });
+
+        return redirect()
+            ->route('project-templates.index')
+            ->with('success', __('general.template_created_successfully'));
+    }
 }

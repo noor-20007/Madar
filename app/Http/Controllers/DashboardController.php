@@ -18,42 +18,42 @@ class DashboardController extends Controller
 {
 public function index(Request $request)
 {
-    // قاعدة الاستعلام الأساسية
-    $query = Project::query();
+    try {
+        // قاعدة الاستعلام الأساسية
+        $query = Project::query()->where('is_draft', false);
 
     // فلترة حسب الحالة
-    if ($request->status && $request->status != 'all') {
+    if ($request->filled('status') && $request->status != 'all') {
         $query->where('status', $request->status);
     }
 
     // فلترة حسب الموظف
-  // فلترة حسب الموظف
-if ($request->employee_id) {
-    $query->whereHas('employees', function($q) use ($request) {
-        $q->where('employees.id', $request->employee_id);
-    });
-}
+    if ($request->filled('employee_id')) {
+        $query->whereHas('employees', function($q) use ($request) {
+            $q->where('employees.id', $request->employee_id);
+        });
+    }
 
     // فلترة حسب نوع المشروع
-    if ($request->type_id) {
+    if ($request->filled('type_id')) {
         $query->where('project_type_id', $request->type_id);
     }
 
-    // فلترة حسب المشروع
-    if ($request->project_id) {
+    // فلترة حسب المشروع المحدد
+    if ($request->filled('project_id')) {
         $query->where('id', $request->project_id);
     }
 
     // فلترة حسب البند
-    if ($request->item_id) {
+    if ($request->filled('item_id')) {
         $query->whereHas('items', function($q) use ($request) {
             $q->where('work_item_id', $request->item_id);
         });
     }
 
     // فلترة حسب النطاق الزمني
-    if ($request->date_range) {
-        $query->where('created_at', '>=', now()->subDays($request->date_range));
+    if ($request->filled('date_range') && is_numeric($request->date_range)) {
+        $query->where('created_at', '>=', now()->subDays((int)$request->date_range));
     }
 
     // جلب المشاريع مع حساب التقدم
@@ -69,17 +69,18 @@ if ($request->employee_id) {
         return $project;
     });
 
-    // الحسابات العامة
-    $progress = $this->calculateOverallProgress();
+    // الحسابات العامة بناءً على الفلاتر
+    $filteredProjects = $projects;
+    $progress = $this->calculateFilteredProgress($filteredProjects);
     $itemsCount = WorkItem::count();
     $dailyFormsCount = DailyProgress::distinct('progress_date')->count();
-    $projectsCount = Project::count();
+    $projectsCount = (clone $query)->count();
     $teamMembersCount = Employee::count();
 
-    // بيانات المخططات
-    $projectProgressData = $this->getProjectProgressData($query);
-    $projectStatusData = $this->getProjectStatusData($query);
-$plannedVsActualData = $this->getPlannedVsActualData($query); // Add this line
+    // بيانات المخططات بناءً على الفلاتر
+    $projectProgressData = $this->getProjectProgressData(clone $query);
+    $projectStatusData = $this->getProjectStatusData(clone $query);
+    $plannedVsActualData = $this->getPlannedVsActualData(clone $query);
     // باقي البيانات للفلترة
     $teamMembers = Employee::all();
     $projectTypes = ProjectType::all();
@@ -94,9 +95,18 @@ $plannedVsActualData = $this->getPlannedVsActualData($query); // Add this line
             'projectsCount' => $projectsCount,
             'progress' => $progress,
             'projectProgressData' => $projectProgressData,
-                  'plannedVsActualData' => $plannedVsActualData, // Add this line
+            'plannedVsActualData' => $plannedVsActualData,
             'projectStatusData' => $projectStatusData,
-            'projects' => $projects
+            'projects' => $projects->map(function($project) {
+                return [
+                    'id' => $project->id,
+                    'name' => $project->name,
+                    'start_date' => $project->start_date,
+                    'end_date' => $project->end_date,
+                    'progress' => $project->progress,
+                    'status' => $project->status
+                ];
+            })
         ]);
     }
 
@@ -116,6 +126,17 @@ $plannedVsActualData = $this->getPlannedVsActualData($query); // Add this line
          'plannedVsActualData', // Add this line
         'teamMembersCount'
     ));
+    
+    } catch (\Exception $e) {
+        if ($request->ajax()) {
+            return response()->json([
+                'error' => true,
+                'message' => 'Error occurred while filtering: ' . $e->getMessage()
+            ], 500);
+        }
+        
+        return back()->with('error', 'Error occurred: ' . $e->getMessage());
+    }
 }
 private function getPlannedVsActualData($query = null)
 {
@@ -197,6 +218,24 @@ private function getProjectStatusData($query = null)
     {
         $totalQuantity = ProjectItem::sum('total_quantity');
         $completedQuantity = DailyProgress::sum('quantity');
+
+        return $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100) : 0;
+    }
+
+    private function calculateFilteredProgress($projects)
+    {
+        if ($projects->isEmpty()) {
+            return 0;
+        }
+        
+        $totalQuantity = $projects->sum('total_quantity');
+        $completedQuantity = 0;
+        
+        foreach ($projects as $project) {
+            if ($project->dailyProgress) {
+                $completedQuantity += $project->dailyProgress->sum('quantity');
+            }
+        }
 
         return $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100) : 0;
     }

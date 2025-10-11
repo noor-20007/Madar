@@ -10,6 +10,7 @@
         <div class="card-body p-4">
             <form action="{{ route('projects.store') }}" method="POST" id="projectForm">
                 @csrf
+                <input type="hidden" name="prevent_enter_submission" value="1">
 
                 {{-- Basic Project Info --}}
                 <div class="row mb-4">
@@ -121,9 +122,12 @@
                         <div class="border rounded-3 p-3 bg-light shadow-sm">
                             <div class="row g-2">
                                 @php
-                                    // القيمة القديمة من الفورم (مثلاً "5,6")
-                                    $oldHolidays = old('weekly_holidays', '5,6');
-                                    $holidaysArray = is_array($oldHolidays) ? $oldHolidays : explode(',', $oldHolidays);
+                                    $oldHolidays = old('weekly_holidays', '');
+                                    $holidaysArray = is_array($oldHolidays)
+                                        ? $oldHolidays
+                                        : ($oldHolidays
+                                            ? explode(',', $oldHolidays)
+                                            : []);
                                 @endphp
 
                                 {{-- الأيام --}}
@@ -152,70 +156,134 @@
 
                         {{-- hidden input اللي بيتبعت فعلياً --}}
                         <input type="hidden" name="weekly_holidays" id="weekly_holidays_input"
-                            value="{{ old('weekly_holidays', '5,6') }}">
+                            value="{{ old('weekly_holidays', '') }}">
                         <small class="text-muted">{{ __('general.weekly_holidays_hint') }}</small>
                     </div>
                 </div>
+
                 {{-- Template Selection --}}
                 <div class="divider my-4"></div>
                 <div class="mb-4">
-                    <label for="template_id" class="form-label fw-semibold text-primary"><i
-                            class="fas fa-layer-group me-1"></i>{{ __('general.select_template') }}</label>
-                    <select id="template_id" class="form-select rounded-pill shadow-sm">
-                        <option value="">-- {{ __('general.select') }} --</option>
+                    <label class="form-label fw-semibold text-primary"><i
+                            class="fas fa-layer-group me-1"></i>{{ __('general.select_templates') }}</label>
+                    <div class="border rounded-3 p-3 bg-light shadow-sm" style="max-height: 200px; overflow-y: auto;">
                         @foreach ($templates as $template)
-                            <option value="{{ $template['id'] }}" data-items='@json($template['items'])'>
-                                {{ $template['name'] }}
-                            </option>
+                            <div class="form-check py-2">
+                                <input class="form-check-input template-checkbox" type="checkbox"
+                                    id="template_{{ $template['id'] }}" value="{{ $template['id'] }}"
+                                    data-template='@json($template)'>
+                                <label class="form-check-label" for="template_{{ $template['id'] }}">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="fw-semibold">{{ $template['name'] }}</span>
+                                        <small class="text-muted">{{ count($template['items']) }} items</small>
+                                    </div>
+                                    @if ($template['description'])
+                                        <small class="text-muted d-block">{{ $template['description'] }}</small>
+                                    @endif
+                                </label>
+                            </div>
                         @endforeach
-                    </select>
-                    <input type="hidden" name="template_id" id="template_id_input">
-                    <small class="text-muted d-block mt-1">{{ __('general.template_selection_hint') }}</small>
+                    </div>
+                    <small class="text-muted d-block mt-1">{{ __('general.multiple_template_selection_hint') }}</small>
                 </div>
 
-                {{-- Work Items Selection --}}
+                {{-- Work Items Selection with Categories --}}
                 <div class="mb-4">
                     <label class="form-label fw-semibold text-primary"><i
                             class="fas fa-list-check me-1"></i>{{ __('general.select_items_for_project') }}</label>
-                    <div class="border rounded-3 p-3 bg-light shadow-sm work-items-container"
+
+                    {{-- Category Tabs --}}
+                    <ul class="nav nav-tabs mb-3" id="categoryTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all"
+                                type="button" role="tab">
+                                {{ __('general.all_categories') }}
+                            </button>
+                        </li>
+                        @foreach ($categories as $category)
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="cat-{{ $category->id }}-tab" data-bs-toggle="tab"
+                                    data-bs-target="#cat-{{ $category->id }}" type="button" role="tab">
+                                    {{ $category->name }} ({{ $category->workItems->count() }})
+                                </button>
+                            </li>
+                        @endforeach
+                    </ul>
+
+                    {{-- Tab Content --}}
+                    <div class="tab-content border rounded-3 p-3 bg-light shadow-sm work-items-container"
                         style="max-height: 300px; overflow-y: auto;">
-                        @foreach ($workItems as $item)
-                            <div class="form-check py-2 work-item-option" data-item-id="{{ $item->id }}">
-                                <input class="form-check-input work-item-checkbox" type="checkbox"
-                                    id="work_item_{{ $item->id }}" value="{{ $item->id }}"
-                                    data-unit="{{ $item->unit }}" data-name="{{ $item->name }}"
-                                    data-expected-daily="{{ $item->expected_quantity_per_day ?? 0 }}"
-                                    data-duration="{{ $item->duration ?? 0 }}">
-                                <label class="form-check-label" for="work_item_{{ $item->id }}">
-                                    <div class="d-flex justify-content-between">
-                                        <span>{{ $item->name }} ({{ $item->unit }})</span>
+
+                        {{-- All Items Tab --}}
+                        <div class="tab-pane fade show active" id="all" role="tabpanel">
+                            @foreach ($workItems as $item)
+                                <div class="form-check py-2 work-item-option" data-item-id="{{ $item->id }}"
+                                    data-category="{{ $item->category_id }}">
+                                    <input class="form-check-input work-item-checkbox" type="checkbox"
+                                        id="work_item_{{ $item->id }}" value="{{ $item->id }}"
+                                        data-unit="{{ $item->unit }}" data-name="{{ $item->name }}"
+                                        data-expected-daily="{{ $item->expected_quantity_per_day ?? 0 }}"
+                                        data-duration="{{ $item->duration ?? 0 }}">
+                                    <label class="form-check-label" for="work_item_{{ $item->id }}">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span>{{ $item->name }} ({{ $item->unit }})</span>
+                                            <small
+                                                class="text-muted">{{ $item->category->name ?? __('general.uncategorized') }}</small>
+                                        </div>
+                                    </label>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        {{-- Category Tabs --}}
+                        @foreach ($categories as $category)
+                            <div class="tab-pane fade" id="cat-{{ $category->id }}" role="tabpanel">
+                                @foreach ($category->workItems as $item)
+                                    <div class="form-check py-2 work-item-option" data-item-id="{{ $item->id }}"
+                                        data-category="{{ $item->category_id }}">
+                                        <input class="form-check-input work-item-checkbox" type="checkbox"
+                                            id="work_item_cat_{{ $item->id }}" value="{{ $item->id }}"
+                                            data-unit="{{ $item->unit }}" data-name="{{ $item->name }}"
+                                            data-expected-daily="{{ $item->expected_quantity_per_day ?? 0 }}"
+                                            data-duration="{{ $item->duration ?? 0 }}">
+                                        <label class="form-check-label" for="work_item_cat_{{ $item->id }}">
+                                            <div class="d-flex justify-content-between">
+                                                <span>{{ $item->name }} ({{ $item->unit }})</span>
+                                            </div>
+                                        </label>
                                     </div>
-                                </label>
+                                @endforeach
                             </div>
                         @endforeach
                     </div>
                     <small class="text-muted">{{ __('general.select_multiple_items') }}</small>
                 </div>
 
-                {{-- Selected Items Container --}}
+                {{-- Selected Items Container with Drag & Drop --}}
                 <div class="mt-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="mb-0">{{ __('general.selected_items') }}</h6>
+                        <small class="text-muted">{{ __('general.drag_to_reorder') }}</small>
+                    </div>
                     <table class="table table-bordered table-striped align-middle shadow-sm" id="selected-items-table">
                         <thead class="table-primary">
                             <tr>
+                                <th style="width: 30px;">#</th>
                                 <th>{{ __('general.item_name') }}</th>
-                                <th>{{ __('general.unit') }}</th>
+                                <th>{{ __('general.notes') }}</th>
                                 <th>{{ __('general.total_quantity') }}</th>
                                 <th>{{ __('general.estimated_daily_qty') }}</th>
-                                <th>{{ __('general.estimated_duration') }} </th>
+                                <th>{{ __('general.estimated_duration') }}</th>
                                 <th>{{ __('general.predecessor') }}</th>
                                 <th>{{ __('general.dependency_type') }}</th>
                                 <th>{{ __('general.lag') }} ({{ __('general.days') }})</th>
+
                                 <th>{{ __('general.start_date') }}</th>
                                 <th>{{ __('general.end_date') }}</th>
                                 <th>{{ __('general.actions') }}</th>
                             </tr>
                         </thead>
-                        <tbody id="selected-items-container"></tbody>
+                        <tbody id="selected-items-container" class="sortable-table"></tbody>
                     </table>
                 </div>
 
@@ -261,6 +329,12 @@
                         <i class="fas fa-file-alt me-1"></i> {{ __('general.save_as_draft') }}
                     </button>
 
+                    <!-- زر حفظ كقالب -->
+                    <button type="button" class="btn btn-outline-info me-2 px-4" data-bs-toggle="modal"
+                        data-bs-target="#saveAsTemplateModal">
+                        <i class="fas fa-layer-group me-1"></i> {{ __('general.save_as_template') }}
+                    </button>
+
                     <a href="{{ route('projects.index') }}" class="btn btn-outline-secondary px-4">
                         <i class="fas fa-times me-1"></i> {{ __('general.cancel') }}
                     </a>
@@ -269,18 +343,39 @@
         </div>
     </div>
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const workItems = @json($workItems);
             const container = document.getElementById('selected-items-container');
-            const templateSelect = document.getElementById('template_id');
-            const templateHiddenInput = document.getElementById('template_id_input');
+            const templateCheckboxes = document.querySelectorAll('.template-checkbox');
             const startDateInput = document.getElementById('start_date');
             const endDateInput = document.getElementById('end_date');
             const weeklyHolidaysInput = document.getElementById('weekly_holidays_input');
             const weeklyHolidayCheckboxes = document.querySelectorAll('.weekly-holiday-checkbox');
             const workItemCheckboxes = document.querySelectorAll('.work-item-checkbox');
             let currentTemplateId = null;
+
+            // Initialize Sortable for drag & drop
+            const sortable = new Sortable(container, {
+                handle: '.drag-handle',
+                animation: 150,
+                onEnd: function(evt) {
+                    updateItemOrders();
+                    calculateAllDatesAndDurations();
+                }
+            });
+
+            // Update item orders after drag & drop
+            function updateItemOrders() {
+                const rows = container.querySelectorAll('tr[data-item-id]');
+                rows.forEach((row, index) => {
+                    const orderInput = row.querySelector('.item-order');
+                    if (orderInput) {
+                        orderInput.value = index;
+                    }
+                });
+            }
 
             // Update weekly holidays from checkboxes
             function updateWeeklyHolidays() {
@@ -316,13 +411,24 @@
                 row.dataset.itemId = itemId;
                 if (source) row.dataset.templateSource = source;
 
+                const rowCount = container.querySelectorAll('tr[data-item-id]').length;
+
                 row.innerHTML = `
+                    <td class="drag-handle text-center" style="cursor: move;">
+                        <i class="fas fa-grip-vertical text-muted"></i>
+                        <input type="hidden" class="item-order" name="items[${itemId}][item_order]" value="${rowCount}">
+                    </td>
                     <td>
                         <input type="hidden" name="items[${itemId}][work_item_id]" value="${itemId}">
                         <div class="fw-semibold">${name}</div>
-                        <small class="text-muted">Base Duration: ${baseDuration} days</small>
+                        <small class="text-muted">${__('general.base_duration')}: ${baseDuration} ${__('general.days')}</small>
                     </td>
-                    <td><span class="badge bg-light text-dark">${unit}</span></td>
+                                    <td>
+                        <textarea name="items[${itemId}][notes]"
+                                  class="form-control form-control-sm notes-textarea"
+                                  rows="2"
+                                  placeholder="${__('general.notes_placeholder')}">${item?.notes || ''}</textarea>
+                    </td>
                     <td>
                         <input type="number" step="0.01" min="0"
                                name="items[${itemId}][total_quantity]"
@@ -335,7 +441,13 @@
                                class="form-control form-control-sm estimated-daily-qty"
                                value="${expectedDaily || '0'}">
                     </td>
-                    <td class="item-duration text-center fw-bold text-success">${baseDuration}</td>
+                    <td>
+                        <input type="number" step="1" min="0"
+                               name="items[${itemId}][duration]"
+                               class="form-control form-control-sm duration-input"
+                               value="${baseDuration}">
+                        <div class="calculated-duration small text-muted mt-1"></div>
+                    </td>
                     <td>
                         <select name="items[${itemId}][predecessor]" class="form-select form-select-sm predecessor-select">
                             <option value="">{{ __('general.none') }}</option>
@@ -344,21 +456,22 @@
                     <td>
                         <select name="items[${itemId}][dependency_type]" class="form-select form-select-sm dependency-type-select">
                             <option value="end_to_start" ${itemDependencyType === 'end_to_start' ? 'selected' : ''}>
-                                {{ __('general.after_end') }}
+                                ${__('general.after_end')}
                             </option>
                             <option value="start_to_start" ${itemDependencyType === 'start_to_start' ? 'selected' : ''}>
-                                {{ __('general.after_start') }}
+                                ${__('general.after_start')}
                             </option>
                         </select>
                     </td>
                     <td>
-    <input type="number" step="1"
-           name="items[${itemId}][lag]"
-           class="form-control form-control-sm lag-input"
-           value="${itemLag || '0'}"
-           placeholder="{{ __('general.positive_or_negative') }}">
-    <small class="text-muted">{{ __('general.positive_or_negative') }}</small>
-</td>
+                        <input type="number" step="1"
+                               name="items[${itemId}][lag]"
+                               class="form-control form-control-sm lag-input"
+                               value="${itemLag || '0'}"
+                               placeholder="${__('general.positive_or_negative')}">
+                        <small class="text-muted">${__('general.positive_or_negative')}</small>
+                    </td>
+
                     <td>
                         <input type="date" name="items[${itemId}][start_date]"
                                class="form-control form-control-sm item-start-date-input" >
@@ -370,9 +483,14 @@
                         <div class="calculated-end-date small text-muted mt-1"></div>
                     </td>
                     <td>
-                        <button type="button" class="btn btn-sm btn-outline-danger remove-item">
-                            <i class="fas fa-times"></i>
-                        </button>
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-success duplicate-item" title="${__('general.duplicate')}">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-danger remove-item" title="${__('general.remove')}">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
                     </td>
                 `;
 
@@ -420,6 +538,7 @@
             function setupRowEventListeners(row, itemId) {
                 const totalQtyInput = row.querySelector('.total-quantity');
                 const estimatedQtyInput = row.querySelector('.estimated-daily-qty');
+                const durationInput = row.querySelector('.duration-input');
                 const predecessorSelect = row.querySelector('.predecessor-select');
                 const dependencyTypeSelect = row.querySelector('.dependency-type-select');
                 const lagInput = row.querySelector('.lag-input');
@@ -438,11 +557,24 @@
                         duration = originalItem?.duration || 0;
                     }
 
-                    row.querySelector('.item-duration').textContent = duration;
+                    durationInput.value = duration;
                     row.dataset.calculatedDuration = duration;
+
+                    // Update calculated duration display
+                    const calculatedDisplay = row.querySelector('.calculated-duration');
+                    if (calculatedDisplay) {
+                        calculatedDisplay.textContent =
+                            `${__('general.calculated')}: ${duration} ${__('general.days')}`;
+                    }
                 }
 
                 function handleDateChange() {
+                    calculateAllDatesAndDurations();
+                }
+
+                function handleDurationChange() {
+                    const manualDuration = parseInt(durationInput.value) || 0;
+                    row.dataset.calculatedDuration = manualDuration;
                     calculateAllDatesAndDurations();
                 }
 
@@ -454,15 +586,22 @@
                     updateDuration();
                     calculateAllDatesAndDurations();
                 });
+                durationInput.addEventListener('input', handleDurationChange);
                 predecessorSelect.addEventListener('change', calculateAllDatesAndDurations);
                 dependencyTypeSelect.addEventListener('change', calculateAllDatesAndDurations);
                 lagInput.addEventListener('input', calculateAllDatesAndDurations);
                 startDateInput.addEventListener('change', handleDateChange);
                 endDateInput.addEventListener('change', calculateAllDatesAndDurations);
 
-                updateDuration();
+                // Duplicate item functionality
+                row.querySelector('.duplicate-item').addEventListener('click', function(e) {
+                    e.preventDefault();
+                    duplicateItem(itemId);
+                });
 
-                row.querySelector('.remove-item').addEventListener('click', function() {
+                // Remove item functionality
+                row.querySelector('.remove-item').addEventListener('click', function(e) {
+                    e.preventDefault();
                     const checkbox = document.querySelector(`input[value="${itemId}"].work-item-checkbox`);
                     if (checkbox) {
                         checkbox.checked = false;
@@ -472,7 +611,140 @@
                     updatePredecessorsDropdowns();
                     calculateAllDatesAndDurations();
                 });
+
+                updateDuration();
             }
+
+            // Duplicate item function
+            function duplicateItem(itemId) {
+                const originalRow = document.querySelector(`tr[data-item-id="${itemId}"]`);
+                if (!originalRow) return;
+
+                const originalItem = workItems.find(i => i.id == itemId);
+                if (!originalItem) return;
+
+                // Create new item ID (temporary for form)
+                const newItemId = 'dup_' + Date.now() + '_' + itemId;
+
+                const name = originalItem.name + ' - ' + __('general.copy');
+                const unit = originalItem.unit;
+                const expectedDaily = originalItem.expected_quantity_per_day || 0;
+                const baseDuration = originalItem.duration || 0;
+
+                const row = document.createElement('tr');
+                row.dataset.itemId = newItemId;
+
+                const rowCount = container.querySelectorAll('tr[data-item-id]').length;
+
+                // Get values from original row
+                const originalTotalQty = originalRow.querySelector('.total-quantity').value;
+                const originalEstimatedQty = originalRow.querySelector('.estimated-daily-qty').value;
+                const originalDuration = originalRow.querySelector('.duration-input').value;
+                const originalNotes = originalRow.querySelector('.notes-textarea').value;
+
+                row.innerHTML = `
+                    <td class="drag-handle text-center" style="cursor: move;">
+                        <i class="fas fa-grip-vertical text-muted"></i>
+                        <input type="hidden" class="item-order" name="items[${newItemId}][item_order]" value="${rowCount}">
+                    </td>
+                    <td>
+                        <input type="hidden" name="items[${newItemId}][work_item_id]" value="${itemId}">
+                        <div class="fw-semibold">${name}</div>
+                        <small class="text-muted">${__('general.base_duration')}: ${baseDuration} ${__('general.days')}</small>
+                    </td>
+                    <td><span class="badge bg-light text-dark">${unit}</span></td>
+                    <td>
+                        <input type="number" step="0.01" min="0"
+                               name="items[${newItemId}][total_quantity]"
+                               class="form-control form-control-sm total-quantity"
+                               value="${originalTotalQty}" >
+                    </td>
+                    <td>
+                        <input type="number" step="0.01" min="0"
+                               name="items[${newItemId}][estimated_daily_qty]"
+                               class="form-control form-control-sm estimated-daily-qty"
+                               value="${originalEstimatedQty}">
+                    </td>
+                    <td>
+                        <input type="number" step="1" min="0"
+                               name="items[${newItemId}][duration]"
+                               class="form-control form-control-sm duration-input"
+                               value="${originalDuration}">
+                        <div class="calculated-duration small text-muted mt-1"></div>
+                    </td>
+                    <td>
+                        <select name="items[${newItemId}][predecessor]" class="form-select form-select-sm predecessor-select">
+                            <option value="">{{ __('general.none') }}</option>
+                        </select>
+                    </td>
+                    <td>
+                        <select name="items[${newItemId}][dependency_type]" class="form-select form-select-sm dependency-type-select">
+                            <option value="end_to_start">${__('general.after_end')}</option>
+                            <option value="start_to_start">${__('general.after_start')}</option>
+                        </select>
+                    </td>
+                    <td>
+                        <input type="number" step="1"
+                               name="items[${newItemId}][lag]"
+                               class="form-control form-control-sm lag-input"
+                               value="0"
+                               placeholder="${__('general.positive_or_negative')}">
+                        <small class="text-muted">${__('general.positive_or_negative')}</small>
+                    </td>
+                    <td>
+                        <textarea name="items[${newItemId}][notes]"
+                                  class="form-control form-control-sm notes-textarea"
+                                  rows="2"
+                                  placeholder="${__('general.notes_placeholder')}">${originalNotes}</textarea>
+                    </td>
+                    <td>
+                        <input type="date" name="items[${newItemId}][start_date]"
+                               class="form-control form-control-sm item-start-date-input" >
+                        <div class="calculated-start-date small text-muted mt-1"></div>
+                    </td>
+                    <td>
+                        <input type="date" name="items[${newItemId}][end_date]"
+                               class="form-control form-control-sm item-end-date-input" >
+                        <div class="calculated-end-date small text-muted mt-1"></div>
+                    </td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-success duplicate-item" title="${__('general.duplicate')}">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-danger remove-item" title="${__('general.remove')}">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+
+                container.appendChild(row);
+                updatePredecessorsDropdowns();
+                setupRowEventListeners(row, newItemId);
+                calculateAllDatesAndDurations();
+            }
+
+            // Helper function for translations in JavaScript
+            function __(key) {
+                const translations = {
+                    'general.base_duration': 'Base Duration',
+                    'general.days': 'days',
+                    'general.calculated': 'Calculated',
+                    'general.duplicate': 'Duplicate',
+                    'general.remove': 'Remove',
+                    'general.after_end': 'After End',
+                    'general.after_start': 'After Start',
+                    'general.positive_or_negative': 'Positive or negative',
+                    'general.notes_placeholder': 'Add notes...',
+                    'general.copy': 'Copy'
+                };
+                return translations[key] || key;
+            }
+
+            // ... (rest of the existing JavaScript functions remain the same, but updated to use the new structure)
+            // Note: The calculateAllDatesAndDurations, updatePredecessorsDropdowns, and other existing functions
+            // should be updated to work with the new table structure and duplicate items
 
             function updatePredecessorsDropdowns() {
                 const allRows = container.querySelectorAll('tr[data-item-id]');
@@ -485,7 +757,7 @@
                     allRows.forEach(otherRow => {
                         const otherItemId = otherRow.dataset.itemId;
                         if (otherItemId !== currentItemId) {
-                            const itemName = otherRow.querySelector('td:first-child .fw-semibold')
+                            const itemName = otherRow.querySelector('td:nth-child(2) .fw-semibold')
                                 .textContent;
                             const option = document.createElement('option');
                             option.value = otherItemId;
@@ -524,6 +796,10 @@
                     const dependencyType = row.querySelector('.dependency-type-select').value;
                     const lag = parseInt(row.querySelector('.lag-input').value) || 0;
                     let duration = parseInt(row.dataset.calculatedDuration) || 0;
+                    if (duration === 0) {
+                        const durationInput = row.querySelector('.duration-input');
+                        duration = parseInt(durationInput?.value) || 0;
+                    }
                     if (duration === 0) {
                         const originalItem = workItems.find(i => i.id == itemId);
                         duration = originalItem?.duration || 1;
@@ -594,7 +870,6 @@
                                 if (!visited.has(successorId)) {
                                     let baseDate;
 
-                                    // ✅ تحديد نوع العلاقة
                                     if (successorInfo.dependencyType === 'start_to_start') {
                                         baseDate = currentItem.startDate;
                                     } else { // end_to_start
@@ -602,23 +877,20 @@
                                     }
 
                                     if (baseDate) {
-                                        // ✅ هنا نستخدم lag بتاع الـ predecessor مش successor
                                         successor.startDate = new Date(baseDate);
                                         successor.startDate.setDate(successor.startDate.getDate() +
-                                            currentItem.lag);
+                                            successorInfo.lag);
 
-                                        // اضبطها على يوم عمل لو وقعت في إجازة
+                                        // Adjust to working day
                                         successor.startDate = adjustToWorkingDay(successor.startDate,
                                             weeklyHolidays);
 
-                                        // end date = start date + duration - 1 أيام عمل
                                         successor.endDate = calculateWorkingEndDate(successor.startDate,
                                             successor.duration, weeklyHolidays);
 
                                         successor.calculated = true;
                                         updateDateDisplay(successor);
 
-                                        // ✅ تحذير لو التاريخ قبل بداية المشروع
                                         if (successor.startDate < projectStartDate) {
                                             console.warn(
                                                 `Item ${successorId} start date is before project start date`
@@ -633,7 +905,6 @@
                         }
                     }
                 }
-
 
                 calculateIndependentItems();
                 calculateDependentItems();
@@ -738,53 +1009,162 @@
                 });
             });
 
-            templateSelect.addEventListener('change', function() {
-                const templateId = this.value;
-                templateHiddenInput.value = templateId || '';
-                if (currentTemplateId) {
-                    document.querySelectorAll(`tr[data-template-source="template-${currentTemplateId}"]`)
-                        .forEach(el => {
-                            const itemId = el.dataset.itemId;
-                            const checkbox = document.querySelector(
-                                `input[value="${itemId}"].work-item-checkbox`);
-                            if (checkbox) {
-                                checkbox.checked = false;
-                                updateWorkItemStyle(checkbox);
-                            }
-                            el.remove();
-                        });
-                }
-                if (!templateId) {
-                    currentTemplateId = null;
-                    updatePredecessorsDropdowns();
-                    calculateAllDatesAndDurations();
-                    return;
-                }
-                try {
-                    const selectedOption = this.options[this.selectedIndex];
-                    const items = JSON.parse(selectedOption.getAttribute('data-items'));
-                    items.forEach(item => {
-                        addItemToContainer(item.work_item_id, item.default_quantity || '', {
-                            name: item.name || `Item #${item.work_item_id}`,
-                            unit: item.unit || '',
-                            expected_quantity_per_day: item.expected_quantity_per_day || 0,
-                            duration: item.duration || 0,
-                            predecessor_id: item.predecessor_id || '',
-                            lag: item.lag || 0,
-                            dependency_type: item.dependency_type || 'end_to_start'
-                        }, `template-${templateId}`);
-                        const checkbox = document.querySelector(
-                            `input[value="${item.work_item_id}"].work-item-checkbox`);
-                        if (checkbox) {
-                            checkbox.checked = true;
-                            updateWorkItemStyle(checkbox);
-                        }
-                    });
-                    currentTemplateId = templateId;
-                    updatePredecessorsDropdowns();
-                } catch (e) {
-                    console.error('Error loading template:', e);
-                }
+            templateCheckboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    const templateId = this.value;
+
+                    if (this.checked) {
+                        // Load template data via AJAX
+                        fetch(`/project-templates/${templateId}/data`)
+                            .then(response => response.json())
+                            .then(templateData => {
+                                // Apply template project settings
+                                if (templateData.status) document.querySelector(
+                                    'select[name="status"]').value = templateData.status;
+                                if (templateData.project_type_id) document.querySelector(
+                                        'select[name="project_type_id"]').value = templateData
+                                    .project_type_id;
+                                if (templateData.working_days) document.querySelector(
+                                        'input[name="working_days"]').value = templateData
+                                    .working_days;
+                                if (templateData.daily_work_hours) document.querySelector(
+                                        'input[name="daily_work_hours"]').value = templateData
+                                    .daily_work_hours;
+                                if (templateData.weekly_holidays) {
+                                    document.getElementById('weekly_holidays_input').value =
+                                        templateData.weekly_holidays;
+                                    // Update checkboxes
+                                    const holidays = templateData.weekly_holidays.split(',');
+                                    weeklyHolidayCheckboxes.forEach(cb => {
+                                        cb.checked = holidays.includes(cb.value);
+                                    });
+                                }
+                                if (templateData.working_zone) document.querySelector(
+                                        'input[name="working_zone"]').value = templateData
+                                    .working_zone;
+
+                                // Load template items
+                                const categories = templateData.categories || [];
+                                categories.forEach(category => {
+                                    const items = category.items || [];
+                                    items.forEach(item => {
+                                        if (!document.querySelector(
+                                                `tr[data-item-id="${item.work_item_id}"]`
+                                                )) {
+                                            // Create item row with template data
+                                            const row = addItemToContainer(item
+                                                .work_item_id, '', null,
+                                                `template-${templateId}`);
+                                            if (row) {
+                                                // Fill in template values
+                                                row.querySelector(
+                                                        '.total-quantity')
+                                                    .value = item
+                                                    .default_quantity || 0;
+                                                row.querySelector(
+                                                        '.estimated-daily-qty')
+                                                    .value = item
+                                                    .estimated_daily_qty || 0;
+                                                row.querySelector(
+                                                        '.duration-input')
+                                                    .value = item.duration || 0;
+                                                row.querySelector('.lag-input')
+                                                    .value = item.lag || 0;
+                                                row.querySelector(
+                                                        '.notes-textarea')
+                                                    .value = item.notes || '';
+                                                row.querySelector(
+                                                        '.dependency-type-select'
+                                                        ).value = item
+                                                    .dependency_type ||
+                                                    'end_to_start';
+
+                                                // Mark checkbox as selected
+                                                const workItemCheckbox =
+                                                    document.querySelector(
+                                                        `input[value="${item.work_item_id}"].work-item-checkbox`
+                                                        );
+                                                if (workItemCheckbox) {
+                                                    workItemCheckbox.checked =
+                                                        true;
+                                                    updateWorkItemStyle(
+                                                        workItemCheckbox);
+                                                }
+                                            }
+                                        }
+                                    });
+                                });
+
+                                // Update predecessors after all items are loaded
+                                setTimeout(() => {
+                                    categories.forEach(category => {
+                                        category.items.forEach(item => {
+                                            if (item.predecessor) {
+                                                const row = document
+                                                    .querySelector(
+                                                        `tr[data-item-id="${item.work_item_id}"]`
+                                                        );
+                                                if (row) {
+                                                    const
+                                                        predecessorSelect =
+                                                        row
+                                                        .querySelector(
+                                                            '.predecessor-select'
+                                                            );
+                                                    // Find predecessor by work_item_id
+                                                    const
+                                                        predecessorRow =
+                                                        Array.from(
+                                                            document
+                                                            .querySelectorAll(
+                                                                'tr[data-item-id]'
+                                                                ))
+                                                        .find(r => r
+                                                            .querySelector(
+                                                                'input[name*="[work_item_id]"]'
+                                                                )
+                                                            .value ==
+                                                            item
+                                                            .predecessor
+                                                            );
+                                                    if (
+                                                        predecessorRow) {
+                                                        predecessorSelect
+                                                            .value =
+                                                            predecessorRow
+                                                            .dataset
+                                                            .itemId;
+                                                    }
+                                                }
+                                            }
+                                        });
+                                    });
+                                    updatePredecessorsDropdowns();
+                                    calculateAllDatesAndDurations();
+                                }, 100);
+                            })
+                            .catch(error => {
+                                console.error('Error loading template:', error);
+                                alert('خطأ في تحميل القالب');
+                            });
+                    } else {
+                        // Remove template items
+                        document.querySelectorAll(
+                                `tr[data-template-source="template-${templateId}"]`)
+                            .forEach(el => {
+                                const itemId = el.dataset.itemId;
+                                const workItemCheckbox = document.querySelector(
+                                    `input[value="${itemId}"].work-item-checkbox`);
+                                if (workItemCheckbox) {
+                                    workItemCheckbox.checked = false;
+                                    updateWorkItemStyle(workItemCheckbox);
+                                }
+                                el.remove();
+                            });
+                        updatePredecessorsDropdowns();
+                        calculateAllDatesAndDurations();
+                    }
+                });
             });
 
             [startDateInput,
@@ -796,31 +1176,50 @@
                 }
             });
 
-            document.getElementById('projectForm').addEventListener('submit', function(e) {
-                const isDraft = e.submitter && e.submitter.name === 'save_as_draft';
+            // Prevent form submission on Enter key
+            document.getElementById('projectForm').addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && e.target.type !== 'submit') {
+                    e.preventDefault();
+                    return false;
+                }
+            });
 
+
+            document.getElementById('projectForm').addEventListener('submit', function(e) {
+                // Check which button was clicked
+                const clickedButton = e.submitter;
+                const isDraft = clickedButton && clickedButton.getAttribute('name') === 'save_as_draft';
+
+                console.log('Form submitted, isDraft:', isDraft);
+                console.log('Clicked button:', clickedButton);
+
+                // For draft, only require project name
                 if (isDraft) {
-                    // للمسودة نتأكد فقط من وجود اسم المشروع
                     const projectName = document.querySelector('input[name="name"]').value;
                     if (!projectName.trim()) {
                         e.preventDefault();
                         alert('{{ __('general.project_name_required') }}');
                         return false;
                     }
-                    return true; // نسمح بالحفظ
+                    // Allow draft submission without further validation
+                    return true;
                 }
+
+                // For normal save, validate everything
                 const checkedEmployees = document.querySelectorAll('input[name="employees[]"]:checked');
                 if (checkedEmployees.length === 0) {
                     e.preventDefault();
                     alert('{{ __('general.select_at_least_one_employee') }}');
                     return false;
                 }
+
                 const selectedItems = container.querySelectorAll('tr[data-item-id]');
                 if (selectedItems.length === 0) {
                     e.preventDefault();
                     alert('{{ __('general.select_at_least_one_work_item') }}');
                     return false;
                 }
+
                 let hasInvalidDates = false;
                 let hasDateBeforeProjectStart = false;
 
@@ -856,6 +1255,112 @@
                 }
             });
         });
+    </script>
+
+    <!-- Save as Template Modal -->
+    <div class="modal fade" id="saveAsTemplateModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">{{ __('general.save_as_template') }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">{{ __('general.template_name') }}</label>
+                        <input type="text" class="form-control" id="modal_template_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">{{ __('general.description') }}</label>
+                        <textarea class="form-control" id="modal_template_description" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary"
+                        data-bs-dismiss="modal">{{ __('general.cancel') }}</button>
+                    <button type="button" class="btn btn-primary"
+                        onclick="saveCurrentAsTemplate()">{{ __('general.save_template') }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function saveCurrentAsTemplate() {
+            const templateName = document.getElementById('modal_template_name').value;
+            const templateDescription = document.getElementById('modal_template_description').value;
+
+            if (!templateName.trim()) {
+                alert('{{ __('general.template_name_required') }}');
+                return;
+            }
+
+            const selectedItems = document.querySelectorAll('#selected-items-container tr[data-item-id]');
+            if (selectedItems.length === 0) {
+                alert('{{ __('general.select_at_least_one_work_item') }}');
+                return;
+            }
+
+            // Collect current form data
+            const formData = new FormData();
+            formData.append('_token', document.querySelector('input[name="_token"]').value);
+            formData.append('name', templateName);
+            formData.append('description', templateDescription);
+            formData.append('status', document.querySelector('select[name="status"]').value || 'active');
+            formData.append('project_type_id', document.querySelector('select[name="project_type_id"]').value || '');
+            formData.append('working_days', document.querySelector('input[name="working_days"]').value || '6');
+            formData.append('daily_work_hours', document.querySelector('input[name="daily_work_hours"]').value || '8');
+            formData.append('weekly_holidays', document.getElementById('weekly_holidays_input').value || '');
+            formData.append('working_zone', document.querySelector('input[name="working_zone"]').value || '');
+
+            // Collect items with proper indexing
+            selectedItems.forEach((row, index) => {
+                const workItemId = row.querySelector('input[name*="[work_item_id]"]').value;
+                const defaultQuantity = row.querySelector('.total-quantity').value || '0';
+                const estimatedDailyQty = row.querySelector('.estimated-daily-qty').value || '0';
+                const duration = row.querySelector('.duration-input').value || '0';
+                const predecessor = row.querySelector('.predecessor-select').value || '';
+                const dependencyType = row.querySelector('.dependency-type-select').value || 'end_to_start';
+                const lag = row.querySelector('.lag-input').value || '0';
+                const notes = row.querySelector('.notes-textarea').value || '';
+                const itemOrder = row.querySelector('.item-order').value || index;
+
+                formData.append(`items[${index}][work_item_id]`, workItemId);
+                formData.append(`items[${index}][default_quantity]`, defaultQuantity);
+                formData.append(`items[${index}][estimated_daily_qty]`, estimatedDailyQty);
+                formData.append(`items[${index}][duration]`, duration);
+                formData.append(`items[${index}][predecessor]`, predecessor);
+                formData.append(`items[${index}][dependency_type]`, dependencyType);
+                formData.append(`items[${index}][lag]`, lag);
+                formData.append(`items[${index}][notes]`, notes);
+                formData.append(`items[${index}][item_order]`, itemOrder);
+            });
+
+            fetch('{{ route('project-templates.store') }}', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    alert('{{ __('general.template_created_successfully') }}');
+                    document.getElementById('modal_template_name').value = '';
+                    document.getElementById('modal_template_description').value = '';
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('saveAsTemplateModal'));
+                    modal.hide();
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('{{ __('general.error_occurred') }}');
+                });
+        }
     </script>
 
     <style>
@@ -955,13 +1460,40 @@
             font-size: 0.7rem;
         }
 
-        /* Weekly holidays checkboxes styling */
+        .drag-handle {
+            cursor: move;
+            color: #6c757d;
+        }
+
+        .sortable-table tr {
+            cursor: move;
+        }
+
+        .sortable-table tr.sortable-ghost {
+            opacity: 0.4;
+        }
+
+        .notes-textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
         .weekly-holiday-checkbox {
             margin-right: 0.25rem;
         }
 
         .form-check-label.small {
             font-size: 0.8rem;
+        }
+
+        .nav-tabs .nav-link.active {
+            background-color: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+        }
+
+        .nav-tabs .nav-link {
+            color: #6c757d;
         }
     </style>
 @endsection

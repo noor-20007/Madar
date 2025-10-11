@@ -2,33 +2,37 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ProjectTemplate extends Model
 {
- use SoftDeletes;
+    use HasFactory, SoftDeletes;
 
-    protected $dates = ['deleted_at'];
-    protected $fillable = ['name', 'description'];
+    protected $fillable = [
+        'name',
+        'description',
+        'status',
+        'project_type_id',
+        'working_days',
+        'daily_work_hours',
+        'weekly_holidays',
+        'working_zone',
+    ];
 
-    // البنود الخاصة بالتيمبليت
-    public function items(): HasMany
+    protected $casts = [
+        'working_days' => 'integer',
+        'daily_work_hours' => 'integer',
+    ];
+
+    public function items()
     {
-        return $this->hasMany(TemplateItem::class, 'project_template_id');
+        return $this->hasMany(TemplateItem::class);
     }
 
-    // لو عايز تجيب الـ WorkItems مباشرة من التيمبليت
-    public function workItems()
+    public function projectType()
     {
-        return $this->hasManyThrough(
-            WorkItem::class,      // الجدول النهائي
-            TemplateItem::class,  // الجدول الوسيط
-            'project_template_id', // المفتاح في جدول TemplateItem
-            'id',                 // المفتاح الأساسي في جدول WorkItem
-            'id',                 // المفتاح الأساسي في جدول ProjectTemplate
-            'work_item_id'        // المفتاح الخارجي في جدول TemplateItem
-        );
+        return $this->belongsTo(ProjectType::class);
     }
 }

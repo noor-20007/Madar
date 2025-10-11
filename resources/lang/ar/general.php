@@ -256,6 +256,26 @@ return [
     'project_name_required' => 'يجب إدخال اسم المشروع',
         'project_updated_successfully' => 'تم تحديث المشروع بنجاح',
     'update_draft' => 'تحديث المسودة',
+    'category' => 'الفئة',
+'choose_category' => 'اختر الفئة',
+'basic_information' => 'المعلومات الأساسية',
+'sorted_by_order' => 'مرتبة حسب الترتيب',
+'template_statistics' => 'إحصائيات القالب',
+'total_duration' => 'إجمالي المدة (بالأيام)',
+'items_with_dependencies' => 'العناصر ذات التبعيات',
+'items_with_notes' => 'العناصر التي تحتوي على ملاحظات',
+'end_to_start' => 'من النهاية إلى البداية',
+'start_to_start' => 'من البداية إلى البداية',
+'deleted_item' => 'عنصر محذوف',
+'view_notes' => 'عرض الملاحظات',
+
+'categories' => 'الفئات',
+'category_name' => 'اسم الفئة',
+'add_new_category' => 'إضافة فئة جديدة',
+'all_categories' => 'جميع الفئات',
+'selected_items' => 'العناصر المحددة',
+'drag_to_reorder' => 'اسحب لإعادة الترتيب',
+
 
 'sunday' => 'الأحد',
 'monday' => 'الإثنين',
@@ -813,5 +833,17 @@ return [
     'types' => 'أنواع المشاريع',
     'daily_progress' => 'التقدم اليومي',
 
-
+    // Template functionality
+    'save_as_template' => 'حفظ كقالب',
+    'template_name' => 'اسم القالب',
+    'template_description_placeholder' => 'أدخل وصف القالب (اختياري)',
+    'template_save_info' => 'سيتم حفظ هيكل المشروع الحالي كقالب، بما في ذلك جميع بنود العمل والكميات والترتيب والعلاقات.',
+    'save_template' => 'حفظ القالب',
+    'template_created_successfully' => 'تم إنشاء القالب بنجاح',
+    'uncategorized' => 'غير مصنف',
+    'select_templates' => 'اختر القوالب',
+    'multiple_template_selection_hint' => 'يمكنك اختيار عدة قوالب لدمج بنودها وإعداداتها',
+    'template_name_required' => 'اسم القالب مطلوب',
+    'error_occurred' => 'حدث خطأ',
+    'comma_separated_days' => 'أيام مفصولة بفاصلة (0=الأحد، 6=السبت)',
 ];

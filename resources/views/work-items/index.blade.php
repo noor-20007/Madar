@@ -241,9 +241,9 @@
 
 
                 @can('items-create')
-                <a href="{{ route('work-items.create') }}" class="btn btn-primary">
-                    <i class="fas fa-plus me-1"></i> {{ __('general.add_new') }}
-                </a>
+                    <a href="{{ route('work-items.create') }}" class="btn btn-primary">
+                        <i class="fas fa-plus me-1"></i> {{ __('general.add_new') }}
+                    </a>
                 @endcan
 
             </div>
@@ -258,21 +258,18 @@
                     <thead class="table-primary">
                         <tr>
                             <th>{{ __('general.item_name') }}</th>
+                            <th>{{ __('general.category') }}</th>
                             <th>{{ __('general.unit') }}</th>
-                            <th>{{ __('general.total_quantity') }}</th>
-                            <th>{{ __('general.daily_quantity') }}</th>
-
-                            {{-- <th>{{ __('general.shift') }}</th> --}}
-                            <th>{{ __('general.predecessor') }}</th>
                             @canany(['items-edit', 'items-delete'])
-                            <th>{{ __('general.actions') }}</th>
+                                <th>{{ __('general.actions') }}</th>
                             @endcanany
                         </tr>
                     </thead>
                     <tbody id="itemsTableBody">
                         @foreach ($workItems as $item)
-                            <tr class="item-row" data-status="{{ $item->status ?? 'not_started' }}"
+                            <tr class="item-row" data-id="{{ $item->id }} data-status="{{ $item->status ?? 'not_started' }}"
                                 data-shift="{{ $item->shift ?? 'morning' }}">
+                                {{-- Item Name --}}
                                 <td>
                                     <div class="d-flex align-items-center">
                                         <div class="me-3">
@@ -287,55 +284,42 @@
                                     </div>
                                 </td>
                                 <td>
+                                    <span class="badge bg-light text-dark">{{ $item->category->name }}</span>
+                                </td>
+
+                                {{-- Unit --}}
+                                <td>
                                     <span class="badge bg-light text-dark">{{ $item->unit }}</span>
                                 </td>
-                                <td>
-                                    <strong>{{ number_format($item->total_quantity ?? 0, 2) }}</strong>
-                                </td>
-                                <td>
-                                    {{ number_format($item->expected_quantity_per_day ?? 0, 2) }}
-                                </td>
-{{-- 
-                                <td>
-                                    {{$item->shift}}
-                                </td> --}}
-                                <td>
-                                    @if ($item->predecessor)
-                                        <small class="text-muted">{{ $item->predecessor->name }}</small>
-                                    @else
-                                        <span class="text-muted">-</span>
-                                    @endif
-                                </td>
 
-
-
+                                {{-- Actions --}}
                                 @canany(['items-edit', 'items-delete'])
-                                <td>
-                                    <div class="d-flex gap-1">
-                                    @can('items-edit')
-                                        <a href="{{ route('work-items.edit', $item->id) }}" class="action-btn btn-edit"
-                                            title="تعديل">
-                                            <i class="fas fa-edit"></i>
-                                        </a>
-
-                                    @endcan
-                                    @can('items-delete')
-                                        <form action="{{ route('work-items.destroy', $item->id) }}" method="POST"
-                                            class="d-inline" onsubmit="return confirm('هل أنت متأكد من الحذف؟')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="action-btn btn-delete" title="حذف">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
-                                        </form>
-                                    @endcan
-                                    </div>
-                                </td>
+                                    <td>
+                                        <div class="d-flex gap-1">
+                                            @can('items-edit')
+                                                <a href="{{ route('work-items.edit', $item->id) }}" class="action-btn btn-edit"
+                                                    title="تعديل">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                            @endcan
+                                            @can('items-delete')
+                                                <form action="{{ route('work-items.destroy', $item->id) }}" method="POST"
+                                                    class="d-inline" onsubmit="return confirm('هل أنت متأكد من الحذف؟')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="action-btn btn-delete" title="حذف">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            @endcan
+                                        </div>
+                                    </td>
                                 @endcanany
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
+
             </div>
 
             @if ($workItems->isEmpty())
@@ -350,175 +334,43 @@
             @endif
         </div>
 
-        {{-- Gantt View --}}
-        <div id="ganttView" class="gantt-container" style="display: none;">
-            <div id="ganttChart"></div>
-        </div>
-    </div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const tableBody = document.getElementById('itemsTableBody');
 
-    <script>
-        let currentView = 'table';
-        let allItems = @json($itemsData);
-
-        function switchView(view) {
-            const buttons = document.querySelectorAll('.view-toggle button');
-            buttons.forEach(btn => btn.classList.remove('active'));
-            event.target.classList.add('active');
-
-            if (view === 'table') {
-                document.getElementById('tableView').style.display = 'block';
-                document.getElementById('ganttView').style.display = 'none';
-                currentView = 'table';
-            } else {
-                document.getElementById('tableView').style.display = 'none';
-                document.getElementById('ganttView').style.display = 'block';
-                currentView = 'gantt';
-                loadGanttChart();
-            }
-        }
-
-        function loadGanttChart() {
-            // Here you would initialize the Gantt chart
-            // For now, we'll show a placeholder
-            const ganttContainer = document.getElementById('ganttChart');
-            ganttContainer.innerHTML = `
-                <div class="p-5 text-center">
-                    <i class="fas fa-chart-gantt fa-4x text-primary mb-3"></i>
-                    <h4 class="text-primary">مخطط جانت</h4>
-                    <p class="text-muted">سيتم عرض مخطط جانت التفاعلي هنا</p>
-                    <div class="row mt-4">
-                        <div class="col-md-8 mx-auto">
-                            <div class="card">
-                                <div class="card-body">
-                                    <h6 class="card-title">معاينة البيانات:</h6>
-                                    <div class="table-responsive">
-                                        <table class="table table-sm">
-                                            <thead>
-                                                <tr>
-                                                    <th>العنصر</th>
-                                                    <th>المدة</th>
-                                                    <th>التقدم</th>
-                                                    <th>الحالة</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                ${allItems.slice(0, 5).map(item => `
-                                                                    <tr>
-                                                                        <td>${item.name}</td>
-                                                                        <td>${item.duration} أيام</td>
-                                                                        <td>
-                                                                            <div class="progress" style="height: 4px;">
-                                                                                <div class="progress-bar bg-success" style="width: ${item.progress}%"></div>
-                                                                            </div>
-                                                                            ${item.progress}%
-                                                                        </td>
-                                                                        <td>
-                                                                            <span class="badge bg-${getStatusColor(item.status)}">
-                                                                                ${getStatusLabel(item.status)}
-                                                                            </span>
-                                                                        </td>
-                                                                    </tr>
-                                                                `).join('')}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }
-
-        function getStatusColor(status) {
-            const colors = {
-                'not_started': 'secondary',
-                'pending': 'warning',
-                'in_progress': 'primary',
-                'completed': 'success'
-            };
-            return colors[status] || 'secondary';
-        }
-
-        function getStatusLabel(status) {
-            const labels = {
-                'not_started': 'لم تبدأ',
-                'pending': 'معلقة',
-                'in_progress': 'قيد التنفيذ',
-                'completed': 'مكتملة'
-            };
-            return labels[status] || 'لم تبدأ';
-        }
-
-        function toggleExportMenu() {
-            const menu = document.getElementById('exportMenu');
-            menu.classList.toggle('show');
-        }
-
-        // Close export menu when clicking outside
-        document.addEventListener('click', function(event) {
-            const exportDropdown = document.querySelector('.export-dropdown');
-            if (!exportDropdown.contains(event.target)) {
-                document.getElementById('exportMenu').classList.remove('show');
-            }
-        });
-
-        function exportData(format) {
-            // Implementation would depend on your backend
-            console.log(`Exporting data in ${format} format`);
-            document.getElementById('exportMenu').classList.remove('show');
-
-            // Show success message
-            showNotification(`تم تصدير البيانات بتنسيق ${format.toUpperCase()}`, 'success');
-        }
-
-        function filterItems() {
-            const statusFilter = document.getElementById('statusFilter').value;
-            const shiftFilter = document.getElementById('shiftFilter').value;
-            const searchInput = document.getElementById('searchInput').value.toLowerCase();
-
-            const rows = document.querySelectorAll('.item-row');
-
-            rows.forEach(row => {
-                const status = row.dataset.status;
-                const shift = row.dataset.shift;
-                const text = row.textContent.toLowerCase();
-
-                let show = true;
-
-                if (statusFilter && status !== statusFilter) show = false;
-                if (shiftFilter && shift !== shiftFilter) show = false;
-                if (searchInput && !text.includes(searchInput)) show = false;
-
-                row.style.display = show ? '' : 'none';
+    new Sortable(tableBody, {
+        animation: 150,
+        handle: '.item-row',
+        ghostClass: 'table-active',
+        onEnd: function (evt) {
+            const order = [];
+            document.querySelectorAll('.item-row').forEach((row, index) => {
+                order.push({
+                    id: row.getAttribute('data-id'),
+                    position: index + 1
+                });
             });
-        }
 
-        function resetFilters() {
-            document.getElementById('statusFilter').value = '';
-            document.getElementById('shiftFilter').value = '';
-            document.getElementById('searchInput').value = '';
-            filterItems();
-        }
-
-        function showNotification(message, type = 'info') {
-            // Create notification element
-            const notification = document.createElement('div');
-            notification.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
-            notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
-            notification.innerHTML = `
-                ${message}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            `;
-
-            document.body.appendChild(notification);
-
-            // Auto remove after 3 seconds
-            setTimeout(() => {
-                if (notification.parentNode) {
-                    notification.remove();
+            fetch("{{ route('work-items.reorder') }}", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-TOKEN": "{{ csrf_token() }}"
+                },
+                body: JSON.stringify({ order })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    console.log("Order updated!");
                 }
-            }, 3000);
+            })
+            .catch(err => console.error(err));
         }
-    </script>
+    });
+});
+</script>
+
+
+
 @endsection

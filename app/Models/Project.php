@@ -1,19 +1,17 @@
 <?php
 namespace App\Models;
 
-
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-class Project extends Model{
+class Project extends Model
+{
+    use SoftDeletes;
 
-
-    // Scope for active projects const STATUS_PENDING = 'pending';
-
- use SoftDeletes;
- const STATUS_PENDING = 'pending';
+    const STATUS_PENDING = 'pending';
     const STATUS_ACTIVE = 'active';
     const STATUS_COMPLETED = 'completed';
+
     protected $fillable = [
         'name',
         'description',
@@ -23,28 +21,26 @@ class Project extends Model{
         'status',
         'working_zone',
         'project_type_id',
-         'working_days',
-    'daily_work_hours',
-    'weekly_holidays',
-      'is_draft',
+        'working_days',
+        'daily_work_hours',
+        'weekly_holidays',
+        'is_draft',
     ];
 
- // في موديل Project
-public function employees()
-{
-    return $this->belongsToMany(Employee::class, 'employee_project', 'project_id', 'employee_id');
-}
-  public function projectItems()
+    public function employees()
     {
-        return $this->hasMany(ProjectItem::class);
+        return $this->belongsToMany(Employee::class, 'employee_project', 'project_id', 'employee_id');
     }
 
-public function type()
-{
-    return $this->belongsTo(ProjectType::class, 'project_type_id');
-}
+    public function projectItems()
+    {
+        return $this->hasMany(ProjectItem::class)->orderBy('item_order');
+    }
 
-
+    public function type()
+    {
+        return $this->belongsTo(ProjectType::class, 'project_type_id');
+    }
 
     public function client()
     {
@@ -53,12 +49,82 @@ public function type()
 
     public function items()
     {
-        return $this->hasMany(ProjectItem::class);
+        return $this->hasMany(ProjectItem::class)->orderBy('item_order');
     }
-
 
     public function dailyProgress()
     {
         return $this->hasManyThrough(DailyProgress::class, ProjectItem::class);
+    }
+
+    /**
+     * Get items grouped by category
+     */
+    public function getItemsGroupedByCategory()
+    {
+        return $this->items()
+            ->with('workItem.category')
+            ->get()
+            ->groupBy(function($item) {
+                return $item->workItem->category->name ?? __('general.uncategorized');
+            });
+    }
+
+    /**
+     * Calculate total duration of all items
+     */
+    public function getTotalDurationAttribute()
+    {
+        return $this->items()->sum('duration');
+    }
+
+    /**
+     * Calculate total lag of all items
+     */
+    public function getTotalLagAttribute()
+    {
+        return $this->items()->sum('lag');
+    }
+
+    /**
+     * Check if project has any items with notes
+     */
+    public function getHasNotesAttribute()
+    {
+        return $this->items()->whereNotNull('notes')->exists();
+    }
+
+    /**
+     * Scope for active projects
+     */
+    public function scopeActive($query)
+    {
+        return $query->where('status', self::STATUS_ACTIVE);
+    }
+
+    /**
+     * Scope for draft projects
+     */
+    public function scopeDraft($query)
+    {
+        return $query->where('is_draft', true);
+    }
+
+    /**
+     * Scope for published projects
+     */
+    public function scopePublished($query)
+    {
+        return $query->where('is_draft', false);
+    }
+
+    /**
+     * Reorder items based on provided order
+     */
+    public function reorderItems($itemOrders)
+    {
+        foreach ($itemOrders as $order => $itemId) {
+            $this->items()->where('id', $itemId)->update(['item_order' => $order]);
+        }
     }
 }

@@ -14,26 +14,17 @@ class WorkItem extends Model
     'name',
     'unit',
     'description',
-    'total_quantity',
-    'expected_quantity_per_day',
-    'duration',
-    'predecessor_id',
-    'lag',
-    'shift',
+    'category_id',
+
 ];
+
+public function category()
+{
+    return $this->belongsTo(WorkItemCategory::class, 'category_id');
+}
 
 
     // العلاقة مع البند السابق (إذا كان predecessor_id في نفس الجدول)
-    public function predecessor(): BelongsTo
-    {
-        return $this->belongsTo(WorkItem::class, 'predecessor_id');
-    }
-
-    // العلاقة مع البنود التابعة
-    public function successors(): HasMany
-    {
-        return $this->hasMany(WorkItem::class, 'predecessor_id');
-    }
 
     // العلاقة مع ProjectItem (بنود المشروع)
     public function projectItems(): HasMany
