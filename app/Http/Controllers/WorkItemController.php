@@ -8,9 +8,27 @@ use App\Models\WorkItemCategory;
 
 class WorkItemController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $workItems = WorkItem::with('category')->orderBy('order')->get();
+        $search = $request->get('search');
+        $perPage = $request->get('per_page', 50); // Default 50 items per page
+        
+        $query = WorkItem::with('category')->orderBy('order');
+        
+        // Add search functionality
+        if ($search) {
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('unit', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%")
+                  ->orWhereHas('category', function($q) use ($search) {
+                      $q->where('name', 'like', "%{$search}%");
+                  });
+            });
+        }
+        
+        $workItems = $query->paginate($perPage)->withQueryString();
+        
         return view('work-items.index', compact('workItems'));
     }
 
@@ -78,5 +96,58 @@ class WorkItemController extends Controller
 
         return redirect()->route('work-items.index')
             ->with('success', 'تم حذف بند العمل بنجاح');
+    }
+
+    /**
+     * AJAX endpoint for Dynamic Search - Get work items with search and pagination
+     */
+    public function search(Request $request)
+    {
+        $search = $request->get('q', '');
+        $page = $request->get('page', 1);
+        $perPage = 25; // Fixed at 25 items per request
+        
+        $query = WorkItem::select('id', 'name', 'unit', 'category_id', 'description', 'order')
+            ->with(['category:id,name']);
+            
+        // Apply search if term is provided
+        if (!empty($search)) {
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('unit', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%")
+                  ->orWhereHas('category', function($catQuery) use ($search) {
+                      $catQuery->where('name', 'like', "%{$search}%");
+                  });
+            });
+        }
+        
+        $workItems = $query->orderBy('order')
+                          ->paginate($perPage, ['*'], 'page', $page);
+
+        // Format results for dynamic search
+        $results = $workItems->map(function($item) {
+            return [
+                'id' => $item->id,
+                'text' => $item->name . ' (' . $item->unit . ')',
+                'name' => $item->name,
+                'unit' => $item->unit,
+                'category' => $item->category ? $item->category->name : __('general.uncategorized'),
+                'category_id' => $item->category_id,
+                'description' => $item->description ?: '',
+                'order' => $item->order,
+            ];
+        });
+
+        return response()->json([
+            'results' => $results,
+            'pagination' => [
+                'more' => $workItems->hasMorePages(),
+                'current_page' => $workItems->currentPage(),
+                'last_page' => $workItems->lastPage(),
+                'total' => $workItems->total(),
+                'per_page' => $workItems->perPage()
+            ]
+        ]);
     }
 }

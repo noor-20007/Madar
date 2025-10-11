@@ -16,8 +16,17 @@ return new class extends Migration
                       ->constrained('work_item_categories')
                       ->nullOnDelete();
             }
+        });
 
-            // حذف الأعمدة القديمة إذا موجودة
+        // حذف الـ foreign key constraint أولاً في schema منفصل
+        Schema::table('work_items', function (Blueprint $table) {
+            if (Schema::hasColumn('work_items', 'predecessor_id')) {
+                $table->dropForeign(['predecessor_id']);
+            }
+        });
+
+        // ثم حذف الأعمدة
+        Schema::table('work_items', function (Blueprint $table) {
             $columns = [
                 'total_quantity',
                 'expected_quantity_per_day',

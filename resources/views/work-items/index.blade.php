@@ -44,6 +44,72 @@
             --card-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.08);
         }
 
+    
+
+
+        .pagination .page-link {
+            padding: 0.4rem 0.65rem;
+            font-size: 0.875rem;
+            border-radius: 0.25rem;
+            margin: 0 0.125rem;
+            min-width: 35px;
+            text-align: center;
+        }
+
+        .pagination .page-item:first-child .page-link,
+        .pagination .page-item:last-child .page-link {
+            font-size: 0.75rem;
+            padding: 0.4rem 0.5rem;
+        }
+
+        .pagination .page-item.active .page-link {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .pagination .page-link:hover {
+            background-color: #e9ecef;
+        }
+
+        /* إخفاء SVG واستبداله بأسهم صغيرة */
+        .pagination .page-item:first-child .page-link svg,
+        .pagination .page-item:last-child .page-link svg {
+            display: none !important;
+            /* إخفاء الـ SVG */
+        }
+
+        .pagination .page-item:first-child .page-link,
+        .pagination .page-item:last-child .page-link {
+            font-size: 0 !important;
+            position: relative;
+            width: 35px;
+            height: 35px;
+        }
+
+        .pagination .page-item:first-child .page-link::after {
+            content: "‹";
+            font-size: 0.1rem;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: currentColor;
+        }
+
+        .pagination .page-item:last-child .page-link::after {
+            content: "›";
+            font-size: 0.9rem;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: currentColor;
+        }
+
+        .pagination .page-item.disabled .page-link::after {
+            opacity: 0.5;
+        }
+
         .view-toggle {
             background: #f8f9fa;
             border-radius: 0.5rem;
@@ -249,7 +315,49 @@
             </div>
         </div>
 
-
+        {{-- Search and Filter Section --}}
+        <div class="card mb-3">
+            <div class="card-body">
+                <form action="{{ route('work-items.index') }}" method="GET" class="row g-3">
+                    <div class="col-md-6">
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-search"></i></span>
+                            <input type="text" name="search" class="form-control"
+                                placeholder="{{ __('general.search_by_name_unit_category') }}"
+                                value="{{ request('search') }}">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search"></i> {{ __('general.search') }}
+                            </button>
+                            @if (request('search'))
+                                <a href="{{ route('work-items.index') }}" class="btn btn-secondary">
+                                    <i class="fas fa-times"></i> {{ __('general.clear') }}
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <select name="per_page" class="form-select" onchange="this.form.submit()">
+                            <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>25
+                                {{ __('general.items_per_page') }}</option>
+                            <option value="50" {{ request('per_page', 50) == 50 ? 'selected' : '' }}>50
+                                {{ __('general.items_per_page') }}</option>
+                            <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100
+                                {{ __('general.items_per_page') }}</option>
+                            <option value="200" {{ request('per_page') == 200 ? 'selected' : '' }}>200
+                                {{ __('general.items_per_page') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-muted">
+                            <i class="fas fa-info-circle"></i>
+                            {{ __('general.showing') }} {{ $workItems->firstItem() ?? 0 }} -
+                            {{ $workItems->lastItem() ?? 0 }}
+                            {{ __('general.of') }} {{ $workItems->total() }} {{ __('general.items') }}
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
 
         {{-- Table View --}}
         <div id="tableView" class="table-container">
@@ -267,7 +375,8 @@
                     </thead>
                     <tbody id="itemsTableBody">
                         @foreach ($workItems as $item)
-                            <tr class="item-row" data-id="{{ $item->id }} data-status="{{ $item->status ?? 'not_started' }}"
+                            <tr class="item-row"
+                                data-id="{{ $item->id }} data-status="{{ $item->status ?? 'not_started' }}"
                                 data-shift="{{ $item->shift ?? 'morning' }}">
                                 {{-- Item Name --}}
                                 <td>
@@ -284,7 +393,9 @@
                                     </div>
                                 </td>
                                 <td>
-                                    <span class="badge bg-light text-dark">{{ $item->category->name }}</span>
+                                    <span class="badge bg-light text-dark">
+                                        {{ $item->category->name ?? __('general.uncategorized') }}
+                                    </span>
                                 </td>
 
                                 {{-- Unit --}}
@@ -325,52 +436,75 @@
             @if ($workItems->isEmpty())
                 <div class="text-center py-5">
                     <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
-                    <h5 class="text-muted">لا توجد عناصر عمل</h5>
-                    <p class="text-muted">ابدأ بإضافة عنصر عمل جديد</p>
-                    <a href="{{ route('work-items.create') }}" class="btn btn-primary">
-                        <i class="fas fa-plus me-1"></i> إضافة عنصر جديد
-                    </a>
+                    <h5 class="text-muted">{{ __('general.no_work_items_found') }}</h5>
+                    <p class="text-muted">{{ __('general.start_by_adding_work_item') }}</p>
+                    @can('items-create')
+                        <a href="{{ route('work-items.create') }}" class="btn btn-primary">
+                            <i class="fas fa-plus me-1"></i> {{ __('general.add_new_work_item') }}
+                        </a>
+                    @endcan
                 </div>
             @endif
         </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const tableBody = document.getElementById('itemsTableBody');
+        {{-- Pagination Links --}}
+        @if ($workItems->hasPages())
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mt-4 small">
+                <div class="text-muted mb-2 mb-md-0">
+                    {{ __('general.showing') }}
+                    <strong>{{ $workItems->firstItem() }}</strong> -
+                    <strong>{{ $workItems->lastItem() }}</strong>
+                    {{ __('general.of') }}
+                    <strong>{{ $workItems->total() }}</strong>
+                    {{ __('general.results') }}
+                </div>
 
-    new Sortable(tableBody, {
-        animation: 150,
-        handle: '.item-row',
-        ghostClass: 'table-active',
-        onEnd: function (evt) {
-            const order = [];
-            document.querySelectorAll('.item-row').forEach((row, index) => {
-                order.push({
-                    id: row.getAttribute('data-id'),
-                    position: index + 1
+                <div class="pagination-wrapper">
+                    {{ $workItems->links('pagination::bootstrap-5') }}
+                </div>
+            </div>
+        @endif
+
+
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                const tableBody = document.getElementById('itemsTableBody');
+
+                new Sortable(tableBody, {
+                    animation: 150,
+                    handle: '.item-row',
+                    ghostClass: 'table-active',
+                    onEnd: function(evt) {
+                        const order = [];
+                        document.querySelectorAll('.item-row').forEach((row, index) => {
+                            order.push({
+                                id: row.getAttribute('data-id'),
+                                position: index + 1
+                            });
+                        });
+
+                        fetch("{{ route('work-items.reorder') }}", {
+                                method: "POST",
+                                headers: {
+                                    "Content-Type": "application/json",
+                                    "X-CSRF-TOKEN": "{{ csrf_token() }}"
+                                },
+                                body: JSON.stringify({
+                                    order
+                                })
+                            })
+                            .then(res => res.json())
+                            .then(data => {
+                                if (data.success) {
+                                    console.log("Order updated!");
+                                }
+                            })
+                            .catch(err => console.error(err));
+                    }
                 });
             });
-
-            fetch("{{ route('work-items.reorder') }}", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRF-TOKEN": "{{ csrf_token() }}"
-                },
-                body: JSON.stringify({ order })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    console.log("Order updated!");
-                }
-            })
-            .catch(err => console.error(err));
-        }
-    });
-});
-</script>
+        </script>
 
 
 
-@endsection
+    @endsection

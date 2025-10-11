@@ -7,8 +7,8 @@
         <div class="card-header gradient-header text-white">
             <h5 class="mb-0"><i class="fas fa-plus-circle me-2"></i>{{ __('general.create') }}</h5>
         </div>
-        <div class="card-body p-4">
-            <form action="{{ route('projects.store') }}" method="POST" id="projectForm">
+        <div class="card-body p-4" style="overflow: visible !important;">
+            <form action="{{ route('projects.store') }}" method="POST" id="projectForm" style="overflow: visible !important;">
                 @csrf
                 <input type="hidden" name="prevent_enter_submission" value="1">
 
@@ -187,76 +187,55 @@
                     <small class="text-muted d-block mt-1">{{ __('general.multiple_template_selection_hint') }}</small>
                 </div>
 
-                {{-- Work Items Selection with Categories --}}
-                <div class="mb-4">
-                    <label class="form-label fw-semibold text-primary"><i
-                            class="fas fa-list-check me-1"></i>{{ __('general.select_items_for_project') }}</label>
+                {{-- Dynamic Search Component --}}
+                <div class="mb-4" style="overflow: visible !important;">
+                    <label class="form-label fw-semibold text-primary d-flex align-items-center">
+                        <i class="fas fa-list-check me-2"></i>
+                        {{ __('general.select_items_for_project') }}
+                        <span class="badge bg-success ms-2 small">
+                            <i class="fas fa-search me-1"></i>{{ __('general.live_search') }}
+                        </span>
+                    </label>
 
-                    {{-- Category Tabs --}}
-                    <ul class="nav nav-tabs mb-3" id="categoryTabs" role="tablist">
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all"
-                                type="button" role="tab">
-                                {{ __('general.all_categories') }}
-                            </button>
-                        </li>
-                        @foreach ($categories as $category)
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link" id="cat-{{ $category->id }}-tab" data-bs-toggle="tab"
-                                    data-bs-target="#cat-{{ $category->id }}" type="button" role="tab">
-                                    {{ $category->name }} ({{ $category->workItems->count() }})
-                                </button>
-                            </li>
-                        @endforeach
-                    </ul>
-
-                    {{-- Tab Content --}}
-                    <div class="tab-content border rounded-3 p-3 bg-light shadow-sm work-items-container"
-                        style="max-height: 300px; overflow-y: auto;">
-
-                        {{-- All Items Tab --}}
-                        <div class="tab-pane fade show active" id="all" role="tabpanel">
-                            @foreach ($workItems as $item)
-                                <div class="form-check py-2 work-item-option" data-item-id="{{ $item->id }}"
-                                    data-category="{{ $item->category_id }}">
-                                    <input class="form-check-input work-item-checkbox" type="checkbox"
-                                        id="work_item_{{ $item->id }}" value="{{ $item->id }}"
-                                        data-unit="{{ $item->unit }}" data-name="{{ $item->name }}"
-                                        data-expected-daily="{{ $item->expected_quantity_per_day ?? 0 }}"
-                                        data-duration="{{ $item->duration ?? 0 }}">
-                                    <label class="form-check-label" for="work_item_{{ $item->id }}">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <span>{{ $item->name }} ({{ $item->unit }})</span>
-                                            <small
-                                                class="text-muted">{{ $item->category->name ?? __('general.uncategorized') }}</small>
+                    {{-- Search Input with Dropdown --}}
+                    <div class="position-relative" style="z-index: 100000 !important; overflow: visible !important;">
+                        <input type="text" 
+                               id="workItemSearch" 
+                               class="form-control form-control-lg search-input"
+                               placeholder="🔍 {{ __('general.search_work_items') }}"
+                               autocomplete="off">
+                        <div class="search-icon">
+                            <i class="fas fa-search"></i>
                                         </div>
-                                    </label>
-                                </div>
-                            @endforeach
+                        <div id="searchLoading" class="search-loading" style="display: none;">
+                            <i class="fas fa-spinner fa-spin"></i>
                         </div>
 
-                        {{-- Category Tabs --}}
-                        @foreach ($categories as $category)
-                            <div class="tab-pane fade" id="cat-{{ $category->id }}" role="tabpanel">
-                                @foreach ($category->workItems as $item)
-                                    <div class="form-check py-2 work-item-option" data-item-id="{{ $item->id }}"
-                                        data-category="{{ $item->category_id }}">
-                                        <input class="form-check-input work-item-checkbox" type="checkbox"
-                                            id="work_item_cat_{{ $item->id }}" value="{{ $item->id }}"
-                                            data-unit="{{ $item->unit }}" data-name="{{ $item->name }}"
-                                            data-expected-daily="{{ $item->expected_quantity_per_day ?? 0 }}"
-                                            data-duration="{{ $item->duration ?? 0 }}">
-                                        <label class="form-check-label" for="work_item_cat_{{ $item->id }}">
-                                            <div class="d-flex justify-content-between">
-                                                <span>{{ $item->name }} ({{ $item->unit }})</span>
+                        {{-- Results Dropdown (inside position-relative) --}}
+                        <div id="searchResults" class="search-results-dropdown" style="display: none;">
+                            <div class="search-results-header">
+                                <span class="results-count">0 نتائج</span>
+                                <button type="button" class="btn-close-results" onclick="closeSearchResults()">
+                                    <i class="fas fa-times"></i>
+                                </button>
                                             </div>
-                                        </label>
+                            <div id="searchResultsList" class="search-results-list">
+                                {{-- Dynamic content will be inserted here --}}
                                     </div>
-                                @endforeach
+                            <div class="search-results-footer">
+                                <small class="text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    {{ __('general.click_to_add_item') }}
+                                </small>
                             </div>
-                        @endforeach
                     </div>
-                    <small class="text-muted">{{ __('general.select_multiple_items') }}</small>
+                    </div>
+                    
+                    <small class="text-muted d-block mt-2">
+                        <i class="fas fa-keyboard me-1"></i>
+                        {{ __('general.type_to_search_items') }} • 
+                        <span class="text-success">{{ __('general.instant_results') }}</span>
+                    </small>
                 </div>
 
                 {{-- Selected Items Container with Drag & Drop --}}
@@ -353,8 +332,238 @@
             const endDateInput = document.getElementById('end_date');
             const weeklyHolidaysInput = document.getElementById('weekly_holidays_input');
             const weeklyHolidayCheckboxes = document.querySelectorAll('.weekly-holiday-checkbox');
-            const workItemCheckboxes = document.querySelectorAll('.work-item-checkbox');
             let currentTemplateId = null;
+
+            // Dynamic Search Component for Work Items
+            const searchInput = document.getElementById('workItemSearch');
+            const searchResults = document.getElementById('searchResults');
+            const searchResultsList = document.getElementById('searchResultsList');
+            const searchLoading = document.getElementById('searchLoading');
+            const resultsCount = document.querySelector('.results-count');
+            
+            let searchTimeout;
+            let currentPage = 1;
+            let hasMoreResults = false;
+
+            // Initialize search functionality
+            searchInput.addEventListener('input', function() {
+                const query = this.value.trim();
+                
+                // Clear previous timeout
+                clearTimeout(searchTimeout);
+                
+                if (query.length >= 0) { // Search even with empty query
+                    // Show loading
+                    searchLoading.style.display = 'block';
+                    searchResults.style.display = 'block';
+                    
+                    // Debounce search
+                    searchTimeout = setTimeout(() => {
+                        performSearch(query);
+                    }, 300);
+                } else {
+                    hideSearchResults();
+                }
+            });
+
+            // Focus events
+            searchInput.addEventListener('focus', function() {
+                if (this.value.trim() && searchResultsList.children.length > 0) {
+                    searchResults.style.display = 'block';
+                }
+            });
+
+            // Click outside to close
+            document.addEventListener('click', function(e) {
+                if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+                    hideSearchResults();
+                }
+            });
+
+            // Search function
+            function performSearch(query, page = 1) {
+                currentPage = page;
+                
+                // Show dropdown immediately
+                searchResults.style.display = 'block';
+                searchLoading.style.display = 'block';
+                
+                const url = `{{ route("work-items.search") }}?q=${encodeURIComponent(query)}&page=${page}`;
+                
+                fetch(url)
+                    .then(response => response.json())
+                    .then(data => {
+                        searchLoading.style.display = 'none';
+                        searchResults.style.display = 'block';
+                        
+                        if (page === 1) {
+                            searchResultsList.innerHTML = '';
+                        }
+                        
+                        if (data.results && data.results.length > 0) {
+                            data.results.forEach(item => {
+                                const resultItem = createResultItem(item);
+                                searchResultsList.appendChild(resultItem);
+                            });
+                            
+                            resultsCount.textContent = `${searchResultsList.children.length} نتائج`;
+                            hasMoreResults = data.pagination && data.pagination.more;
+                            
+                            // Add load more button if needed
+                            if (hasMoreResults && page === 1) {
+                                addLoadMoreButton();
+                            }
+                        } else {
+                            searchResultsList.innerHTML = `
+                                <div class="no-results">
+                                    <i class="fas fa-search me-2"></i>
+                                    لم يتم العثور على نتائج
+                                    <br><small class="text-muted">جرب البحث بـ: حديد، خرسانة، طوب، إلخ...</small>
+                                </div>
+                            `;
+                            resultsCount.textContent = '0 نتائج';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Search error:', error);
+                        searchLoading.style.display = 'none';
+                        searchResults.style.display = 'block';
+                        searchResultsList.innerHTML = `
+                            <div class="error-results">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                خطأ في البحث
+                                <br><small>تحقق من اتصال الإنترنت</small>
+                            </div>
+                        `;
+                    });
+            }
+
+            // Create result item
+            function createResultItem(item) {
+                const div = document.createElement('div');
+                div.className = 'search-result-item';
+                
+                // Escape special characters for onclick
+                const safeName = (item.name || '').replace(/'/g, "\\'").replace(/"/g, '\\"');
+                const safeUnit = (item.unit || '').replace(/'/g, "\\'").replace(/"/g, '\\"');
+                const safeDescription = (item.description || '').replace(/'/g, "\\'").replace(/"/g, '\\"');
+                
+                div.innerHTML = `
+                    <div class="result-content">
+                        <div class="result-name">
+                            <strong>${item.name}</strong>
+                            <span class="badge bg-secondary ms-2">${item.unit}</span>
+                        </div>
+                        <div class="result-category">
+                            <i class="fas fa-folder me-1"></i>
+                            ${item.category}
+                        </div>
+                        ${item.description ? `<div class="result-description">${item.description}</div>` : ''}
+                    </div>
+                    <div class="result-actions">
+                        <button type="button" class="btn btn-sm btn-primary add-item-btn" 
+                                data-id="${item.id}" 
+                                data-name="${safeName}" 
+                                data-unit="${safeUnit}" 
+                                data-category-id="${item.category_id || ''}" 
+                                data-description="${safeDescription}">
+                            <i class="fas fa-plus"></i> إضافة
+                        </button>
+                    </div>
+                `;
+                
+                // Add click event listener
+                const addBtn = div.querySelector('.add-item-btn');
+                addBtn.addEventListener('click', function() {
+                    const id = this.getAttribute('data-id');
+                    const name = this.getAttribute('data-name');
+                    const unit = this.getAttribute('data-unit');
+                    const categoryId = this.getAttribute('data-category-id');
+                    const description = this.getAttribute('data-description');
+                    addWorkItem(id, name, unit, categoryId, description);
+                });
+                
+                return div;
+            }
+
+            // Add load more button
+            function addLoadMoreButton() {
+                const loadMoreBtn = document.createElement('div');
+                loadMoreBtn.className = 'load-more-container';
+                loadMoreBtn.innerHTML = `
+                    <button type="button" class="btn btn-outline-primary load-more-btn" onclick="loadMoreResults()">
+                        <i class="fas fa-plus-circle me-1"></i>
+                        عرض المزيد
+                    </button>
+                `;
+                searchResultsList.appendChild(loadMoreBtn);
+            }
+
+            // Load more results
+            window.loadMoreResults = function() {
+                const query = searchInput.value.trim();
+                if (query && hasMoreResults) {
+                    currentPage++;
+                    performSearch(query, currentPage);
+                }
+            };
+
+            // Add work item to table
+            window.addWorkItem = function(id, name, unit, categoryId, description) {
+                // Add to workItems array if not exists
+                if (!workItems.find(i => i.id == id)) {
+                    workItems.push({
+                        id: id,
+                        name: name,
+                        unit: unit,
+                        category_id: categoryId,
+                        description: description
+                    });
+                }
+                
+                // Add item to table
+                addItemToContainer(id);
+                
+                // Clear search
+                searchInput.value = '';
+                hideSearchResults();
+                
+                // Show success message
+                showSuccessMessage(`تم إضافة العنصر: ${name}`);
+            };
+
+            // Close search results
+            window.closeSearchResults = function() {
+                hideSearchResults();
+            };
+
+            function hideSearchResults() {
+                searchResults.style.display = 'none';
+                searchResultsList.innerHTML = '';
+                resultsCount.textContent = '0 نتائج';
+            }
+
+            function showSuccessMessage(message) {
+                // Create temporary success message
+                const successDiv = document.createElement('div');
+                successDiv.className = 'alert alert-success alert-dismissible fade show position-fixed';
+                successDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+                successDiv.innerHTML = `
+                    <i class="fas fa-check-circle me-2"></i>
+                    ${message}
+                    <button type="button" class="btn-close" onclick="this.parentElement.remove()"></button>
+                `;
+                document.body.appendChild(successDiv);
+                
+                // Auto remove after 3 seconds
+                setTimeout(() => {
+                    if (successDiv.parentElement) {
+                        successDiv.remove();
+                    }
+                }, 3000);
+            }
+
+            // Dynamic Search Component initialized
 
             // Initialize Sortable for drag & drop
             const sortable = new Sortable(container, {
@@ -421,13 +630,13 @@
                     <td>
                         <input type="hidden" name="items[${itemId}][work_item_id]" value="${itemId}">
                         <div class="fw-semibold">${name}</div>
-                        <small class="text-muted">${__('general.base_duration')}: ${baseDuration} ${__('general.days')}</small>
+                        <small class="text-muted">المدة الأساسية: ${baseDuration} أيام</small>
                     </td>
                                     <td>
                         <textarea name="items[${itemId}][notes]"
                                   class="form-control form-control-sm notes-textarea"
                                   rows="2"
-                                  placeholder="${__('general.notes_placeholder')}">${item?.notes || ''}</textarea>
+                                  placeholder="أضف ملاحظات...">${item?.notes || ''}</textarea>
                     </td>
                     <td>
                         <input type="number" step="0.01" min="0"
@@ -456,10 +665,10 @@
                     <td>
                         <select name="items[${itemId}][dependency_type]" class="form-select form-select-sm dependency-type-select">
                             <option value="end_to_start" ${itemDependencyType === 'end_to_start' ? 'selected' : ''}>
-                                ${__('general.after_end')}
+                                بعد الانتهاء
                             </option>
                             <option value="start_to_start" ${itemDependencyType === 'start_to_start' ? 'selected' : ''}>
-                                ${__('general.after_start')}
+                                بعد البداية
                             </option>
                         </select>
                     </td>
@@ -468,8 +677,8 @@
                                name="items[${itemId}][lag]"
                                class="form-control form-control-sm lag-input"
                                value="${itemLag || '0'}"
-                               placeholder="${__('general.positive_or_negative')}">
-                        <small class="text-muted">${__('general.positive_or_negative')}</small>
+                               placeholder="رقم موجب أو سالب">
+                        <small class="text-muted">رقم موجب أو سالب</small>
                     </td>
 
                     <td>
@@ -484,10 +693,10 @@
                     </td>
                     <td>
                         <div class="btn-group btn-group-sm">
-                            <button type="button" class="btn btn-outline-success duplicate-item" title="${__('general.duplicate')}">
+                            <button type="button" class="btn btn-outline-success duplicate-item" title="نسخ">
                                 <i class="fas fa-copy"></i>
                             </button>
-                            <button type="button" class="btn btn-outline-danger remove-item" title="${__('general.remove')}">
+                            <button type="button" class="btn btn-outline-danger remove-item" title="حذف">
                                 <i class="fas fa-times"></i>
                             </button>
                         </div>
@@ -564,7 +773,7 @@
                     const calculatedDisplay = row.querySelector('.calculated-duration');
                     if (calculatedDisplay) {
                         calculatedDisplay.textContent =
-                            `${__('general.calculated')}: ${duration} ${__('general.days')}`;
+                            `محسوبة: ${duration} أيام`;
                     }
                 }
 
@@ -624,7 +833,7 @@
                 // Create new item ID (temporary for form)
                 const newItemId = 'dup_' + Date.now() + '_' + itemId;
 
-                const name = originalItem.name + ' - ' + __('general.copy');
+                const name = originalItem.name + ' - نسخة';
                 const unit = originalItem.unit;
                 const expectedDaily = originalItem.expected_quantity_per_day || 0;
                 const baseDuration = originalItem.duration || 0;
@@ -648,7 +857,7 @@
                     <td>
                         <input type="hidden" name="items[${newItemId}][work_item_id]" value="${itemId}">
                         <div class="fw-semibold">${name}</div>
-                        <small class="text-muted">${__('general.base_duration')}: ${baseDuration} ${__('general.days')}</small>
+                        <small class="text-muted">المدة الأساسية: ${baseDuration} أيام</small>
                     </td>
                     <td><span class="badge bg-light text-dark">${unit}</span></td>
                     <td>
@@ -677,8 +886,8 @@
                     </td>
                     <td>
                         <select name="items[${newItemId}][dependency_type]" class="form-select form-select-sm dependency-type-select">
-                            <option value="end_to_start">${__('general.after_end')}</option>
-                            <option value="start_to_start">${__('general.after_start')}</option>
+                            <option value="end_to_start">بعد الانتهاء</option>
+                            <option value="start_to_start">بعد البداية</option>
                         </select>
                     </td>
                     <td>
@@ -686,14 +895,14 @@
                                name="items[${newItemId}][lag]"
                                class="form-control form-control-sm lag-input"
                                value="0"
-                               placeholder="${__('general.positive_or_negative')}">
-                        <small class="text-muted">${__('general.positive_or_negative')}</small>
+                               placeholder="رقم موجب أو سالب">
+                        <small class="text-muted">رقم موجب أو سالب</small>
                     </td>
                     <td>
                         <textarea name="items[${newItemId}][notes]"
                                   class="form-control form-control-sm notes-textarea"
                                   rows="2"
-                                  placeholder="${__('general.notes_placeholder')}">${originalNotes}</textarea>
+                                  placeholder="أضف ملاحظات...">${originalNotes}</textarea>
                     </td>
                     <td>
                         <input type="date" name="items[${newItemId}][start_date]"
@@ -707,10 +916,10 @@
                     </td>
                     <td>
                         <div class="btn-group btn-group-sm">
-                            <button type="button" class="btn btn-outline-success duplicate-item" title="${__('general.duplicate')}">
+                            <button type="button" class="btn btn-outline-success duplicate-item" title="نسخ">
                                 <i class="fas fa-copy"></i>
                             </button>
-                            <button type="button" class="btn btn-outline-danger remove-item" title="${__('general.remove')}">
+                            <button type="button" class="btn btn-outline-danger remove-item" title="حذف">
                                 <i class="fas fa-times"></i>
                             </button>
                         </div>
@@ -982,31 +1191,7 @@
                 }
             }
 
-            function updateWorkItemStyle(checkbox) {
-                const workItemOption = checkbox.closest('.work-item-option');
-                if (checkbox.checked) {
-                    workItemOption.classList.add('selected-item');
-                } else {
-                    workItemOption.classList.remove('selected-item');
-                }
-            }
-
-            // Event listeners
-            workItemCheckboxes.forEach(checkbox => {
-                checkbox.addEventListener('change', function() {
-                    updateWorkItemStyle(this);
-                    if (this.checked) {
-                        addItemToContainer(this.value);
-                    } else {
-                        const row = document.querySelector(`tr[data-item-id="${this.value}"]`);
-                        if (row && !row.dataset.templateSource) {
-                            row.remove();
-                            updatePredecessorsDropdowns();
-                        }
-                    }
-                });
-            });
-
+            // Event listeners for templates
             templateCheckboxes.forEach(checkbox => {
                 checkbox.addEventListener('change', function() {
                     const templateId = this.value;
@@ -1391,6 +1576,11 @@
             box-shadow: 0 0.5rem 1rem rgba(37, 99, 235, 0.3);
         }
 
+        /* Force visible overflow for search dropdown */
+        .card, .card-body, form, .mb-4, .position-relative {
+            overflow: visible !important;
+        }
+
         .form-control,
         .form-select {
             transition: all 0.3s ease;
@@ -1402,30 +1592,285 @@
             border-color: #3b82f6;
         }
 
-        .work-items-container {
-            background: #f8fafc !important;
-        }
-
-        .work-item-option {
-            transition: all 0.3s ease;
+        /* Select2 Custom Styles */
+        .select2-container--default .select2-selection--single {
+            height: 45px;
+            border: 2px solid #3b82f6;
             border-radius: 0.5rem;
-            margin: 0.25rem 0;
-            padding: 0.5rem !important;
+            background: #fff;
+            transition: all 0.3s ease;
         }
 
-        .work-item-option:hover {
-            background-color: #e2e8f0;
+        .select2-container--default .select2-selection--single:hover {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
         }
 
-        .work-item-option.selected-item {
-            background: linear-gradient(135deg, #dbeafe, #bfdbfe) !important;
-            border: 1px solid #3b82f6;
-            box-shadow: 0 2px 4px rgba(59, 130, 246, 0.1);
+        .select2-container--default.select2-container--open .select2-selection--single {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
         }
 
-        .work-item-option.selected-item label {
-            color: #1e40af;
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 41px;
+            padding-left: 15px;
+            padding-right: 35px;
+            color: #374151;
+            font-size: 0.95rem;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__placeholder {
+            color: #9ca3af;
+            font-weight: 500;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 41px;
+            right: 10px;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow b {
+            border-color: #3b82f6 transparent transparent transparent;
+        }
+
+        .select2-dropdown {
+            border: 2px solid #3b82f6;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Dynamic Search Component Styles */
+        .search-input {
+            border: 2px solid #3b82f6 !important;
+            border-radius: 0.75rem !important;
+            padding: 12px 50px 12px 20px !important;
+            font-size: 1.1rem !important;
+            font-weight: 500 !important;
+            background: #fff !important;
+            box-shadow: 0 4px 6px rgba(59, 130, 246, 0.1) !important;
+            transition: all 0.3s ease !important;
+        }
+
+        .search-input:focus {
+            border-color: #2563eb !important;
+            outline: none !important;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15) !important;
+            transform: translateY(-1px);
+        }
+
+        .search-input::placeholder {
+            color: #9ca3af !important;
+            font-style: italic !important;
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #3b82f6;
+            font-size: 1.2rem;
+            pointer-events: none;
+        }
+
+        .search-loading {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #3b82f6;
+            font-size: 1.2rem;
+        }
+
+        .search-results-dropdown {
+            position: absolute !important;
+            top: 100% !important;
+            left: 0 !important;
+            right: 0 !important;
+            background: #fff !important;
+            border: 2px solid #3b82f6 !important;
+            border-top: none !important;
+            border-radius: 0 0 0.75rem 0.75rem !important;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15) !important;
+            z-index: 99999 !important;
+            max-height: 400px !important;
+            overflow-y: auto !important;
+        }
+
+        .search-results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            border-bottom: 1px solid #3b82f6;
             font-weight: 600;
+            color: #1e40af;
+        }
+
+        .btn-close-results {
+            background: none;
+            border: none;
+            color: #6b7280;
+            font-size: 1.1rem;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-close-results:hover {
+            background: #f3f4f6;
+            color: #374151;
+        }
+
+        .search-results-list {
+            max-height: 320px;
+            overflow-y: auto;
+        }
+
+        .search-result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #f3f4f6;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .search-result-item:hover {
+            background: #f8fafc;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .search-result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-content {
+            flex: 1;
+        }
+
+        .result-name {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 4px;
+        }
+
+        .result-category {
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-bottom: 2px;
+        }
+
+        .result-description {
+            font-size: 0.8rem;
+            color: #9ca3af;
+            font-style: italic;
+        }
+
+        .result-actions {
+            margin-left: 15px;
+        }
+
+        .add-item-btn {
+            background: #3b82f6 !important;
+            border: none !important;
+            padding: 6px 12px !important;
+            font-size: 0.85rem !important;
+            border-radius: 0.5rem !important;
+            transition: all 0.2s ease !important;
+        }
+
+        .add-item-btn:hover {
+            background: #2563eb !important;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
+        }
+
+        .load-more-container {
+            text-align: center;
+            padding: 15px;
+            border-top: 1px solid #f3f4f6;
+            background: #f8fafc;
+        }
+
+        .load-more-btn {
+            background: none !important;
+            border: 2px solid #3b82f6 !important;
+            color: #3b82f6 !important;
+            padding: 8px 20px !important;
+            border-radius: 0.5rem !important;
+            transition: all 0.2s ease !important;
+        }
+
+        .load-more-btn:hover {
+            background: #3b82f6 !important;
+            color: #fff !important;
+            transform: translateY(-1px);
+        }
+
+        .no-results, .error-results {
+            padding: 20px;
+            text-align: center;
+            color: #6b7280;
+            font-style: italic;
+        }
+
+        .error-results {
+            color: #dc2626;
+        }
+
+        .search-results-footer {
+            padding: 8px 15px;
+            background: #f8fafc;
+            border-top: 1px solid #f3f4f6;
+            text-align: center;
+            color: #6b7280;
+        }
+
+        .select2-result-item {
+            padding: 0.5rem 0;
+        }
+
+        .select2-results__option {
+            padding: 0.75rem 1rem;
+            transition: background 0.2s ease;
+        }
+
+        .select2-results__option--highlighted {
+            background: #dbeafe !important;
+            color: #1e40af !important;
+        }
+
+        .select2-results__option--selected {
+            background: #3b82f6 !important;
+            color: white !important;
+        }
+
+        .select2-container--default .select2-results__option[aria-selected=true] {
+            background: #f3f4f6;
+        }
+
+        /* Search indicator animation */
+        .select2-search-enabled {
+            position: relative;
+        }
+
+        .select2-search-enabled::before {
+            content: '\f002';
+            font-family: 'Font Awesome 5 Free';
+            font-weight: 900;
+            position: absolute;
+            right: 45px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #3b82f6;
+            font-size: 1.1rem;
+            pointer-events: none;
+            z-index: 1;
         }
 
         #selected-items-table {

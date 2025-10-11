@@ -180,3 +180,4 @@ Route::post('/categories', [CategoryController::class, 'store'])->name('categori
 Route::resource('categories', CategoryController::class)->except(['show']);
 Route::resource('categories', CategoryController::class);
 Route::post('/work-items/reorder', [WorkItemController::class, 'reorder'])->name('work-items.reorder');
+Route::get('/work-items/search-ajax', [WorkItemController::class, 'search'])->name('work-items.search');

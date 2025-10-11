@@ -232,51 +232,47 @@ class ProjectController extends Controller
     }
 public function create()
 {
-    $clients = Client::all();
-    $workItems = WorkItem::orderBy('order')->get();
-    $employees = Employee::all();
-    $templates = ProjectTemplate::with(['items.workItem'])->get();
-    $projectTypes = ProjectType::all();
+    // Load only essential fields to reduce memory usage
+    $clients = Client::select('id', 'name')->orderBy('name')->get();
+    $employees = Employee::select('id', 'name', 'position')->orderBy('name')->get();
+    $projectTypes = ProjectType::select('id', 'name')->orderBy('name')->get();
+    
+    // Load work items with their categories - using proper eager loading to avoid N+1
+    // PRODUCTION FIX: Limit to 100 items for immediate performance improvement
+    $workItems = WorkItem::select('id', 'name', 'unit', 'order', 'category_id', 'description')
+        ->with(['category:id,name'])
+        ->orderBy('order')
+        ->limit(100)
+        ->get();
+    
+    $totalWorkItems = WorkItem::count();
+    
+    // Load categories with work items using proper eager loading (FIX for N+1 problem)
+    $categories = WorkItemCategory::select('id', 'name')
+        ->with(['workItems' => function($query) {
+            $query->select('id', 'name', 'unit', 'order', 'category_id', 'description')
+                ->orderBy('order')
+                ->limit(50); // Limit items per category
+        }])
+        ->orderBy('name')
+        ->get();
+    
+    // Load only basic template info - items will be loaded via AJAX when needed
+    $templates = ProjectTemplate::select('id', 'name', 'description', 'status', 'project_type_id')
+        ->withCount('items')
+        ->where('status', 'active')
+        ->orderBy('name')
+        ->get()
+        ->map(function ($template) {
+            return [
+                'id' => $template->id,
+                'name' => $template->name,
+                'description' => $template->description,
+                'items_count' => $template->items_count,
+            ];
+        });
 
-    // FIX: Manual loading of categories with work items to avoid relationship issues
-    $categories = WorkItemCategory::all()->map(function($category) {
-        // Manually load work items for this category using the correct column name
-        $category->workItems = WorkItem::where('category_id', $category->id)
-                                   ->orderBy('order')
-                                   ->get();
-        return $category;
-    });
-
-    $templates = $templates->map(function ($template) {
-        return [
-            'id' => $template->id,
-            'name' => $template->name,
-            'description' => $template->description,
-            'status' => $template->status,
-            'project_type_id' => $template->project_type_id,
-            'working_days' => $template->working_days,
-            'daily_work_hours' => $template->daily_work_hours,
-            'weekly_holidays' => $template->weekly_holidays,
-            'working_zone' => $template->working_zone,
-            'items' => $template->items->map(function ($it) {
-                return [
-                    'work_item_id' => $it->work_item_id,
-                    'name' => $it->workItem?->name ?? 'غير محدد',
-                    'unit' => $it->workItem?->unit ?? '',
-                    'default_quantity' => $it->default_quantity,
-                    'estimated_daily_qty' => $it->estimated_daily_qty,
-                    'duration' => $it->duration,
-                    'predecessor' => $it->predecessor,
-                    'dependency_type' => $it->dependency_type,
-                    'lag' => $it->lag,
-                    'notes' => $it->notes,
-                    'item_order' => $it->item_order,
-                ];
-            })->values(),
-        ];
-    });
-
-    return view('projects.create', compact('clients', 'workItems', 'employees', 'templates', 'projectTypes', 'categories'));
+    return view('projects.create', compact('clients', 'workItems', 'employees', 'templates', 'projectTypes', 'categories', 'totalWorkItems'));
 }
 
 public function edit(Project $project)
@@ -289,50 +285,44 @@ public function edit(Project $project)
         'type'
     ]);
 
-    $clients = Client::all();
-    $workItems = WorkItem::orderBy('order')->get();
-    $employees = Employee::all();
-    $templates = ProjectTemplate::with(['items.workItem'])->get();
-    $projectTypes = ProjectType::all();
-
-    // FIX: Manual loading of categories with work items to avoid relationship issues
-    $categories = WorkItemCategory::all()->map(function($category) {
-        // Manually load work items for this category using the correct column name
-        $category->workItems = WorkItem::where('category_id', $category->id)
-                                   ->orderBy('order')
-                                   ->get();
-        return $category;
-    });
-
-    // معالجة القوالب
-    $templates = $templates->map(function ($template) {
-        return [
-            'id' => $template->id,
-            'name' => $template->name,
-            'description' => $template->description,
-            'status' => $template->status,
-            'project_type_id' => $template->project_type_id,
-            'working_days' => $template->working_days,
-            'daily_work_hours' => $template->daily_work_hours,
-            'weekly_holidays' => $template->weekly_holidays,
-            'working_zone' => $template->working_zone,
-            'items' => $template->items->map(function ($it) {
-                return [
-                    'work_item_id' => $it->work_item_id,
-                    'name' => $it->workItem?->name ?? 'غير محدد',
-                    'unit' => $it->workItem?->unit ?? '',
-                    'default_quantity' => $it->default_quantity,
-                    'estimated_daily_qty' => $it->estimated_daily_qty,
-                    'duration' => $it->duration,
-                    'predecessor' => $it->predecessor,
-                    'dependency_type' => $it->dependency_type,
-                    'lag' => $it->lag,
-                    'notes' => $it->notes,
-                    'item_order' => $it->item_order,
-                ];
-            })->values(),
-        ];
-    });
+    // Load only essential fields to reduce memory usage
+    $clients = Client::select('id', 'name')->orderBy('name')->get();
+    $employees = Employee::select('id', 'name', 'position')->orderBy('name')->get();
+    $projectTypes = ProjectType::select('id', 'name')->orderBy('name')->get();
+    
+    // Load work items with their categories - using proper eager loading to avoid N+1
+    $workItems = WorkItem::select('id', 'name', 'unit', 'order', 'category_id', 'description')
+        ->with(['category:id,name'])
+        ->orderBy('order')
+        ->limit(100)
+        ->get();
+    
+    $totalWorkItems = WorkItem::count();
+    
+    // Load categories with work items using proper eager loading (FIX for N+1 problem)
+    $categories = WorkItemCategory::select('id', 'name')
+        ->with(['workItems' => function($query) {
+            $query->select('id', 'name', 'unit', 'order', 'category_id', 'description')
+                ->orderBy('order')
+                ->limit(50);
+        }])
+        ->orderBy('name')
+        ->get();
+    
+    // Load only basic template info - items will be loaded via AJAX when needed
+    $templates = ProjectTemplate::select('id', 'name', 'description', 'status', 'project_type_id')
+        ->withCount('items')
+        ->where('status', 'active')
+        ->orderBy('name')
+        ->get()
+        ->map(function ($template) {
+            return [
+                'id' => $template->id,
+                'name' => $template->name,
+                'description' => $template->description,
+                'items_count' => $template->items_count,
+            ];
+        });
 
     return view('projects.edit', compact(
         'project',
@@ -341,7 +331,8 @@ public function edit(Project $project)
         'employees',
         'templates',
         'projectTypes',
-        'categories'
+        'categories',
+        'totalWorkItems'
     ));
 }
 

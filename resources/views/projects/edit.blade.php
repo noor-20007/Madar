@@ -206,78 +206,25 @@
                     <small class="text-muted d-block mt-1">{{ __('general.multiple_template_selection_hint') }}</small>
                 </div>
 
-                {{-- Work Items Selection with Categories --}}
+                {{-- Work Items Selection with Select2 --}}
                 <div class="mb-4">
-                    <label class="form-label fw-semibold text-primary"><i
-                            class="fas fa-list-check me-1"></i>{{ __('general.select_items_for_project') }}</label>
+                    <label class="form-label fw-semibold text-primary d-flex align-items-center">
+                        <i class="fas fa-list-check me-2"></i>
+                        {{ __('general.select_items_for_project') }}
+                        <span class="badge bg-info ms-2 small">{{ __('general.searchable') }}</span>
+                    </label>
 
-                    {{-- Category Tabs --}}
-                    <ul class="nav nav-tabs mb-3" id="categoryTabs" role="tablist">
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all"
-                                type="button" role="tab">
-                                {{ __('general.all_categories') }}
-                            </button>
-                        </li>
-                        @foreach ($categories as $category)
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link" id="cat-{{ $category->id }}-tab" data-bs-toggle="tab"
-                                    data-bs-target="#cat-{{ $category->id }}" type="button" role="tab">
-                                    {{ $category->name }} ({{ $category->workItems->count() }})
-                                </button>
-                            </li>
-                        @endforeach
-                    </ul>
-
-                    {{-- Tab Content --}}
-                    <div class="tab-content border rounded-3 p-3 bg-light shadow-sm work-items-container"
-                        style="max-height: 300px; overflow-y: auto;">
-
-                        {{-- All Items Tab --}}
-                        <div class="tab-pane fade show active" id="all" role="tabpanel">
-                            @foreach ($workItems as $item)
-                                <div class="form-check py-2 work-item-option" data-item-id="{{ $item->id }}"
-                                    data-category="{{ $item->category_id }}">
-                                    <input class="form-check-input work-item-checkbox" type="checkbox"
-                                        id="work_item_{{ $item->id }}" value="{{ $item->id }}"
-                                        data-unit="{{ $item->unit }}" data-name="{{ $item->name }}"
-                                        data-expected-daily="{{ $item->expected_quantity_per_day ?? 0 }}"
-                                        data-duration="{{ $item->duration ?? 0 }}"
-                                        @if (in_array($item->id, $project->items->pluck('work_item_id')->toArray())) checked @endif>
-                                    <label class="form-check-label" for="work_item_{{ $item->id }}">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <span>{{ $item->name }} ({{ $item->unit }})</span>
-                                            <small
-                                                class="text-muted">{{ $item->category->name ?? __('general.uncategorized') }}</small>
-                                        </div>
-                                    </label>
-                                </div>
-                            @endforeach
-                        </div>
-
-                        {{-- Category Tabs --}}
-                        @foreach ($categories as $category)
-                            <div class="tab-pane fade" id="cat-{{ $category->id }}" role="tabpanel">
-                                @foreach ($category->workItems as $item)
-                                    <div class="form-check py-2 work-item-option" data-item-id="{{ $item->id }}"
-                                        data-category="{{ $item->category_id }}">
-                                        <input class="form-check-input work-item-checkbox" type="checkbox"
-                                            id="work_item_cat_{{ $item->id }}" value="{{ $item->id }}"
-                                            data-unit="{{ $item->unit }}" data-name="{{ $item->name }}"
-                                            data-expected-daily="{{ $item->expected_quantity_per_day ?? 0 }}"
-                                            data-duration="{{ $item->duration ?? 0 }}"
-                                            @if (in_array($item->id, $project->items->pluck('work_item_id')->toArray())) checked @endif>
-                                        <label class="form-check-label" for="work_item_cat_{{ $item->id }}">
-                                            <div class="d-flex justify-content-between">
-                                                <span>{{ $item->name }} ({{ $item->unit }})</span>
-                                            </div>
-                                        </label>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endforeach
-                    </div>
-                    <small class="text-muted">{{ __('general.select_multiple_items') }}</small>
+                    {{-- Select2 Dropdown --}}
+                    <select id="workItemSelect2" class="form-select select2-search-enabled" style="width: 100%;">
+                        <option value="">{{ __('general.search_work_items') }}</option>
+                    </select>
+                    
+                    <small class="text-muted d-block mt-2">
+                        <i class="fas fa-info-circle me-1"></i>
+                        {{ __('general.click_to_search_items') }} • 
+                        <span class="text-primary">{{ __('general.live_search') }}</span> • 
+                        25 {{ __('general.items_per_page') }}
+                    </small>
                 </div>
 
                 {{-- Selected Items Container with Drag & Drop --}}
@@ -372,9 +319,91 @@
             const endDateInput = document.getElementById('end_date');
             const weeklyHolidaysInput = document.getElementById('weekly_holidays_input');
             const weeklyHolidayCheckboxes = document.querySelectorAll('.weekly-holiday-checkbox');
-            const workItemCheckboxes = document.querySelectorAll('.work-item-checkbox');
             let currentTemplateId = null;
             let itemsLoaded = false;
+
+            // Initialize Select2 for Work Items with AJAX
+            const $select2 = $('#workItemSelect2').select2({
+                placeholder: '🔍 {{ __("general.search_work_items") }}',
+                allowClear: true,
+                width: '100%',
+                dir: '{{ app()->getLocale() == "ar" ? "rtl" : "ltr" }}',
+                dropdownCssClass: 'select2-searchable-dropdown',
+                containerCssClass: 'select2-searchable-container',
+                closeOnSelect: true,
+                language: {
+                    searching: function() {
+                        return '<i class="fas fa-spinner fa-spin"></i> {{ __("general.searching") }}...';
+                    },
+                    inputTooShort: function() {
+                        return '{{ __("general.type_to_search") }}';
+                    },
+                    noResults: function() {
+                        return '<i class="fas fa-times-circle"></i> {{ __("general.no_results_found") }}';
+                    },
+                    loadingMore: function() {
+                        return '<i class="fas fa-spinner fa-spin"></i> {{ __("general.loading_more") }}...';
+                    }
+                },
+                ajax: {
+                    url: '{{ route("work-items.search") }}',
+                    dataType: 'json',
+                    delay: 250,
+                    data: function (params) {
+                        return {
+                            q: params.term || '',
+                            page: params.page || 1
+                        };
+                    },
+                    processResults: function (data, params) {
+                        params.page = params.page || 1;
+                        return {
+                            results: data.results,
+                            pagination: {
+                                more: data.pagination.more
+                            }
+                        };
+                    },
+                    cache: true
+                },
+                minimumInputLength: 0,
+                minimumResultsForSearch: 0, // Force search box to always show
+                templateResult: formatWorkItem,
+                templateSelection: formatWorkItemSelection,
+                escapeMarkup: function(markup) { return markup; }
+            });
+
+            console.log('✅ Select2 initialized for work items with search enabled');
+
+            function formatWorkItem(item) {
+                if (item.loading) return item.text;
+                if (!item.name) return item.text;
+                return $(
+                    '<div class="select2-result-item">' +
+                        '<div class="fw-bold">' + item.name + ' <span class="badge bg-secondary">' + item.unit + '</span></div>' +
+                        '<div class="text-muted small">' + item.category + '</div>' +
+                    '</div>'
+                );
+            }
+
+            function formatWorkItemSelection(item) {
+                return item.text || item.name + ' (' + item.unit + ')';
+            }
+
+            $('#workItemSelect2').on('select2:select', function (e) {
+                var data = e.params.data;
+                if (!workItems.find(i => i.id == data.id)) {
+                    workItems.push({
+                        id: data.id,
+                        name: data.name,
+                        unit: data.unit,
+                        category_id: data.category_id,
+                        description: data.description
+                    });
+                }
+                addItemToContainer(data.id);
+                $(this).val(null).trigger('change');
+            });
 
             // Initialize Sortable for drag & drop
             const sortable = new Sortable(container, {
@@ -1007,31 +1036,7 @@
                 }
             }
 
-            function updateWorkItemStyle(checkbox) {
-                const workItemOption = checkbox.closest('.work-item-option');
-                if (checkbox.checked) {
-                    workItemOption.classList.add('selected-item');
-                } else {
-                    workItemOption.classList.remove('selected-item');
-                }
-            }
-
-            // Event listeners
-            workItemCheckboxes.forEach(checkbox => {
-                checkbox.addEventListener('change', function() {
-                    updateWorkItemStyle(this);
-                    if (this.checked) {
-                        addItemToContainer(this.value);
-                    } else {
-                        const row = document.querySelector(`tr[data-item-id="${this.value}"]`);
-                        if (row && !row.dataset.templateSource) {
-                            row.remove();
-                            updatePredecessorsDropdowns();
-                        }
-                    }
-                });
-            });
-
+            // Event listeners for templates
             templateCheckboxes.forEach(checkbox => {
                 checkbox.addEventListener('change', function() {
                     const templateId = this.value;
@@ -1310,26 +1315,140 @@
             background: #f8fafc !important;
         }
 
-        .work-item-option {
-            transition: all 0.3s ease;
+        /* Select2 Custom Styles */
+        .select2-container--default .select2-selection--single {
+            height: 45px;
+            border: 2px solid #3b82f6;
             border-radius: 0.5rem;
-            margin: 0.25rem 0;
-            padding: 0.5rem !important;
+            background: #fff;
+            transition: all 0.3s ease;
         }
 
-        .work-item-option:hover {
-            background-color: #e2e8f0;
+        .select2-container--default .select2-selection--single:hover {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
         }
 
-        .work-item-option.selected-item {
-            background: linear-gradient(135deg, #dbeafe, #bfdbfe) !important;
-            border: 1px solid #3b82f6;
-            box-shadow: 0 2px 4px rgba(59, 130, 246, 0.1);
+        .select2-container--default.select2-container--open .select2-selection--single {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
         }
 
-        .work-item-option.selected-item label {
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 41px;
+            padding-left: 15px;
+            padding-right: 35px;
+            color: #374151;
+            font-size: 0.95rem;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__placeholder {
+            color: #9ca3af;
+            font-weight: 500;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 41px;
+            right: 10px;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow b {
+            border-color: #3b82f6 transparent transparent transparent;
+        }
+
+        .select2-dropdown {
+            border: 2px solid #3b82f6;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        /* FORCE Search Box to be Visible and Prominent */
+        .select2-search--dropdown {
+            display: block !important; /* Force show */
+            padding: 15px 10px !important;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%) !important;
+            border-bottom: 3px solid #3b82f6 !important;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05) inset;
+        }
+
+        .select2-search--dropdown .select2-search__field {
+            display: block !important; /* Force show */
+            width: 100% !important;
+            border: 3px solid #3b82f6 !important;
+            border-radius: 8px !important;
+            padding: 12px 45px 12px 15px !important;
+            font-size: 1rem !important;
+            font-weight: 500 !important;
+            background: #fff url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="%233b82f6" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>') no-repeat right 15px center !important;
+            background-size: 22px !important;
+            box-shadow: 0 2px 4px rgba(59, 130, 246, 0.1) !important;
+        }
+
+        .select2-search--dropdown .select2-search__field:focus {
+            border-color: #2563eb !important;
+            outline: none !important;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2) !important;
+            transform: scale(1.01);
+            transition: all 0.2s ease;
+        }
+
+        .select2-search--dropdown .select2-search__field::placeholder {
+            color: #6b7280 !important;
+            font-weight: 500 !important;
+        }
+
+        /* Add visual indicator */
+        .select2-searchable-dropdown::before {
+            content: '🔍 اكتب للبحث...';
+            display: block;
+            padding: 5px 10px;
+            background: #dbeafe;
             color: #1e40af;
+            font-size: 0.85rem;
             font-weight: 600;
+            border-bottom: 1px solid #3b82f6;
+        }
+
+        .select2-result-item {
+            padding: 0.5rem 0;
+        }
+
+        .select2-results__option {
+            padding: 0.75rem 1rem;
+            transition: background 0.2s ease;
+        }
+
+        .select2-results__option--highlighted {
+            background: #dbeafe !important;
+            color: #1e40af !important;
+        }
+
+        .select2-results__option--selected {
+            background: #3b82f6 !important;
+            color: white !important;
+        }
+
+        .select2-container--default .select2-results__option[aria-selected=true] {
+            background: #f3f4f6;
+        }
+
+        /* Search indicator animation */
+        .select2-search-enabled {
+            position: relative;
+        }
+
+        .select2-search-enabled::before {
+            content: '\f002';
+            font-family: 'Font Awesome 5 Free';
+            font-weight: 900;
+            position: absolute;
+            right: 45px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #3b82f6;
+            font-size: 1.1rem;
+            pointer-events: none;
+            z-index: 1;
         }
 
         #selected-items-table {
