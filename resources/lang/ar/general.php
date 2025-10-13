@@ -868,7 +868,7 @@ return [
     'click_to_search_items' => 'اضغط للبحث عن البنود',
     'live_search' => 'بحث مباشر',
     'type_to_search_items' => 'اكتب للبحث عن البنود',
-    'instant_results' => 'نتائج فورية',
+    'instant_results' => 'بحث مباشر',
     'click_to_add_item' => 'اضغط لإضافة البند',
     'load_more_results' => 'تحميل المزيد',
     'item_added' => 'تم إضافة البند',
