@@ -129,10 +129,15 @@
                         </table>
                     </div>
 
+                    <!-- Pagination -->
+                    <div class="d-flex justify-content-center">
+                        {{ $activities->links() }}
+                    </div>
+
                     <!-- Summary -->
                     <div class="alert alert-light border-start border-4 border-primary shadow-sm">
                         <strong><i class="fas fa-chart-bar text-primary"></i> {{ __('activity-logs.summary') }}:</strong>
-                        {{ $activities->count() }} {{ __('activity-logs.activities_found') }} {{ __('activity-logs.for') }}
+                        {{ $activities->total() }} {{ __('activity-logs.activities_found') }} {{ __('activity-logs.for') }}
                         {{ class_basename($subject) }} #{{ $subject->id }}
                         @if(request('log_name'))
                             {{ __('activity-logs.in_log') }} <span class="badge bg-info">"{{ request('log_name') }}"</span>

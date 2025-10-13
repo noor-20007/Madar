@@ -159,7 +159,7 @@
             const checkedEmployees = document.querySelectorAll('input[name="employees[]"]:checked');
             if (checkedEmployees.length === 0) {
                 e.preventDefault();
-                alert('{{ __('general.select_at_least_one_employee') }}');
+                alert("{{ __('general.select_at_least_one_employee') }}");
             }
         });
     </script>

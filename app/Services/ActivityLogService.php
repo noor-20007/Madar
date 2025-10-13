@@ -99,7 +99,7 @@ class ActivityLogService
             $query->inLog($logName);
         }
         
-        return $query->orderBy('created_at', 'desc')->get();
+        return $query->orderBy('created_at', 'desc')->paginate(20);
     }
 
     /**
@@ -113,7 +113,7 @@ class ActivityLogService
             $query->inLog($logName);
         }
         
-        return $query->orderBy('created_at', 'desc')->get();
+        return $query->orderBy('created_at', 'desc')->paginate(20);
     }
 
     /**

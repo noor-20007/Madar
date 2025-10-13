@@ -194,7 +194,7 @@
                                 <label class="form-check-label" for="template_{{ $template['id'] }}">
                                     <div class="d-flex justify-content-between align-items-center">
                                         <span class="fw-semibold">{{ $template['name'] }}</span>
-                                        <small class="text-muted">{{ count($template['items']) }} items</small>
+                                        <small class="text-muted">{{ $template['items_count'] ?? 0 }} items</small>
                                     </div>
                                     @if ($template['description'])
                                         <small class="text-muted d-block">{{ $template['description'] }}</small>
@@ -321,6 +321,7 @@
             const weeklyHolidayCheckboxes = document.querySelectorAll('.weekly-holiday-checkbox');
             let currentTemplateId = null;
             let itemsLoaded = false;
+            let itemCounter = 0; // Counter for unique IDs
 
             // Initialize Select2 for Work Items with AJAX
             const $select2 = $('#workItemSelect2').select2({
@@ -401,7 +402,8 @@
                         description: data.description
                     });
                 }
-                addItemToContainer(data.id);
+                // Add item to table (unique ID will be generated automatically)
+                addItemToContainer(data.id, '', null, null, null);
                 $(this).val(null).trigger('change');
             });
 
@@ -442,9 +444,14 @@
 
             // إضافة بند للجدول مع حساب التواريخ التلقائي
             function addItemToContainer(itemId, quantity = '', fallback = null, source = null, existingData =
-                null) {
+                null, uniqueId = null) {
                 if (!itemId) return;
-                if (document.querySelector(`tr[data-item-id="${itemId}"]`)) return;
+                
+                // Always generate unique ID to allow duplicates (except for existing project items)
+                if (!existingData && !uniqueId) {
+                    itemCounter++;
+                }
+                const rowId = uniqueId || (existingData ? itemId : ('item_' + itemCounter + '_' + Date.now() + '_' + itemId));
 
                 const item = workItems.find(i => i.id == itemId) || fallback;
                 if (!item) return;
@@ -460,7 +467,7 @@
                 const itemTotalQuantity = existingData?.total_quantity || quantity || item?.total_quantity || '0';
 
                 const row = document.createElement('tr');
-                row.dataset.itemId = itemId;
+                row.dataset.itemId = rowId;
                 if (source) row.dataset.templateSource = source;
 
                 const rowCount = container.querySelectorAll('tr[data-item-id]').length;
@@ -468,45 +475,45 @@
                 row.innerHTML = `
                     <td class="drag-handle text-center" style="cursor: move;">
                         <i class="fas fa-grip-vertical text-muted"></i>
-                        <input type="hidden" class="item-order" name="items[${itemId}][item_order]" value="${existingData?.item_order || rowCount}">
+                        <input type="hidden" class="item-order" name="items[${rowId}][item_order]" value="${existingData?.item_order || rowCount}">
                     </td>
                     <td>
-                        <input type="hidden" name="items[${itemId}][work_item_id]" value="${itemId}">
+                        <input type="hidden" name="items[${rowId}][work_item_id]" value="${itemId}">
                         <div class="fw-semibold">${name}</div>
                         <small class="text-muted">${__('general.base_duration')}: ${baseDuration} ${__('general.days')}</small>
                     </td>
                     <td>
-                        <textarea name="items[${itemId}][notes]"
+                        <textarea name="items[${rowId}][notes]"
                                   class="form-control form-control-sm notes-textarea"
                                   rows="2"
                                   placeholder="${__('general.notes_placeholder')}">${itemNotes}</textarea>
                     </td>
                     <td>
                         <input type="number" step="0.01" min="0"
-                               name="items[${itemId}][total_quantity]"
+                               name="items[${rowId}][total_quantity]"
                                class="form-control form-control-sm total-quantity"
                                value="${itemTotalQuantity}" >
                     </td>
                     <td>
                         <input type="number" step="0.01" min="0"
-                               name="items[${itemId}][estimated_daily_qty]"
+                               name="items[${rowId}][estimated_daily_qty]"
                                class="form-control form-control-sm estimated-daily-qty"
                                value="${expectedDaily}">
                     </td>
                     <td>
                         <input type="number" step="1" min="0"
-                               name="items[${itemId}][duration]"
+                               name="items[${rowId}][duration]"
                                class="form-control form-control-sm duration-input"
                                value="${baseDuration}">
                         <div class="calculated-duration small text-muted mt-1"></div>
                     </td>
                     <td>
-                        <select name="items[${itemId}][predecessor]" class="form-select form-select-sm predecessor-select">
+                        <select name="items[${rowId}][predecessor]" class="form-select form-select-sm predecessor-select">
                             <option value="">{{ __('general.none') }}</option>
                         </select>
                     </td>
                     <td>
-                        <select name="items[${itemId}][dependency_type]" class="form-select form-select-sm dependency-type-select">
+                        <select name="items[${rowId}][dependency_type]" class="form-select form-select-sm dependency-type-select">
                             <option value="end_to_start" ${itemDependencyType === 'end_to_start' ? 'selected' : ''}>
                                 ${__('general.after_end')}
                             </option>
@@ -517,7 +524,7 @@
                     </td>
                     <td>
                         <input type="number" step="1"
-                               name="items[${itemId}][lag]"
+                               name="items[${rowId}][lag]"
                                class="form-control form-control-sm lag-input"
                                value="${itemLag}"
                                placeholder="${__('general.positive_or_negative')}">
@@ -525,13 +532,13 @@
                     </td>
 
                     <td>
-                        <input type="date" name="items[${itemId}][start_date]"
+                        <input type="date" name="items[${rowId}][start_date]"
                                class="form-control form-control-sm item-start-date-input"
                                value="${existingData?.start_date ? new Date(existingData.start_date).toISOString().split('T')[0] : ''}">
                         <div class="calculated-start-date small text-muted mt-1"></div>
                     </td>
                     <td>
-                        <input type="date" name="items[${itemId}][end_date]"
+                        <input type="date" name="items[${rowId}][end_date]"
                                class="form-control form-control-sm item-end-date-input"
                                value="${existingData?.end_date ? new Date(existingData.end_date).toISOString().split('T')[0] : ''}">
                         <div class="calculated-end-date small text-muted mt-1"></div>
@@ -554,7 +561,7 @@
                 updatePredecessorsDropdowns();
 
                 // Add event listeners
-                setupRowEventListeners(row, itemId);
+                setupRowEventListeners(row, itemId, rowId);
 
                 // Set initial predecessor if exists
                 if (itemPredecessor) {
@@ -594,7 +601,8 @@
                 return row;
             }
 
-            function setupRowEventListeners(row, itemId) {
+            function setupRowEventListeners(row, itemId, rowId = null) {
+                const actualRowId = rowId || itemId;
                 const totalQtyInput = row.querySelector('.total-quantity');
                 const estimatedQtyInput = row.querySelector('.estimated-daily-qty');
                 const durationInput = row.querySelector('.duration-input');
@@ -653,19 +661,14 @@
                 endDateInput.addEventListener('change', calculateAllDatesAndDurations);
 
                 // Duplicate item functionality
-                row.querySelector('.duplicate-item').addEventListener('click', function(e) {
-                    e.preventDefault();
-                    duplicateItem(itemId);
+
+                row.querySelector('.duplicate-item').addEventListener('click', function() {
+                    duplicateItem(itemId, actualRowId);
                 });
 
                 // Remove item functionality
-                row.querySelector('.remove-item').addEventListener('click', function(e) {
-                    e.preventDefault();
-                    const checkbox = document.querySelector(`input[value="${itemId}"].work-item-checkbox`);
-                    if (checkbox) {
-                        checkbox.checked = false;
-                        updateWorkItemStyle(checkbox);
-                    }
+                row.querySelector('.remove-item').addEventListener('click', function() {
+
                     row.remove();
                     updatePredecessorsDropdowns();
                     calculateAllDatesAndDurations();
@@ -675,17 +678,18 @@
             }
 
             // Duplicate item function
-            function duplicateItem(itemId) {
-                const originalRow = document.querySelector(`tr[data-item-id="${itemId}"]`);
+            function duplicateItem(itemId, rowId) {
+                const originalRow = document.querySelector(`tr[data-item-id="${rowId}"]`);
                 if (!originalRow) return;
 
                 const originalItem = workItems.find(i => i.id == itemId);
                 if (!originalItem) return;
 
                 // Create new item ID (temporary for form)
-                const newItemId = 'dup_' + Date.now() + '_' + itemId;
+                itemCounter++;
+                const newItemId = 'dup_' + itemCounter + '_' + Date.now() + '_' + itemId;
 
-                const name = originalItem.name + ' - ' + __('general.copy');
+                const name = originalItem.name;
                 const unit = originalItem.unit;
 
                 // Get values from original row
@@ -710,7 +714,12 @@
                         <div class="fw-semibold">${name}</div>
                         <small class="text-muted">${__('general.base_duration')}: ${originalDuration} ${__('general.days')}</small>
                     </td>
-                    <td><span class="badge bg-light text-dark">${unit}</span></td>
+                    <td>
+                        <textarea name="items[${newItemId}][notes]"
+                                  class="form-control form-control-sm notes-textarea"
+                                  rows="2"
+                                  placeholder="${__('general.notes_placeholder')}">${originalNotes}</textarea>
+                    </td>
                     <td>
                         <input type="number" step="0.01" min="0"
                                name="items[${newItemId}][total_quantity]"
@@ -750,12 +759,6 @@
                         <small class="text-muted">${__('general.positive_or_negative')}</small>
                     </td>
                     <td>
-                        <textarea name="items[${newItemId}][notes]"
-                                  class="form-control form-control-sm notes-textarea"
-                                  rows="2"
-                                  placeholder="${__('general.notes_placeholder')}">${originalNotes}</textarea>
-                    </td>
-                    <td>
                         <input type="date" name="items[${newItemId}][start_date]"
                                class="form-control form-control-sm item-start-date-input" >
                         <div class="calculated-start-date small text-muted mt-1"></div>
@@ -779,7 +782,7 @@
 
                 container.appendChild(row);
                 updatePredecessorsDropdowns();
-                setupRowEventListeners(row, newItemId);
+                setupRowEventListeners(row, itemId, newItemId);
                 calculateAllDatesAndDurations();
             }
 
