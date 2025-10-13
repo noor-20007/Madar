@@ -661,12 +661,14 @@
                 endDateInput.addEventListener('change', calculateAllDatesAndDurations);
 
                 // Duplicate item functionality
+
                 row.querySelector('.duplicate-item').addEventListener('click', function() {
                     duplicateItem(itemId, actualRowId);
                 });
 
                 // Remove item functionality
                 row.querySelector('.remove-item').addEventListener('click', function() {
+
                     row.remove();
                     updatePredecessorsDropdowns();
                     calculateAllDatesAndDurations();
