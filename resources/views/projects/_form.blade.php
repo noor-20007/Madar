@@ -1,3 +1,8 @@
+{{-- CSRF Token (if not already included in parent form) --}}
+@if(!isset($csrfIncluded))
+    @csrf
+@endif
+
 {{-- Basic Project Info --}}
                 <div class="row mb-4">
                     <div class="col-md-6">
@@ -253,7 +258,7 @@
                     <label for="working_zone" class="form-label fw-semibold text-primary"><i
                             class="fas fa-map-marker-alt me-1"></i>{{ __('general.working_zone') }}</label>
                     <input type="text" class="form-control rounded-pill shadow-sm" id="working_zone"
-                        name="working_zone" value="{{ old('working_zone') }}">
+                        name="working_zone" value="{{ old('working_zone', optional($project)->working_zone) }}">
                 </div>
 
                 <div class="mb-4">
@@ -264,7 +269,7 @@
                             <div class="form-check py-2">
                                 <input class="form-check-input" type="checkbox" name="employees[]"
                                     id="employee_{{ $employee->id }}" value="{{ $employee->id }}"
-                                    {{ in_array($employee->id, old('employees', [])) ? 'checked' : '' }}>
+                                    {{ in_array($employee->id, old('employees', optional($project)->employees ? $project->employees->pluck('id')->toArray() : [])) ? 'checked' : '' }}>
                                 <label class="form-check-label" for="employee_{{ $employee->id }}">
                                     {{ $employee->name }}
                                     @if ($employee->position)
@@ -278,34 +283,28 @@
                 </div>
 
                 <div class="text-end mt-4">
-                    <!-- زر الحفظ العادي -->
-                    <button type="submit" name="save_type" value="normal" class="btn btn-gradient me-2 px-4">
+                    <button type="submit" form="projectForm" name="save_type" value="normal" class="btn btn-gradient me-2 px-4">
                         <i class="fas fa-save me-1"></i> {{ __('general.save') }}
                     </button>
 
-                    <!-- زر حفظ كمسودة -->
-                    <button type="submit" name="save_as_draft" value="1"
-                        class="btn btn-outline-warning me-2 px-4">
+                    <button type="submit" form="projectForm" name="save_as_draft" value="1" class="btn btn-outline-warning me-2 px-4">
                         <i class="fas fa-file-alt me-1"></i> {{ __('general.save_as_draft') }}
                     </button>
 
-                    <!-- زر حفظ كقالب -->
-                    <button type="button" class="btn btn-outline-info me-2 px-4" data-bs-toggle="modal"
-                        data-bs-target="#saveAsTemplateModal">
-                        <i class="fas fa-layer-group me-1"></i> {{ __('general.save_as_template') }}
-                    </button>
+
 
                     <a href="{{ route('projects.index') }}" class="btn btn-outline-secondary px-4">
-                        <i class="fas fa-times me-1"></i> {{ __('general.cancel') }}
+                        <i class="fas fa-times me-1"></i> {{ __('general.close') }}
                     </a>
                 </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
+
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const workItems = @json($workItems);
             const project = @json(isset($project) ? $project : null);
-            const projectItems = project && project.items ? project.items : [];
+            const projectItems = @json($projectItems ?? []);
             const container = document.getElementById('selected-items-container');
             const templateCheckboxes = document.querySelectorAll('.template-checkbox');
             const startDateInput = document.getElementById('start_date');
@@ -770,6 +769,15 @@
                         labelInput.focus();
                     });
                 }
+                
+                // Trigger initial duration calculation
+                setTimeout(() => {
+                    const totalQtyInput = row.querySelector('.total-quantity');
+                    const estimatedQtyInput = row.querySelector('.estimated-daily-qty');
+                    if (totalQtyInput && estimatedQtyInput) {
+                        totalQtyInput.dispatchEvent(new Event('input'));
+                    }
+                }, 100);
 
                 // Set initial predecessor if exists in work item data
                 if (itemPredecessor) {
@@ -891,22 +899,28 @@
                     const estimatedQty = parseFloat(estimatedQtyInput.value) || 0;
                     let duration = 0;
 
+                    console.log('Updating duration:', { totalQty, estimatedQty, itemId });
+
                     if (totalQty > 0 && estimatedQty > 0) {
                         duration = Math.ceil(totalQty / estimatedQty);
                     } else {
                         const originalItem = workItems.find(i => i.id == itemId);
-                        duration = originalItem?.duration || 0;
+                        duration = originalItem?.duration || 1;
                     }
 
+                    console.log('Calculated duration:', duration);
+                    
                     durationInput.value = duration;
                     row.dataset.calculatedDuration = duration;
 
                     // Update calculated duration display
                     const calculatedDisplay = row.querySelector('.calculated-duration');
                     if (calculatedDisplay) {
-                        calculatedDisplay.textContent =
-                            `محسوبة: ${duration} أيام`;
+                        calculatedDisplay.textContent = `محسوبة: ${duration} أيام`;
                     }
+                    
+                    // Trigger date recalculation
+                    calculateAllDatesAndDurations();
                 }
 
                 function handleDateChange() {
@@ -919,14 +933,10 @@
                     calculateAllDatesAndDurations();
                 }
 
-                totalQtyInput.addEventListener('input', () => {
-                    updateDuration();
-                    calculateAllDatesAndDurations();
-                });
-                estimatedQtyInput.addEventListener('input', () => {
-                    updateDuration();
-                    calculateAllDatesAndDurations();
-                });
+                totalQtyInput.addEventListener('input', updateDuration);
+                estimatedQtyInput.addEventListener('input', updateDuration);
+                totalQtyInput.addEventListener('change', updateDuration);
+                estimatedQtyInput.addEventListener('change', updateDuration);
                 durationInput.addEventListener('input', handleDurationChange);
                 predecessorSelect.addEventListener('change', calculateAllDatesAndDurations);
                 dependencyTypeSelect.addEventListener('change', calculateAllDatesAndDurations);
@@ -951,7 +961,9 @@
                     updateDuplicateBadges(workItemId);
                 });
 
+                // Initial duration calculation
                 updateDuration();
+                console.log('Initial duration set for item:', itemId);
             }
 
             // Duplicate item function
@@ -1107,17 +1119,19 @@
                     allRows.forEach(otherRow => {
                         const otherItemId = otherRow.dataset.itemId;
                         if (otherItemId !== currentItemId) {
-                            const itemName = otherRow.querySelector('td:nth-child(2) .fw-semibold')
-                                .textContent;
+                            const itemNameElement = otherRow.querySelector('td:nth-child(2) .fw-semibold');
+                            const itemName = itemNameElement ? itemNameElement.textContent.trim() : `Item ${otherItemId}`;
                             const option = document.createElement('option');
                             option.value = otherItemId;
                             option.textContent = itemName;
-                            if (currentValue === otherItemId) {
-                                option.selected = true;
-                            }
                             predecessorSelect.appendChild(option);
                         }
                     });
+                    
+                    // Restore the selected value
+                    if (currentValue) {
+                        predecessorSelect.value = currentValue;
+                    }
                 });
             }
 
@@ -1344,6 +1358,15 @@
                         fetch(`/project-templates/${templateId}/data`)
                             .then(response => response.json())
                             .then(templateData => {
+                                console.log('🔍 Template data received:', templateData);
+                                console.log('🔍 Categories:', templateData.categories);
+                                templateData.categories.forEach(cat => {
+                                    console.log(`Category: ${cat.category_name}`);
+                                    cat.items.forEach(item => {
+                                        console.log(`  Item: ${item.name}, predecessor: ${item.predecessor}`);
+                                    });
+                                });
+                                
                                 // Apply template project settings
                                 if (templateData.status) document.querySelector(
                                     'select[name="status"]').value = templateData.status;
@@ -1374,100 +1397,65 @@
                                 categories.forEach(category => {
                                     const items = category.items || [];
                                     items.forEach(item => {
-                                        if (!document.querySelector(
-                                                `tr[data-item-id="${item.work_item_id}"]`
-                                                )) {
-                                            // Create item row with template data
-                                            const row = addItemToContainer(item
-                                                .work_item_id, '', null,
-                                                `template-${templateId}`);
-                                            if (row) {
-                                                // Fill in template values
-                                                row.querySelector(
-                                                        '.total-quantity')
-                                                    .value = item
-                                                    .default_quantity || 0;
-                                                row.querySelector(
-                                                        '.estimated-daily-qty')
-                                                    .value = item
-                                                    .estimated_daily_qty || 0;
-                                                row.querySelector(
-                                                        '.duration-input')
-                                                    .value = item.duration || 0;
-                                                row.querySelector('.lag-input')
-                                                    .value = item.lag || 0;
-                                                row.querySelector(
-                                                        '.notes-textarea')
-                                                    .value = item.notes || '';
-                                                row.querySelector(
-                                                        '.dependency-type-select'
-                                                        ).value = item
-                                                    .dependency_type ||
-                                                    'end_to_start';
-
-                                                // Mark checkbox as selected
-                                                const workItemCheckbox =
-                                                    document.querySelector(
-                                                        `input[value="${item.work_item_id}"].work-item-checkbox`
-                                                        );
-                                                if (workItemCheckbox) {
-                                                    workItemCheckbox.checked =
-                                                        true;
-                                                    updateWorkItemStyle(
-                                                        workItemCheckbox);
-                                                }
-                                            }
+                                        // Create item row with template data
+                                        const row = addItemToContainer(item.work_item_id, '', null, `template-${templateId}`);
+                                        if (row) {
+                                            // Fill in template values
+                                            row.querySelector('.total-quantity').value = item.default_quantity || 0;
+                                            row.querySelector('.estimated-daily-qty').value = item.estimated_daily_qty || 0;
+                                            row.querySelector('.duration-input').value = item.duration || 0;
+                                            row.querySelector('.lag-input').value = item.lag || 0;
+                                            row.querySelector('.notes-textarea').value = item.notes || '';
+                                            row.querySelector('.dependency-type-select').value = item.dependency_type || 'end_to_start';
                                         }
                                     });
                                 });
 
                                 // Update predecessors after all items are loaded
                                 setTimeout(() => {
+                                    updatePredecessorsDropdowns();
+                                    
+                                    // Create mapping of work_item_id to row_id for this template
+                                    const workItemToRowMap = new Map();
+                                    
+                                    // Build mapping from template rows
+                                    document.querySelectorAll(`tr[data-template-source="template-${templateId}"]`).forEach(row => {
+                                        const workItemInput = row.querySelector('input[name*="[work_item_id]"]');
+                                        if (workItemInput) {
+                                            workItemToRowMap.set(parseInt(workItemInput.value), row.dataset.itemId);
+                                        }
+                                    });
+                                    
+                                    console.log('Template mapping:', Array.from(workItemToRowMap.entries()));
+                                    
+                                    // Set predecessors using the mapping
                                     categories.forEach(category => {
                                         category.items.forEach(item => {
                                             if (item.predecessor) {
-                                                const row = document
-                                                    .querySelector(
-                                                        `tr[data-item-id="${item.work_item_id}"]`
-                                                        );
-                                                if (row) {
-                                                    const
-                                                        predecessorSelect =
-                                                        row
-                                                        .querySelector(
-                                                            '.predecessor-select'
-                                                            );
-                                                    // Find predecessor by work_item_id
-                                                    const
-                                                        predecessorRow =
-                                                        Array.from(
-                                                            document
-                                                            .querySelectorAll(
-                                                                'tr[data-item-id]'
-                                                                ))
-                                                        .find(r => r
-                                                            .querySelector(
-                                                                'input[name*="[work_item_id]"]'
-                                                                )
-                                                            .value ==
-                                                            item
-                                                            .predecessor
-                                                            );
-                                                    if (
-                                                        predecessorRow) {
-                                                        predecessorSelect
-                                                            .value =
-                                                            predecessorRow
-                                                            .dataset
-                                                            .itemId;
+                                                console.log(`Setting predecessor for ${item.work_item_id}: ${item.predecessor}`);
+                                                
+                                                // Find current item row
+                                                const currentRowId = workItemToRowMap.get(parseInt(item.work_item_id));
+                                                const predecessorRowId = workItemToRowMap.get(parseInt(item.predecessor));
+                                                
+                                                console.log(`Current row: ${currentRowId}, Predecessor row: ${predecessorRowId}`);
+                                                
+                                                if (currentRowId && predecessorRowId) {
+                                                    const currentRow = document.querySelector(`tr[data-item-id="${currentRowId}"]`);
+                                                    if (currentRow) {
+                                                        const predecessorSelect = currentRow.querySelector('.predecessor-select');
+                                                        if (predecessorSelect) {
+                                                            predecessorSelect.value = predecessorRowId;
+                                                            console.log(`✅ Set predecessor: ${predecessorRowId}`);
+                                                        }
                                                     }
                                                 }
                                             }
                                         });
                                     });
-                                    updatePredecessorsDropdowns();
+                                    
                                     calculateAllDatesAndDurations();
-                                }, 100);
+                                }, 800);
                             })
                             .catch(error => {
                                 console.error('Error loading template:', error);
@@ -1528,7 +1516,7 @@
                         projectItem.total_quantity || 0,
                         null,
                         null,
-                        projectItem.id  // Use project_item.id as unique ID
+                        `project_${projectItem.id}`  // Use project_item.id as unique ID
                     );
                     
                     if (row) {
@@ -1565,218 +1553,127 @@
                 
                 // After loading all items, set predecessors
                 setTimeout(() => {
+                    updatePredecessorsDropdowns();
+                    console.log('🔄 Setting predecessors for edit mode...');
+                console.log('Project items with predecessors:', projectItems.filter(p => p.predecessor).map(p => ({id: p.id, predecessor: p.predecessor})));
+                console.log('All project items:', projectItems);
+                    
+                    // Set predecessor values after dropdowns are populated
                     projectItems.forEach(projectItem => {
                         if (projectItem.predecessor) {
-                            const row = document.querySelector(`tr[data-item-id="${projectItem.id}"]`);
+                            const currentRowId = `project_${projectItem.id}`;
+                            const row = document.querySelector(`tr[data-item-id="${currentRowId}"]`);
+                            
                             if (row) {
                                 const predecessorSelect = row.querySelector('.predecessor-select');
                                 if (predecessorSelect) {
-                                    // Find predecessor row by project_item.id
-                                    const predecessorRow = document.querySelector(`tr[data-item-id="${projectItem.predecessor}"]`);
-                                    if (predecessorRow) {
-                                        predecessorSelect.value = predecessorRow.dataset.itemId;
-                                    }
+                                    const predecessorRowId = `project_${projectItem.predecessor}`;
+                                    
+                                    // Direct assignment
+                                    predecessorSelect.value = predecessorRowId;
+                                    console.log(`Set predecessor for ${currentRowId}: ${predecessorRowId}`);
                                 }
                             }
                         }
                     });
                     
-                    updatePredecessorsDropdowns();
                     calculateAllDatesAndDurations();
-                }, 200);
+                }, 800);
             }
 
-            // Prevent form submission on Enter key
-            const projectForm = document.querySelector('form#createProjectForm, form#editProjectForm');
-            if (!projectForm) {
-                console.error('Project form not found!');
-                return;
-            }
-            
-            projectForm.addEventListener('keydown', function(e) {
-                if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && e.target.type !== 'submit') {
-                    e.preventDefault();
-                    return false;
-                }
-            });
 
-
-            projectForm.addEventListener('submit', function(e) {
-                // Check which button was clicked
-                const clickedButton = e.submitter;
-                const isDraft = clickedButton && clickedButton.getAttribute('name') === 'save_as_draft';
-
-                console.log('Form submitted, isDraft:', isDraft);
-                console.log('Clicked button:', clickedButton);
-
-                // For draft, only require project name
-                if (isDraft) {
-                    const projectName = document.querySelector('input[name="name"]').value;
-                    if (!projectName.trim()) {
-                        e.preventDefault();
-                        alert('{{ __('general.project_name_required') }}');
-                        return false;
-                    }
-                    // Allow draft submission without further validation
-                    return true;
-                }
-
-                // For normal save, validate everything
-                const checkedEmployees = document.querySelectorAll('input[name="employees[]"]:checked');
-                if (checkedEmployees.length === 0) {
-                    e.preventDefault();
-                    alert('{{ __('general.select_at_least_one_employee') }}');
-                    return false;
-                }
-
-                const selectedItems = container.querySelectorAll('tr[data-item-id]');
-                if (selectedItems.length === 0) {
-                    e.preventDefault();
-                    alert('{{ __('general.select_at_least_one_work_item') }}');
-                    return false;
-                }
-
-                let hasInvalidDates = false;
-                let hasDateBeforeProjectStart = false;
-
-                selectedItems.forEach(row => {
-                    const startDateInput = row.querySelector('.item-start-date-input');
-                    const endDateInput = row.querySelector('.item-end-date-input');
-                    const projectStartDate = new Date(document.getElementById('start_date').value);
-                    const itemStartDate = new Date(startDateInput.value);
-
-                    if (!startDateInput || !startDateInput.value || !endDateInput || !endDateInput
-                        .value) {
-                        hasInvalidDates = true;
-                    }
-
-                    if (itemStartDate < projectStartDate) {
-                        hasDateBeforeProjectStart = true;
-                    }
-                });
-
-                if (hasInvalidDates) {
-                    e.preventDefault();
-                    alert('{{ __('general.please_set_dates_for_all_items') }}');
-                    return false;
-                }
-
-                if (hasDateBeforeProjectStart) {
-                    const proceed = confirm(
-                        '{{ __('general.some_items_start_before_project_start_date_continue') }}');
-                    if (!proceed) {
-                        e.preventDefault();
-                        return false;
-                    }
-                }
-            });
         });
     </script>
 
-    <!-- Save as Template Modal -->
-    <div class="modal fade" id="saveAsTemplateModal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">{{ __('general.save_as_template') }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label">{{ __('general.template_name') }}</label>
-                        <input type="text" class="form-control" id="modal_template_name" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">{{ __('general.description') }}</label>
-                        <textarea class="form-control" id="modal_template_description" rows="3"></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary"
-                        data-bs-dismiss="modal">{{ __('general.cancel') }}</button>
-                    <button type="button" class="btn btn-primary"
-                        onclick="saveCurrentAsTemplate()">{{ __('general.save_template') }}</button>
-                </div>
-            </div>
-        </div>
-    </div>
+
 
     <script>
-        function saveCurrentAsTemplate() {
-            const templateName = document.getElementById('modal_template_name').value;
-            const templateDescription = document.getElementById('modal_template_description').value;
-
-            if (!templateName.trim()) {
-                alert('{{ __('general.template_name_required') }}');
-                return;
-            }
-
-            const selectedItems = document.querySelectorAll('#selected-items-container tr[data-item-id]');
-            if (selectedItems.length === 0) {
-                alert('{{ __('general.select_at_least_one_work_item') }}');
-                return;
-            }
-
-            // Collect current form data
-            const formData = new FormData();
-            formData.append('_token', document.querySelector('input[name="_token"]').value);
-            formData.append('name', templateName);
-            formData.append('description', templateDescription);
-            formData.append('status', document.querySelector('select[name="status"]').value || 'active');
-            formData.append('project_type_id', document.querySelector('select[name="project_type_id"]').value || '');
-            formData.append('working_days', document.querySelector('input[name="working_days"]').value || '6');
-            formData.append('daily_work_hours', document.querySelector('input[name="daily_work_hours"]').value || '8');
-            formData.append('weekly_holidays', document.getElementById('weekly_holidays_input').value || '');
-            formData.append('working_zone', document.querySelector('input[name="working_zone"]').value || '');
-
-            // Collect items with proper indexing
-            selectedItems.forEach((row, index) => {
-                const workItemId = row.querySelector('input[name*="[work_item_id]"]').value;
-                const defaultQuantity = row.querySelector('.total-quantity').value || '0';
-                const estimatedDailyQty = row.querySelector('.estimated-daily-qty').value || '0';
-                const duration = row.querySelector('.duration-input').value || '0';
-                const predecessor = row.querySelector('.predecessor-select').value || '';
-                const dependencyType = row.querySelector('.dependency-type-select').value || 'end_to_start';
-                const lag = row.querySelector('.lag-input').value || '0';
-                const notes = row.querySelector('.notes-textarea').value || '';
-                const itemOrder = row.querySelector('.item-order').value || index;
-
-                formData.append(`items[${index}][work_item_id]`, workItemId);
-                formData.append(`items[${index}][default_quantity]`, defaultQuantity);
-                formData.append(`items[${index}][estimated_daily_qty]`, estimatedDailyQty);
-                formData.append(`items[${index}][duration]`, duration);
-                formData.append(`items[${index}][predecessor]`, predecessor);
-                formData.append(`items[${index}][dependency_type]`, dependencyType);
-                formData.append(`items[${index}][lag]`, lag);
-                formData.append(`items[${index}][notes]`, notes);
-                formData.append(`items[${index}][item_order]`, itemOrder);
-            });
-
-            fetch('{{ route('project-templates.store') }}', {
-                    method: 'POST',
-                    body: formData,
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest'
+        // Form submission validation
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('projectForm');
+            if (form) {
+                console.log('Form found and event listener attached');
+                
+                form.addEventListener('submit', function(e) {
+                    console.log('Form submission triggered');
+                    
+                    // Basic validation
+                    const projectName = document.querySelector('input[name="name"]');
+                    const clientId = document.querySelector('select[name="client_id"]');
+                    
+                    if (!projectName || !projectName.value.trim()) {
+                        e.preventDefault();
+                        alert('يرجى إدخال اسم المشروع');
+                        if (projectName) projectName.focus();
+                        return false;
                     }
-                })
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Network response was not ok');
+                    
+                    if (!clientId || !clientId.value) {
+                        e.preventDefault();
+                        alert('يرجى اختيار العميل');
+                        if (clientId) clientId.focus();
+                        return false;
                     }
-                    return response.json();
-                })
-                .then(data => {
-                    alert('{{ __('general.template_created_successfully') }}');
-                    document.getElementById('modal_template_name').value = '';
-                    document.getElementById('modal_template_description').value = '';
-                    const modal = bootstrap.Modal.getInstance(document.getElementById('saveAsTemplateModal'));
-                    modal.hide();
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('{{ __('general.error_occurred') }}');
+                    
+                    console.log('Validation passed, showing loading state');
+                    
+                    // Show loading state only for clicked button
+                    const clickedButton = e.submitter;
+                    if (clickedButton) {
+                        clickedButton.disabled = true;
+                        const originalText = clickedButton.innerHTML;
+                        clickedButton.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> جاري الحفظ...';
+                        
+                        // Restore button after 15 seconds as fallback
+                        setTimeout(() => {
+                            clickedButton.disabled = false;
+                            clickedButton.innerHTML = originalText;
+                        }, 15000);
+                    }
+                    
+                    return true;
                 });
-        }
+                
+                // Add click handlers for individual buttons
+                const saveBtn = document.getElementById('saveBtn');
+                const saveDraftBtn = document.getElementById('saveDraftBtn');
+                
+                if (saveBtn) {
+                    saveBtn.addEventListener('click', function(e) {
+                        console.log('Save button clicked');
+                        this.setAttribute('name', 'save_type');
+                        this.setAttribute('value', 'normal');
+                    });
+                }
+                
+                if (saveDraftBtn) {
+                    saveDraftBtn.addEventListener('click', function(e) {
+                        console.log('Save draft button clicked');
+                        this.setAttribute('name', 'save_as_draft');
+                        this.setAttribute('value', '1');
+                    });
+                }
+            } else {
+                console.error('Form with ID "projectForm" not found!');
+                console.log('Available forms:', document.querySelectorAll('form'));
+                
+                // Try to find any form and attach to it
+                const anyForm = document.querySelector('form');
+                if (anyForm) {
+                    console.log('Found alternative form:', anyForm);
+                    anyForm.id = 'projectForm'; // Set the ID
+                    // Re-run the form setup
+                    setTimeout(() => {
+                        const form = document.getElementById('projectForm');
+                        if (form) {
+                            console.log('Form setup completed with alternative form');
+                        }
+                    }, 100);
+                }
+            }
+        });
+        
+
     </script>
 
     <style>
@@ -1802,11 +1699,62 @@
             border: none;
             border-radius: 2rem;
             transition: all 0.3s ease;
+            font-weight: 600;
+            min-width: 120px;
         }
 
         .btn-gradient:hover {
             background: linear-gradient(135deg, #2563eb, #1d4ed8);
             box-shadow: 0 0.5rem 1rem rgba(37, 99, 235, 0.3);
+            transform: translateY(-2px);
+            color: #fff;
+        }
+        
+        .btn-gradient:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn-outline-warning:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn-outline-info:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn-outline-secondary:hover {
+            transform: translateY(-2px);
+        }
+        
+        /* Form validation styles */
+        .is-invalid {
+            border-color: #dc3545 !important;
+            box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25) !important;
+        }
+        
+        .invalid-feedback {
+            display: block;
+            color: #dc3545;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        
+        /* Button loading state */
+        .btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        
+        .btn .fa-spinner {
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
         }
 
         /* Force visible overflow for search dropdown */

@@ -176,11 +176,61 @@
             margin-left: 0;
         }
 
-        /* Main content expansion */
-        #mainContent.expanded {
-            margin-left: 0 !important;
-            max-width: 100% !important;
+        /* Main content expansion when sidebar is closed */
+        .main-content {
+            transition: all 0.3s ease;
+        }
+        
+        .main-content.expanded {
             flex: 0 0 100% !important;
+            max-width: 100% !important;
+            width: 100% !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+        }
+        
+        [dir="rtl"] .main-content.expanded {
+            margin-right: 0 !important;
+            margin-left: 0 !important;
+        }
+        
+        /* Container adjustments when sidebar is closed */
+        .container-fluid.sidebar-closed .row {
+            margin-left: 0;
+            margin-right: 0;
+        }
+        
+        .container-fluid.sidebar-closed .main-content {
+            padding-left: 2rem;
+            padding-right: 2rem;
+        }
+        
+        @media (max-width: 768px) {
+            .container-fluid.sidebar-closed .main-content {
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+        }
+
+        /* Sidebar responsive behavior */
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 280px;
+                z-index: 1050;
+                transition: left 0.3s ease;
+            }
+            
+            .sidebar.show {
+                left: 0;
+            }
+            
+            #mainContent {
+                margin-left: 0 !important;
+                width: 100% !important;
+            }
         }
 
     </style>
@@ -196,11 +246,11 @@
         <i class="fas fa-bars"></i>
     </button>
 
-    <div class="container-fluid">
+    <div class="container-fluid" id="mainContainer">
         <div class="row">
             @include('layouts.sidebar')
 
-            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4" id="mainContent">
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4 main-content" id="mainContent">
                 @include('partials.alerts')
                     @include('layouts.breadcrumb')
                 @yield('content')
@@ -242,12 +292,14 @@
             const sidebar = document.getElementById('sidebarMenu');
             const toggleBtn = document.getElementById('sidebarToggleBtn');
             const mainContent = document.getElementById('mainContent');
+            const mainContainer = document.getElementById('mainContainer');
             
             if (sidebar.classList.contains('show')) {
                 // Close sidebar
                 sidebar.classList.remove('show');
                 sidebar.classList.add('collapsed');
                 mainContent.classList.add('expanded');
+                mainContainer.classList.add('sidebar-closed');
                 toggleBtn.style.display = 'flex';
                 
                 // Save state to localStorage
@@ -257,6 +309,7 @@
                 sidebar.classList.add('show');
                 sidebar.classList.remove('collapsed');
                 mainContent.classList.remove('expanded');
+                mainContainer.classList.remove('sidebar-closed');
                 toggleBtn.style.display = 'none';
                 
                 // Save state to localStorage
@@ -269,12 +322,14 @@
             const sidebar = document.getElementById('sidebarMenu');
             const toggleBtn = document.getElementById('sidebarToggleBtn');
             const mainContent = document.getElementById('mainContent');
+            const mainContainer = document.getElementById('mainContainer');
             const savedState = localStorage.getItem('sidebarState');
             
             if (savedState === 'closed') {
                 sidebar.classList.remove('show');
                 sidebar.classList.add('collapsed');
                 mainContent.classList.add('expanded');
+                mainContainer.classList.add('sidebar-closed');
                 toggleBtn.style.display = 'flex';
             } else {
                 // Default: open

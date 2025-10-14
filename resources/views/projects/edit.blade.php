@@ -121,60 +121,20 @@
                 <h5 class="mb-0"><i class="fas fa-edit me-2"></i>{{ __('general.edit_project') }}: {{ $project->name }}</h5>
             </div>
             <div class="card-body">
-                <form action="{{ route('projects.update', $project) }}" method="POST" id="editProjectForm">
+                <form action="{{ route('projects.update', $project) }}" method="POST" id="projectForm">
                     @csrf
                     @method('PUT')
                     
                     @include('projects._form', [
                         'workItems' => $workItems,
                         'project' => $project,
+                        'projectItems' => $projectItems ?? [],
                         'isEdit' => true
                     ])
-
-                    <div class="mb-4">
-                        <label for="working_zone" class="form-label">{{ __('general.working_zone') }}</label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-map-marker-alt"></i></span>
-                            <input type="text" class="form-control" id="working_zone" name="working_zone" 
-                                value="{{ old('working_zone', $project->working_zone) }}">
-                        </div>
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="form-label">{{ __('general.employees') }}</label>
-                        <div class="employee-list">
-                            @foreach ($employees as $employee)
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="employees[]"
-                                        id="employee_{{ $employee->id }}" value="{{ $employee->id }}"
-                                        @if(in_array($employee->id, old('employees', $project->employees->pluck('id')->toArray()))) checked @endif>
-                                    <label class="form-check-label" for="employee_{{ $employee->id }}">
-                                        {{ $employee->name }}
-                                        @if ($employee->position)
-                                            <small class="text-muted">({{ $employee->position }})</small>
-                                        @endif
-                                    </label>
-                                </div>
-                            @endforeach
-                        </div>
-                        <small class="text-muted">{{ __('general.select_multiple_by_clicking') }}</small>
-                    </div>
-
-                    <div class="text-end">
-                        <!-- زر الحفظ العادي -->
-                        <button type="submit" name="save_type" value="normal" class="btn btn-primary">
-                            <i class="fas fa-save me-1"></i> {{ __('general.save_changes') }}
-                        </button>
-
-                        <!-- زر حفظ كمسودة -->
-                        <button type="submit" name="save_as_draft" value="1" class="btn btn-warning">
-                            <i class="fas fa-file-alt me-1"></i> {{ __('general.update_draft') }}
-                        </button>
-
-                        <a href="{{ route('projects.index') }}" class="btn btn-secondary">
-                            <i class="fas fa-times me-1"></i> {{ __('general.cancel') }}
-                        </a>
-                    </div>
+                    
+                    <script>
+                        console.log('DEBUG: projectItems from PHP:', @json($projectItems ?? []));
+                    </script>
                 </form>
             </div>
         </div>

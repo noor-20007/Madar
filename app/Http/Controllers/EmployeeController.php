@@ -46,6 +46,7 @@ public function store(Request $request)
             'nullable',
             'email',
             Rule::unique('employees', 'email')->whereNull('deleted_at'),
+            Rule::unique('users', 'email'),
         ],
         'password' => 'required|string|min:6|confirmed', // إضافة validation لكلمة المرور
     ]);

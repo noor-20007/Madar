@@ -139,13 +139,14 @@
                             <tr>
                                 <th style="width: 30px;">#</th>
                                 <th>{{ __('general.item_name') }}</th>
+                                <th>{{ __('general.notes') }}</th>
                                 <th>{{ __('general.total_quantity') }}</th>
                                 <th>{{ __('general.estimated_daily_qty') }}</th>
                                 <th>{{ __('general.estimated_duration') }}</th>
                                 <th>{{ __('general.predecessor') }}</th>
                                 <th>{{ __('general.dependency_type') }}</th>
                                 <th>{{ __('general.lag') }} ({{ __('general.days') }})</th>
-                                <th>{{ __('general.notes') }}</th>
+
                                 <th>{{ __('general.actions') }}</th>
                             </tr>
                         </thead>
@@ -261,7 +262,7 @@
                         <textarea name="items[${itemId}][notes]"
                                   class="form-control form-control-sm notes-textarea"
                                   rows="2"
-                                  placeholder="${__('general.notes_placeholder')}">${notes}</textarea>
+                                  placeholder="${__('general.notes_placeholder')}">${notes ?? ''}</textarea>
                     </td>
                     <td>
                         <input type="number" step="0.01" min="0"
@@ -327,9 +328,23 @@
                 setTimeout(() => {
                     const predecessorSelect = row.querySelector('.predecessor-select');
                     if (predecessorSelect && predecessor) {
-                        predecessorSelect.value = predecessor;
+                        // Try to find the predecessor by work_item_id first
+                        const predecessorRow = document.querySelector(`tr[data-item-id="${predecessor}"]`);
+                        if (predecessorRow) {
+                            predecessorSelect.value = predecessor;
+                        } else {
+                            // If not found, try to find by template item id
+                            const allRows = container.querySelectorAll('tr[data-item-id]');
+                            for (let otherRow of allRows) {
+                                const hiddenId = otherRow.querySelector('input[name*="[id]"]');
+                                if (hiddenId && hiddenId.value == predecessor) {
+                                    predecessorSelect.value = otherRow.dataset.itemId;
+                                    break;
+                                }
+                            }
+                        }
                     }
-                }, 100);
+                }, 200);
 
                 return row;
             }
@@ -514,8 +529,8 @@
                     allRows.forEach(otherRow => {
                         const otherItemId = otherRow.dataset.itemId;
                         if (otherItemId !== currentItemId) {
-                            const itemName = otherRow.querySelector('td:nth-child(2) .fw-semibold')
-                                .textContent;
+                            const itemNameElement = otherRow.querySelector('td:nth-child(2) .fw-semibold');
+                            const itemName = itemNameElement ? itemNameElement.textContent : `Item ${otherItemId}`;
                             const option = document.createElement('option');
                             option.value = otherItemId;
                             option.textContent = itemName;
@@ -562,6 +577,38 @@
                     updateWorkItemStyle(checkbox);
                 }
             });
+            
+            // Set predecessors after all items are loaded
+            setTimeout(() => {
+                updatePredecessorsDropdowns();
+                
+                templateItems.forEach(templateItem => {
+                    if (templateItem.predecessor) {
+                        const row = document.querySelector(`tr[data-item-id="${templateItem.work_item_id}"]`);
+                        if (row) {
+                            const predecessorSelect = row.querySelector('.predecessor-select');
+                            if (predecessorSelect) {
+                                // Find predecessor template item by template_item_id
+                                const predecessorTemplateItem = templateItems.find(item => item.id == templateItem.predecessor);
+                                if (predecessorTemplateItem) {
+                                    // Set the predecessor using the work_item_id of the predecessor
+                                    predecessorSelect.value = predecessorTemplateItem.work_item_id;
+                                    console.log('Set predecessor:', {
+                                        current_item: templateItem.work_item_id,
+                                        predecessor_template_id: templateItem.predecessor,
+                                        predecessor_work_item_id: predecessorTemplateItem.work_item_id
+                                    });
+                                } else {
+                                    console.warn('Predecessor template item not found:', {
+                                        current_item: templateItem.work_item_id,
+                                        predecessor_id: templateItem.predecessor
+                                    });
+                                }
+                            }
+                        }
+                    }
+                });
+            }, 600);
 
             // Prevent form submission on Enter key
             document.getElementById('templateForm').addEventListener('keydown', function(e) {

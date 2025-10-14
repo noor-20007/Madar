@@ -188,6 +188,15 @@ public function store(Request $request)
 }
 
     /**
+     * عرض تفاصيل تقرير يومي
+     */
+    public function show(DailyProgress $dailyProgress)
+    {
+        $dailyProgress->load(['project', 'projectItem.workItem', 'employee']);
+        return view('daily-progress.show', compact('dailyProgress'));
+    }
+
+    /**
      * فورم تعديل تقرير
      */
     public function edit(DailyProgress $dailyProgress)

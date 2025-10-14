@@ -89,18 +89,36 @@ class ProjectTemplateController extends Controller
                 'project_type_id' => $validated['project_type_id'] ?? null,
             ]);
 
+            // Create mapping of work_item_id to template_item_id
+            $workItemToTemplateItemMap = [];
+            
+            // First pass: Create items without predecessors
             foreach ($validated['items'] as $item) {
-                $template->items()->create([
+                $templateItem = $template->items()->create([
                     'work_item_id' => $item['work_item_id'],
                     'default_quantity' => $item['default_quantity'] ?? 1,
                     'estimated_daily_qty' => $item['estimated_daily_qty'] ?? 0,
                     'duration' => $item['duration'] ?? 0,
-                    'predecessor' => $item['predecessor'] ?? null,
+                    'predecessor' => null, // Will be set in second pass
                     'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
                     'lag' => $item['lag'] ?? 0,
                     'notes' => $item['notes'] ?? null,
                     'item_order' => $item['item_order'] ?? 0,
                 ]);
+                $workItemToTemplateItemMap[$item['work_item_id']] = $templateItem->id;
+            }
+            
+            // Second pass: Update predecessors using template_item_id
+            foreach ($validated['items'] as $item) {
+                if (!empty($item['predecessor']) && isset($workItemToTemplateItemMap[$item['work_item_id']])) {
+                    $currentTemplateItemId = $workItemToTemplateItemMap[$item['work_item_id']];
+                    $predecessorTemplateItemId = $workItemToTemplateItemMap[$item['predecessor']] ?? null;
+                    
+                    if ($predecessorTemplateItemId) {
+                        TemplateItem::where('id', $currentTemplateItemId)
+                            ->update(['predecessor' => $predecessorTemplateItemId]);
+                    }
+                }
             }
         });
 
@@ -176,8 +194,12 @@ public function show(ProjectTemplate $project_template)
                 'weekly_holidays' => $validated['weekly_holidays'] ?? '5,6',
             ]);
 
+            // Create mapping of work_item_id to template_item_id for existing items
+            $workItemToTemplateItemMap = [];
+            
             $keptIds = [];
-            foreach ($validated['items'] as $item) {
+            // First pass: Create/update items without predecessors
+            foreach ($validated['items'] as $itemKey => $item) {
                 if (!empty($item['id'])) {
                     // تحديث البنود الموجودة
                     $templateItem = TemplateItem::where('id', $item['id'])
@@ -189,13 +211,14 @@ public function show(ProjectTemplate $project_template)
                         'default_quantity' => $item['default_quantity'] ?? 1,
                         'estimated_daily_qty' => $item['estimated_daily_qty'] ?? 0,
                         'duration' => $item['duration'] ?? 0,
-                        'predecessor' => $item['predecessor'] ?? null,
+                        'predecessor' => null, // Will be set in second pass
                         'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
                         'lag' => $item['lag'] ?? 0,
                         'notes' => $item['notes'] ?? null,
                         'item_order' => $item['item_order'] ?? 0,
                     ]);
                     $keptIds[] = $templateItem->id;
+                    $workItemToTemplateItemMap[$item['work_item_id']] = $templateItem->id;
                 } else {
                     // إضافة بنود جديدة
                     $templateItem = $project_template->items()->create([
@@ -203,13 +226,27 @@ public function show(ProjectTemplate $project_template)
                         'default_quantity' => $item['default_quantity'] ?? 1,
                         'estimated_daily_qty' => $item['estimated_daily_qty'] ?? 0,
                         'duration' => $item['duration'] ?? 0,
-                        'predecessor' => $item['predecessor'] ?? null,
+                        'predecessor' => null, // Will be set in second pass
                         'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
                         'lag' => $item['lag'] ?? 0,
                         'notes' => $item['notes'] ?? null,
                         'item_order' => $item['item_order'] ?? 0,
                     ]);
                     $keptIds[] = $templateItem->id;
+                    $workItemToTemplateItemMap[$item['work_item_id']] = $templateItem->id;
+                }
+            }
+
+            // Second pass: Update predecessors using template_item_id
+            foreach ($validated['items'] as $item) {
+                if (!empty($item['predecessor']) && isset($workItemToTemplateItemMap[$item['work_item_id']])) {
+                    $currentTemplateItemId = $workItemToTemplateItemMap[$item['work_item_id']];
+                    $predecessorTemplateItemId = $workItemToTemplateItemMap[$item['predecessor']] ?? null;
+                    
+                    if ($predecessorTemplateItemId) {
+                        TemplateItem::where('id', $currentTemplateItemId)
+                            ->update(['predecessor' => $predecessorTemplateItemId]);
+                    }
                 }
             }
 
@@ -262,25 +299,30 @@ public function show(ProjectTemplate $project_template)
 
     public function getTemplateData(ProjectTemplate $project_template)
     {
-        $templateData = $project_template->items()
+        $templateItems = $project_template->items()
             ->with('workItem.category')
             ->orderBy('item_order')
-            ->get()
+            ->get();
+
+        $templateData = $templateItems
             ->groupBy('workItem.category.name')
             ->map(function($items, $categoryName) {
                 return [
                     'category_name' => $categoryName,
                     'items' => $items->map(function($item) {
+                        $predecessor = $item->predecessor;
+                        
                         return [
                             'work_item_id' => $item->work_item_id,
                             'name' => $item->workItem->name,
                             'default_quantity' => $item->default_quantity,
                             'estimated_daily_qty' => $item->estimated_daily_qty,
                             'duration' => $item->duration,
-                            'predecessor' => $item->predecessor,
+                            'predecessor' => $predecessor,
                             'dependency_type' => $item->dependency_type,
                             'lag' => $item->lag,
                             'notes' => $item->notes,
+                            'item_order' => $item->item_order,
                         ];
                     })
                 ];
@@ -295,6 +337,73 @@ public function show(ProjectTemplate $project_template)
             'weekly_holidays' => $project_template->weekly_holidays,
             'working_zone' => $project_template->working_zone,
             'categories' => $templateData
+        ]);
+    }
+
+    public function storeFromProject(Request $request)
+    {
+        $validated = $request->validate([
+            'project_id' => 'required|exists:projects,id',
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string',
+        ]);
+
+        $project = \App\Models\Project::with('items.workItem')->findOrFail($validated['project_id']);
+
+        DB::transaction(function () use ($validated, $project) {
+            $template = ProjectTemplate::create([
+                'name' => $validated['name'],
+                'description' => $validated['description'],
+                'status' => 'active',
+                'project_type_id' => $project->project_type_id,
+                'working_days' => $project->working_days,
+                'daily_work_hours' => $project->daily_work_hours,
+                'weekly_holidays' => $project->weekly_holidays,
+                'working_zone' => $project->working_zone,
+            ]);
+
+            // Create a mapping of project_item_id to work_item_id for predecessor conversion
+            $itemMapping = [];
+            foreach ($project->items as $item) {
+                $itemMapping[$item->id] = $item->work_item_id;
+            }
+
+            // First pass: Create all template items without predecessors
+            $templateItemMapping = []; // Maps work_item_id to template_item_id
+            foreach ($project->items as $item) {
+                $templateItem = $template->items()->create([
+                    'work_item_id' => $item->work_item_id,
+                    'default_quantity' => $item->total_quantity,
+                    'estimated_daily_qty' => $item->estimated_daily_qty,
+                    'duration' => $item->duration,
+                    'predecessor' => null, // Will be set in second pass
+                    'dependency_type' => $item->dependency_type,
+                    'lag' => $item->lag,
+                    'notes' => $item->notes,
+                    'item_order' => $item->item_order,
+                ]);
+                $templateItemMapping[$item->work_item_id] = $templateItem->id;
+            }
+
+            // Second pass: Update predecessors using template_item_id
+            foreach ($project->items as $item) {
+                if ($item->predecessor && isset($itemMapping[$item->predecessor])) {
+                    $predecessorWorkItemId = $itemMapping[$item->predecessor];
+                    $predecessorTemplateItemId = $templateItemMapping[$predecessorWorkItemId] ?? null;
+                    
+                    if ($predecessorTemplateItemId) {
+                        $currentTemplateItemId = $templateItemMapping[$item->work_item_id];
+                        
+                        TemplateItem::where('id', $currentTemplateItemId)
+                            ->update(['predecessor' => $predecessorTemplateItemId]);
+                    }
+                }
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم إنشاء القالب بنجاح'
         ]);
     }
 }

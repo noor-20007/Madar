@@ -109,6 +109,24 @@
                                                 <i class="fas fa-chart-gantt"></i>
                                             </a>
                                         @endcan
+                                        @can('projects-save-as-template')
+                                            <button type="button" class="btn btn-icon-square-sm btn-outline-info save-as-template-btn"
+                                                data-project-id="{{ $project->id }}"
+                                                data-project-name="{{ $project->name }}"
+                                                style='font-size:10px;'
+                                                title="{{ __('general.save_as_template') }}">
+                                                <i class="fas fa-layer-group"></i>
+                                            </button>
+                                        @endcan
+                                        @can('projects-copy')
+                                            <button type="button" class="btn btn-icon-square-sm btn-outline-secondary copy-project-btn"
+                                                data-project-id="{{ $project->id }}"
+                                                data-project-name="{{ $project->name }}"
+                                                style='font-size:10px;'
+                                                title="{{ __('general.copy_project') }}">
+                                                <i class="fas fa-copy"></i>
+                                            </button>
+                                        @endcan
                                         @can('projects-delete')
                                             <form action="{{ route('projects.destroy', $project) }}" method="POST"
                                                 class="d-inline">
@@ -131,4 +149,212 @@
             </div>
         </div>
     </div>
+
+    <!-- Save as Template Modal -->
+    <div class="modal fade" id="saveAsTemplateModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">{{ __('general.save_as_template') }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">{{ __('general.template_name') }}</label>
+                        <input type="text" class="form-control" id="modal_template_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">{{ __('general.description') }}</label>
+                        <textarea class="form-control" id="modal_template_description" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('general.cancel') }}</button>
+                    <button type="button" class="btn btn-primary" id="saveTemplateBtn">{{ __('general.save_template') }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Copy Project Modal -->
+    <div class="modal fade" id="copyProjectModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">{{ __('general.copy_project') }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">{{ __('general.project_name') }}</label>
+                        <input type="text" class="form-control" id="copy_project_name" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('general.cancel') }}</button>
+                    <button type="button" class="btn btn-primary" id="copyProjectBtn">{{ __('general.copy_project') }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            let currentProjectId = null;
+            
+            // Handle save as template button clicks
+            document.querySelectorAll('.save-as-template-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    currentProjectId = this.getAttribute('data-project-id');
+                    const projectName = this.getAttribute('data-project-name');
+                    
+                    // Pre-fill template name with project name
+                    document.getElementById('modal_template_name').value = projectName + ' - Template';
+                    
+                    // Show modal
+                    const modal = new bootstrap.Modal(document.getElementById('saveAsTemplateModal'));
+                    modal.show();
+                });
+            });
+            
+            // Handle copy project button clicks
+            document.querySelectorAll('.copy-project-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    currentProjectId = this.getAttribute('data-project-id');
+                    const projectName = this.getAttribute('data-project-name');
+                    
+                    // Pre-fill project name
+                    document.getElementById('copy_project_name').value = projectName + ' - Copy';
+                    
+                    // Show modal
+                    const modal = new bootstrap.Modal(document.getElementById('copyProjectModal'));
+                    modal.show();
+                });
+            });
+            
+            // Handle save template
+            document.getElementById('saveTemplateBtn').addEventListener('click', function() {
+                const templateName = document.getElementById('modal_template_name').value;
+                const templateDescription = document.getElementById('modal_template_description').value;
+                
+                if (!templateName.trim()) {
+                    alert('{{ __('general.template_name_required') }}');
+                    return;
+                }
+                
+                if (!currentProjectId) {
+                    alert('{{ __('general.error_occurred') }}');
+                    return;
+                }
+                
+                // Create form data
+                const formData = new FormData();
+                formData.append('_token', '{{ csrf_token() }}');
+                formData.append('template_name', templateName);
+                formData.append('template_description', templateDescription);
+                
+                // Show loading
+                this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>{{ __('general.saving') }}...';
+                this.disabled = true;
+                
+                // Send request
+                fetch(`/projects/${currentProjectId}/save-as-template`, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    alert('{{ __('general.template_created_successfully') }}');
+                    
+                    // Reset form
+                    document.getElementById('modal_template_name').value = '';
+                    document.getElementById('modal_template_description').value = '';
+                    
+                    // Close modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('saveAsTemplateModal'));
+                    modal.hide();
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('{{ __('general.error_occurred') }}');
+                })
+                .finally(() => {
+                    // Reset button
+                    this.innerHTML = '{{ __('general.save_template') }}';
+                    this.disabled = false;
+                });
+            });
+            
+            // Handle copy project
+            document.getElementById('copyProjectBtn').addEventListener('click', function() {
+                const projectName = document.getElementById('copy_project_name').value;
+                
+                if (!projectName.trim()) {
+                    alert('{{ __('general.project_name_required') }}');
+                    return;
+                }
+                
+                if (!currentProjectId) {
+                    alert('{{ __('general.error_occurred') }}');
+                    return;
+                }
+                
+                // Show loading
+                this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>{{ __('general.copying') }}...';
+                this.disabled = true;
+                
+                // Send request
+                fetch(`/projects/${currentProjectId}/copy`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify({
+                        name: projectName
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message || '{{ __('general.project_copied_successfully') }}');
+                        
+                        // Reset form
+                        document.getElementById('copy_project_name').value = '';
+                        
+                        // Close modal
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('copyProjectModal'));
+                        modal.hide();
+                        
+                        // Redirect to drafts page if provided
+                        if (data.redirect_url) {
+                            window.location.href = data.redirect_url;
+                        } else {
+                            window.location.reload();
+                        }
+                    } else {
+                        alert(data.message || '{{ __('general.error_occurred') }}');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('{{ __('general.error_occurred') }}');
+                })
+                .finally(() => {
+                    // Reset button
+                    this.innerHTML = '{{ __('general.copy_project') }}';
+                    this.disabled = false;
+                });
+            });
+        });
+    </script>
 @endsection

@@ -347,13 +347,11 @@
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-list"></i></span>
                             <select name="per_page" class="form-select" onchange="this.form.submit()">
-                                <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>25
-                                    {{ __('general.items_per_page') }}</option>
-                                <option value="50" {{ request('per_page', 50) == 50 ? 'selected' : '' }}>50
-                                    {{ __('general.items_per_page') }}</option>
-                                <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100
+                                <option value="100" {{ request('per_page', 100) == 100 ? 'selected' : '' }}>100
                                     {{ __('general.items_per_page') }}</option>
                                 <option value="200" {{ request('per_page') == 200 ? 'selected' : '' }}>200
+                                    {{ __('general.items_per_page') }}</option>
+                                <option value="500" {{ request('per_page') == 500 ? 'selected' : '' }}>500
                                     {{ __('general.items_per_page') }}</option>
                             </select>
                         </div>

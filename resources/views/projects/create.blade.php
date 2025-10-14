@@ -110,45 +110,9 @@
                 <h5 class="mb-0"><i class="fas fa-folder-plus me-2"></i> {{ __('projects.create') }}</h5>
             </div>
             <div class="card-body">
-                <form action="{{ route('projects.store') }}" method="POST" id="createProjectForm">
+                <form action="{{ route('projects.store') }}" method="POST" id="projectForm">
                     @csrf
                     @include('projects._form', ['workItems' => $workItems, 'project' => null])
-
-                    <div class="mb-4">
-                        <label for="working_zone" class="form-label">{{ __('general.working_zone') }}</label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-map-marker-alt"></i></span>
-                            <input type="text" class="form-control" id="working_zone" name="working_zone" required>
-                        </div>
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="form-label">{{ __('general.employees') }}</label>
-                        <div class="employee-list">
-                            @foreach ($employees as $employee)
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="employees[]"
-                                        id="employee_{{ $employee->id }}" value="{{ $employee->id }}">
-                                    <label class="form-check-label" for="employee_{{ $employee->id }}">
-                                        {{ $employee->name }}
-                                        @if ($employee->position)
-                                            <small class="text-muted">({{ $employee->position }})</small>
-                                        @endif
-                                    </label>
-                                </div>
-                            @endforeach
-                        </div>
-                        <small class="text-muted">{{ __('general.select_multiple_by_clicking') }}</small>
-                    </div>
-
-                    <div class="text-end">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="fas fa-save me-1"></i> {{ __('general.save') }}
-                        </button>
-                        <a href="{{ route('projects.index') }}" class="btn btn-secondary">
-                            <i class="fas fa-times me-1"></i> {{ __('general.cancel') }}
-                        </a>
-                    </div>
                 </form>
             </div>
         </div>
