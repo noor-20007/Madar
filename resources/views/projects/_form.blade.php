@@ -81,9 +81,7 @@
                     <textarea name="description" class="form-control shadow-sm rounded-3" rows="3">{{ old('description', optional($project)->description) }}</textarea>
                 </div>
 
-                {{-- Work Settings --}}
                 <div class="row mb-4">
-                    {{-- عدد أيام العمل في الأسبوع --}}
                     <div class="col-md-4">
                         <label class="form-label fw-semibold text-primary">
                             {{ __('general.working_days_per_week') }}
@@ -94,7 +92,6 @@
                         <small class="text-muted">{{ __('general.working_days_hint') }}</small>
                     </div>
 
-                    {{-- عدد ساعات العمل اليومية --}}
                     <div class="col-md-4">
                         <label class="form-label fw-semibold text-primary">
                             {{ __('general.daily_work_hours') }}
@@ -145,7 +142,6 @@
                             </div>
                         </div>
 
-                        {{-- hidden input اللي بيتبعت فعلياً --}}
                         <input type="hidden" name="weekly_holidays" id="weekly_holidays_input"
                             value="{{ old('weekly_holidays', '') }}">
                         <small class="text-muted">{{ __('general.weekly_holidays_hint') }}</small>
@@ -182,12 +178,12 @@
                     <label class="form-label fw-semibold text-primary d-flex align-items-center">
                         <i class="fas fa-list-check me-2"></i>
                         {{ __('general.select_items_for_project') }}
-                  
+
                     </label>
 
                     <div class="position-relative" style="z-index: 100000 !important; overflow: visible !important;">
-                        <input type="text" 
-                               id="workItemSearch" 
+                        <input type="text"
+                               id="workItemSearch"
                                class="form-control form-control-lg search-input"
                                placeholder="🔍 {{ __('general.search_work_items') }}"
                                autocomplete="off">
@@ -217,27 +213,26 @@
                             </div>
                     </div>
                     </div>
-                    
+
                     <small class="text-muted d-block mt-2">
                         <i class="fas fa-keyboard me-1"></i>
-                        {{ __('general.type_to_search_items') }} • 
+                        {{ __('general.type_to_search_items') }} •
                     </small>
                 </div>
 
-                {{-- Selected Items Container with Drag & Drop --}}
                 <div class="mt-3">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h6 class="mb-0">{{ __('general.selected_items') }}</h6>
                         <small class="text-muted">{{ __('general.drag_to_reorder') }}</small>
                     </div>
-                    <table class="table table-bordered table-striped align-middle shadow-sm" id="selected-items-table">
+                    <table class="table table-bordered " id="selected-items-table">
                         <thead class="table-primary">
                             <tr>
                                 <th style="width: 30px;">#</th>
                                 <th>{{ __('general.item_name') }}</th>
                                 <th style="width: 150px;">{{ __('general.item_label') }}</th>
-                                <th style="width: 200px;">{{ __('general.notes') }}</th>
-                                <th>{{ __('general.total_quantity') }}</th>
+                                <th style="width: 300px;">{{ __('general.notes') }}</th>
+                                <th >{{ __('general.total_quantity') }}</th>
                                 <th>{{ __('general.estimated_daily_qty') }}</th>
                                 <th>{{ __('general.estimated_duration') }}</th>
                                 <th>{{ __('general.predecessor') }}</th>
@@ -320,7 +315,7 @@
             const searchResultsList = document.getElementById('searchResultsList');
             const searchLoading = document.getElementById('searchLoading');
             const resultsCount = document.querySelector('.results-count');
-            
+
             let searchTimeout;
             let currentPage = 1;
             let hasMoreResults = false;
@@ -328,15 +323,15 @@
             // Initialize search functionality
             searchInput.addEventListener('input', function() {
                 const query = this.value.trim();
-                
+
                 // Clear previous timeout
                 clearTimeout(searchTimeout);
-                
+
                 if (query.length >= 0) { // Search even with empty query
                     // Show loading
                     searchLoading.style.display = 'block';
                     searchResults.style.display = 'block';
-                    
+
                     // Debounce search
                     searchTimeout = setTimeout(() => {
                         performSearch(query);
@@ -363,32 +358,32 @@
             // Search function
             function performSearch(query, page = 1) {
                 currentPage = page;
-                
+
                 // Show dropdown immediately
                 searchResults.style.display = 'block';
                 searchLoading.style.display = 'block';
-                
+
                 const url = `{{ route("work-items.search") }}?q=${encodeURIComponent(query)}&page=${page}`;
-                
+
                 fetch(url)
                     .then(response => response.json())
                     .then(data => {
                         searchLoading.style.display = 'none';
                         searchResults.style.display = 'block';
-                        
+
                         if (page === 1) {
                             searchResultsList.innerHTML = '';
                         }
-                        
+
                         if (data.results && data.results.length > 0) {
                             data.results.forEach(item => {
                                 const resultItem = createResultItem(item);
                                 searchResultsList.appendChild(resultItem);
                             });
-                            
+
                             resultsCount.textContent = `${searchResultsList.children.length} نتائج`;
                             hasMoreResults = data.pagination && data.pagination.more;
-                            
+
                             // Add load more button if needed
                             if (hasMoreResults && page === 1) {
                                 addLoadMoreButton();
@@ -422,12 +417,12 @@
             function createResultItem(item) {
                 const div = document.createElement('div');
                 div.className = 'search-result-item';
-                
+
                 // Escape special characters for onclick
                 const safeName = (item.name || '').replace(/'/g, "\\'").replace(/"/g, '\\"');
                 const safeUnit = (item.unit || '').replace(/'/g, "\\'").replace(/"/g, '\\"');
                 const safeDescription = (item.description || '').replace(/'/g, "\\'").replace(/"/g, '\\"');
-                
+
                 div.innerHTML = `
                     <div class="result-content">
                         <div class="result-name">
@@ -441,18 +436,18 @@
                         ${item.description ? `<div class="result-description">${item.description}</div>` : ''}
                     </div>
                     <div class="result-actions">
-                        <button type="button" class="btn btn-sm btn-primary add-item-btn" 
-                                data-id="${item.id}" 
-                                data-name="${safeName}" 
-                                data-unit="${safeUnit}" 
-                                data-category-id="${item.category_id || ''}" 
-                                data-category="${item.category || ''}" 
+                        <button type="button" class="btn btn-sm btn-primary add-item-btn"
+                                data-id="${item.id}"
+                                data-name="${safeName}"
+                                data-unit="${safeUnit}"
+                                data-category-id="${item.category_id || ''}"
+                                data-category="${item.category || ''}"
                                 data-description="${safeDescription}">
                             <i class="fas fa-plus"></i> إضافة
                         </button>
                     </div>
                 `;
-                
+
                 // Add click event listener
                 const addBtn = div.querySelector('.add-item-btn');
                 addBtn.addEventListener('click', function() {
@@ -464,7 +459,7 @@
                     const description = this.getAttribute('data-description');
                     addWorkItem(id, name, unit, categoryId, category, description);
                 });
-                
+
                 return div;
             }
 
@@ -503,14 +498,14 @@
                         description: description
                     });
                 }
-                
+
                 // Add item to table (unique ID will be generated automatically)
                 addItemToContainer(id);
-                
+
                 // Clear search
                 searchInput.value = '';
                 hideSearchResults();
-                
+
                 // Show success message
                 showSuccessMessage(`تم إضافة العنصر: ${name}`);
             };
@@ -537,7 +532,7 @@
                     <button type="button" class="btn-close" onclick="this.parentElement.remove()"></button>
                 `;
                 document.body.appendChild(successDiv);
-                
+
                 // Auto remove after 3 seconds
                 setTimeout(() => {
                     if (successDiv.parentElement) {
@@ -600,13 +595,13 @@
             function getSuggestedLabel(itemId, itemName) {
                 const duplicateCount = getDuplicateCount(itemId);
                 if (duplicateCount === 0) return ''; // First occurrence, no label needed
-                
+
                 // Auto-suggest labels based on count
                 const suggestions = [
-                    'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 
+                    'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس',
                     'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'
                 ];
-                
+
                 if (duplicateCount < suggestions.length) {
                     return suggestions[duplicateCount];
                 }
@@ -615,7 +610,7 @@
 
             function addItemToContainer(itemId, quantity = '', fallback = null, source = null, uniqueId = null) {
                 if (!itemId) return;
-                
+
                 // Always generate unique ID to allow duplicates
                 itemCounter++;
                 const rowId = uniqueId || ('item_' + itemCounter + '_' + Date.now() + '_' + itemId);
@@ -631,7 +626,7 @@
                 const itemPredecessor = item?.predecessor_id || '';
                 const itemLag = item?.lag || 0;
                 const itemDependencyType = item?.dependency_type || 'end_to_start';
-                
+
                 // Auto-suggest label for duplicates
                 const suggestedLabel = getSuggestedLabel(itemId, name);
                 const isDuplicate = getDuplicateCount(itemId) > 0;
@@ -640,16 +635,16 @@
                 row.dataset.itemId = rowId;
                 row.dataset.workItemId = itemId; // Store work_item_id for duplicate detection
                 if (source) row.dataset.templateSource = source;
-                
+
                 // Add visual indicator for duplicates
                 if (isDuplicate) {
                     row.classList.add('duplicate-item-row');
                 }
 
                 const rowCount = container.querySelectorAll('tr[data-item-id]').length;
-                
+
                 // Prepare duplicate badge
-                const duplicateBadge = isDuplicate ? 
+                const duplicateBadge = isDuplicate ?
                     `<span class="badge bg-warning text-dark ms-2" title="بند مكرر"><i class="fas fa-clone"></i> ${suggestedLabel}</span>` : '';
 
                 row.innerHTML = `
@@ -657,7 +652,7 @@
                         <i class="fas fa-grip-vertical text-muted"></i>
                         <input type="hidden" class="item-order" name="items[${rowId}][item_order]" value="${rowCount}">
                     </td>
-                    <td>
+                    <td style="width: 200px;">
                         <input type="hidden" name="items[${rowId}][work_item_id]" value="${itemId}">
                         <div class="fw-semibold">
                             ${name}
@@ -666,24 +661,24 @@
                         ${category ? `<small class="text-muted d-block"><i class="fas fa-folder me-1"></i>${category}</small>` : ''}
                         <small class="text-muted d-block">المدة الأساسية: ${baseDuration} أيام</small>
                     </td>
-                    <td>
+                    <td style="width: 200px;">
                         <div class="input-group input-group-sm">
                             <input type="text" name="items[${rowId}][item_label]"
                                    class="form-control form-control-sm item-label-input"
                                    placeholder="تسمية البند..."
                                    value="${item?.item_label || suggestedLabel}">
-                            ${isDuplicate ? `<button type="button" class="btn btn-outline-secondary btn-sm auto-label-btn" 
-                                    data-suggested="${suggestedLabel}" 
+                            ${isDuplicate ? `<button type="button" class="btn btn-outline-secondary btn-sm auto-label-btn"
+                                    data-suggested="${suggestedLabel}"
                                     title="ملء تلقائي">
                                 <i class="fas fa-magic"></i>
                             </button>` : ''}
                         </div>
                         ${isDuplicate ? '<small class="text-warning"><i class="fas fa-exclamation-triangle"></i> بند مكرر - يُنصح بإضافة تسمية</small>' : '<small class="text-muted">اختياري</small>'}
                     </td>
-                    <td>
+                    <td style="width: 300px;">
                         <textarea name="items[${rowId}][notes]"
                                   class="form-control form-control-sm notes-textarea"
-                                  rows="2"
+                                  rows="3"
                                   placeholder="أضف ملاحظات...">${item?.notes || ''}</textarea>
                     </td>
                     <td>
@@ -758,7 +753,7 @@
 
                 // Add event listeners
                 setupRowEventListeners(row, itemId, rowId);
-                
+
                 // Add auto-label button listener
                 const autoLabelBtn = row.querySelector('.auto-label-btn');
                 if (autoLabelBtn) {
@@ -769,7 +764,7 @@
                         labelInput.focus();
                     });
                 }
-                
+
                 // Trigger initial duration calculation
                 setTimeout(() => {
                     const totalQtyInput = row.querySelector('.total-quantity');
@@ -808,7 +803,7 @@
 
                 // trigger calculation for this row
                 calculateAllDatesAndDurations();
-                
+
                 // Show notification for duplicate items
                 if (isDuplicate) {
                     showDuplicateNotification(name, suggestedLabel);
@@ -816,7 +811,7 @@
 
                 return row;
             }
-            
+
             // Show notification for duplicate items
             function showDuplicateNotification(itemName, suggestedLabel) {
                 const notification = document.createElement('div');
@@ -829,36 +824,36 @@
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 `;
                 document.body.appendChild(notification);
-                
+
                 // Auto-dismiss after 5 seconds
                 setTimeout(() => {
                     notification.classList.remove('show');
                     setTimeout(() => notification.remove(), 150);
                 }, 5000);
             }
-            
+
             // Update duplicate badges after adding/removing items
             function updateDuplicateBadges(workItemId) {
                 const allRows = container.querySelectorAll('tr[data-item-id]');
-                const suggestions = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 
+                const suggestions = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس',
                     'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
-                
+
                 // Find all rows with this work_item_id
-                const matchingRows = Array.from(allRows).filter(row => 
+                const matchingRows = Array.from(allRows).filter(row =>
                     row.dataset.workItemId == workItemId
                 );
-                
+
                 // Update each row
                 matchingRows.forEach((row, index) => {
                     const nameDiv = row.querySelector('td:nth-child(2) .fw-semibold');
                     const labelInput = row.querySelector('.item-label-input');
                     const existingBadge = nameDiv.querySelector('.badge');
-                    
+
                     if (matchingRows.length > 1) {
                         // Multiple items - show badges
                         row.classList.add('duplicate-item-row');
                         const suggestedLabel = index < suggestions.length ? suggestions[index] : `#${index + 1}`;
-                        
+
                         if (existingBadge) {
                             existingBadge.textContent = suggestedLabel;
                         } else {
@@ -868,7 +863,7 @@
                             badge.innerHTML = `<i class="fas fa-clone"></i> ${suggestedLabel}`;
                             nameDiv.appendChild(badge);
                         }
-                        
+
                         // Update suggested label in input if empty
                         if (!labelInput.value) {
                             labelInput.value = suggestedLabel;
@@ -909,7 +904,7 @@
                     }
 
                     console.log('Calculated duration:', duration);
-                    
+
                     durationInput.value = duration;
                     row.dataset.calculatedDuration = duration;
 
@@ -918,7 +913,7 @@
                     if (calculatedDisplay) {
                         calculatedDisplay.textContent = `محسوبة: ${duration} أيام`;
                     }
-                    
+
                     // Trigger date recalculation
                     calculateAllDatesAndDurations();
                 }
@@ -956,7 +951,7 @@
                     row.remove();
                     updatePredecessorsDropdowns();
                     calculateAllDatesAndDurations();
-                    
+
                     // Update duplicate badges for remaining items of same type
                     updateDuplicateBadges(workItemId);
                 });
@@ -1015,10 +1010,10 @@
                                value="${originalLabel}">
                         <small class="text-muted">للتمييز بين البنود المكررة</small>
                     </td>
-                    <td>
+                    <td style="width: 300px;">
                         <textarea name="items[${newItemId}][notes]"
                                   class="form-control form-control-sm notes-textarea"
-                                  rows="2"
+                                  rows="3"
                                   placeholder="أضف ملاحظات...">${originalNotes}</textarea>
                     </td>
                     <td>
@@ -1127,7 +1122,7 @@
                             predecessorSelect.appendChild(option);
                         }
                     });
-                    
+
                     // Restore the selected value
                     if (currentValue) {
                         predecessorSelect.value = currentValue;
@@ -1366,7 +1361,7 @@
                                         console.log(`  Item: ${item.name}, predecessor: ${item.predecessor}`);
                                     });
                                 });
-                                
+
                                 // Apply template project settings
                                 if (templateData.status) document.querySelector(
                                     'select[name="status"]').value = templateData.status;
@@ -1414,10 +1409,10 @@
                                 // Update predecessors after all items are loaded
                                 setTimeout(() => {
                                     updatePredecessorsDropdowns();
-                                    
+
                                     // Create mapping of work_item_id to row_id for this template
                                     const workItemToRowMap = new Map();
-                                    
+
                                     // Build mapping from template rows
                                     document.querySelectorAll(`tr[data-template-source="template-${templateId}"]`).forEach(row => {
                                         const workItemInput = row.querySelector('input[name*="[work_item_id]"]');
@@ -1425,21 +1420,21 @@
                                             workItemToRowMap.set(parseInt(workItemInput.value), row.dataset.itemId);
                                         }
                                     });
-                                    
+
                                     console.log('Template mapping:', Array.from(workItemToRowMap.entries()));
-                                    
+
                                     // Set predecessors using the mapping
                                     categories.forEach(category => {
                                         category.items.forEach(item => {
                                             if (item.predecessor) {
                                                 console.log(`Setting predecessor for ${item.work_item_id}: ${item.predecessor}`);
-                                                
+
                                                 // Find current item row
                                                 const currentRowId = workItemToRowMap.get(parseInt(item.work_item_id));
                                                 const predecessorRowId = workItemToRowMap.get(parseInt(item.predecessor));
-                                                
+
                                                 console.log(`Current row: ${currentRowId}, Predecessor row: ${predecessorRowId}`);
-                                                
+
                                                 if (currentRowId && predecessorRowId) {
                                                     const currentRow = document.querySelector(`tr[data-item-id="${currentRowId}"]`);
                                                     if (currentRow) {
@@ -1453,7 +1448,7 @@
                                             }
                                         });
                                     });
-                                    
+
                                     calculateAllDatesAndDurations();
                                 }, 800);
                             })
@@ -1493,11 +1488,11 @@
             // Load existing project items for edit mode
             if (project && projectItems && projectItems.length > 0) {
                 console.log('Loading existing project items:', projectItems.length);
-                
+
                 projectItems.forEach(projectItem => {
                     const workItem = projectItem.work_item;
                     if (!workItem) return;
-                    
+
                     // Add work item to workItems array if not exists
                     if (!workItems.find(i => i.id == workItem.id)) {
                         workItems.push({
@@ -1509,7 +1504,7 @@
                             description: workItem.description
                         });
                     }
-                    
+
                     // Add item to container with existing data
                     const row = addItemToContainer(
                         workItem.id,
@@ -1518,7 +1513,7 @@
                         null,
                         `project_${projectItem.id}`  // Use project_item.id as unique ID
                     );
-                    
+
                     if (row) {
                         // Fill in the existing values
                         row.querySelector('.total-quantity').value = projectItem.total_quantity || 0;
@@ -1527,13 +1522,13 @@
                         row.querySelector('.notes-textarea').value = projectItem.notes || '';
                         row.querySelector('.item-label-input').value = projectItem.item_label || '';
                         row.querySelector('.lag-input').value = projectItem.lag || 0;
-                        
+
                         // Set dependency type
                         const dependencySelect = row.querySelector('.dependency-type-select');
                         if (dependencySelect) {
                             dependencySelect.value = projectItem.dependency_type || 'end_to_start';
                         }
-                        
+
                         // Set dates if available
                         if (projectItem.start_date) {
                             const startInput = row.querySelector('.item-start-date-input');
@@ -1541,7 +1536,7 @@
                                 startInput.value = projectItem.start_date;
                             }
                         }
-                        
+
                         if (projectItem.end_date) {
                             const endInput = row.querySelector('.item-end-date-input');
                             if (endInput) {
@@ -1550,25 +1545,25 @@
                         }
                     }
                 });
-                
+
                 // After loading all items, set predecessors
                 setTimeout(() => {
                     updatePredecessorsDropdowns();
                     console.log('🔄 Setting predecessors for edit mode...');
                 console.log('Project items with predecessors:', projectItems.filter(p => p.predecessor).map(p => ({id: p.id, predecessor: p.predecessor})));
                 console.log('All project items:', projectItems);
-                    
+
                     // Set predecessor values after dropdowns are populated
                     projectItems.forEach(projectItem => {
                         if (projectItem.predecessor) {
                             const currentRowId = `project_${projectItem.id}`;
                             const row = document.querySelector(`tr[data-item-id="${currentRowId}"]`);
-                            
+
                             if (row) {
                                 const predecessorSelect = row.querySelector('.predecessor-select');
                                 if (predecessorSelect) {
                                     const predecessorRowId = `project_${projectItem.predecessor}`;
-                                    
+
                                     // Direct assignment
                                     predecessorSelect.value = predecessorRowId;
                                     console.log(`Set predecessor for ${currentRowId}: ${predecessorRowId}`);
@@ -1576,7 +1571,7 @@
                             }
                         }
                     });
-                    
+
                     calculateAllDatesAndDurations();
                 }, 800);
             }
@@ -1593,51 +1588,51 @@
             const form = document.getElementById('projectForm');
             if (form) {
                 console.log('Form found and event listener attached');
-                
+
                 form.addEventListener('submit', function(e) {
                     console.log('Form submission triggered');
-                    
+
                     // Basic validation
                     const projectName = document.querySelector('input[name="name"]');
                     const clientId = document.querySelector('select[name="client_id"]');
-                    
+
                     if (!projectName || !projectName.value.trim()) {
                         e.preventDefault();
                         alert('يرجى إدخال اسم المشروع');
                         if (projectName) projectName.focus();
                         return false;
                     }
-                    
+
                     if (!clientId || !clientId.value) {
                         e.preventDefault();
                         alert('يرجى اختيار العميل');
                         if (clientId) clientId.focus();
                         return false;
                     }
-                    
+
                     console.log('Validation passed, showing loading state');
-                    
+
                     // Show loading state only for clicked button
                     const clickedButton = e.submitter;
                     if (clickedButton) {
                         clickedButton.disabled = true;
                         const originalText = clickedButton.innerHTML;
                         clickedButton.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> جاري الحفظ...';
-                        
+
                         // Restore button after 15 seconds as fallback
                         setTimeout(() => {
                             clickedButton.disabled = false;
                             clickedButton.innerHTML = originalText;
                         }, 15000);
                     }
-                    
+
                     return true;
                 });
-                
+
                 // Add click handlers for individual buttons
                 const saveBtn = document.getElementById('saveBtn');
                 const saveDraftBtn = document.getElementById('saveDraftBtn');
-                
+
                 if (saveBtn) {
                     saveBtn.addEventListener('click', function(e) {
                         console.log('Save button clicked');
@@ -1645,7 +1640,7 @@
                         this.setAttribute('value', 'normal');
                     });
                 }
-                
+
                 if (saveDraftBtn) {
                     saveDraftBtn.addEventListener('click', function(e) {
                         console.log('Save draft button clicked');
@@ -1656,7 +1651,7 @@
             } else {
                 console.error('Form with ID "projectForm" not found!');
                 console.log('Available forms:', document.querySelectorAll('form'));
-                
+
                 // Try to find any form and attach to it
                 const anyForm = document.querySelector('form');
                 if (anyForm) {
@@ -1672,7 +1667,7 @@
                 }
             }
         });
-        
+
 
     </script>
 
@@ -1709,49 +1704,49 @@
             transform: translateY(-2px);
             color: #fff;
         }
-        
+
         .btn-gradient:disabled {
             background: #6c757d;
             cursor: not-allowed;
             transform: none;
             box-shadow: none;
         }
-        
+
         .btn-outline-warning:hover {
             transform: translateY(-2px);
         }
-        
+
         .btn-outline-info:hover {
             transform: translateY(-2px);
         }
-        
+
         .btn-outline-secondary:hover {
             transform: translateY(-2px);
         }
-        
+
         /* Form validation styles */
         .is-invalid {
             border-color: #dc3545 !important;
             box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25) !important;
         }
-        
+
         .invalid-feedback {
             display: block;
             color: #dc3545;
             font-size: 0.875rem;
             margin-top: 0.25rem;
         }
-        
+
         /* Button loading state */
         .btn:disabled {
             opacity: 0.7;
             cursor: not-allowed;
         }
-        
+
         .btn .fa-spinner {
             animation: spin 1s linear infinite;
         }
-        
+
         @keyframes spin {
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
@@ -2099,7 +2094,8 @@
 
         .notes-textarea {
             resize: vertical;
-            min-height: 60px;
+            min-height: 70px;
+            max-height: 150px;
         }
 
         .weekly-holiday-checkbox {
@@ -2119,21 +2115,21 @@
         .nav-tabs .nav-link {
             color: #6c757d;
         }
-        
+
         /* Duplicate Items Styling */
         .duplicate-item-row {
             background-color: #fff3cd !important;
             border-left: 3px solid #ffc107 !important;
         }
-        
+
         .duplicate-item-row:hover {
             background-color: #ffe69c !important;
         }
-        
+
         .duplicate-item-row .badge {
             animation: pulse 2s infinite;
         }
-        
+
         @keyframes pulse {
             0%, 100% {
                 opacity: 1;
@@ -2142,17 +2138,17 @@
                 opacity: 0.7;
             }
         }
-        
+
         .auto-label-btn {
             border-color: #ffc107 !important;
             color: #ffc107 !important;
         }
-        
+
         .auto-label-btn:hover {
             background-color: #ffc107 !important;
             color: white !important;
         }
-        
+
         .item-label-input:focus {
             border-color: #ffc107 !important;
             box-shadow: 0 0 0 0.2rem rgba(255, 193, 7, 0.25) !important;
