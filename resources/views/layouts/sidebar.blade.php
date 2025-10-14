@@ -1,5 +1,15 @@
-<div class="sidebar col-md-3 col-lg-2 d-md-block bg-light text-dark collapse">
+<div class="sidebar col-md-3 col-lg-2 d-md-block bg-light text-dark collapse" id="sidebarMenu">
     <div class="position-sticky pt-3">
+        {{-- زر إغلاق الـ Sidebar --}}
+        <div class="sidebar-header d-flex justify-content-between align-items-center px-3 pb-2 mb-2 border-bottom">
+            <h6 class="mb-0 text-muted">{{ __('general.menu') }}</h6>
+            <button type="button" class="btn btn-sm btn-outline-secondary sidebar-close-btn" 
+                    onclick="toggleSidebar()" 
+                    title="{{ __('general.toggle_sidebar') }}">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
         <ul class="nav flex-column">
 
             {{-- Dashboard Link --}}

@@ -9,6 +9,7 @@ class ProjectItem extends Model
     protected $fillable = [
         'project_id',
         'work_item_id',
+        'item_label',
         'total_quantity',
         'completed_quantity',
         'remaining_quantity',

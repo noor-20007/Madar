@@ -58,16 +58,6 @@
     background: #fff;
     box-shadow: 0 2px 6px rgba(0,0,0,0.05);
 }
-/* .navbar .btn {
-    background: #0d6efd;
-    color: #fff;
-    border-radius: 8px;
-    /* padding: 6px 14px; */
-}
-
-.navbar .btn:hover {
-    background: #0b5ed7;
-} */
 
         /* RTL Support for Navbar */
         [dir="rtl"] .navbar-nav .dropdown-menu {
@@ -126,17 +116,91 @@
             text-align: center;
         }
 
+        /* Sidebar Toggle Button (Floating) */
+        .sidebar-toggle-btn {
+            position: fixed;
+            top: 80px;
+            left: 20px;
+            z-index: 1040;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+        }
+
+        [dir="rtl"] .sidebar-toggle-btn {
+            left: auto;
+            right: 20px;
+        }
+
+        .sidebar-toggle-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Sidebar Close Button */
+        .sidebar-close-btn {
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-close-btn:hover {
+            background-color: #dc3545 !important;
+            color: white !important;
+            border-color: #dc3545 !important;
+            transform: rotate(90deg);
+        }
+
+        .sidebar-header {
+            position: sticky;
+            top: 0;
+            background: #f8f9fa;
+            z-index: 10;
+        }
+
+        /* Sidebar transition */
+        .sidebar {
+            transition: all 0.3s ease;
+        }
+
+        .sidebar.collapsed {
+            margin-left: -100%;
+        }
+
+        [dir="rtl"] .sidebar.collapsed {
+            margin-right: -100%;
+            margin-left: 0;
+        }
+
+        /* Main content expansion */
+        #mainContent.expanded {
+            margin-left: 0 !important;
+            max-width: 100% !important;
+            flex: 0 0 100% !important;
+        }
 
     </style>
 </head>
 <body >
     @include('layouts.navbar')
 
+    {{-- زر فتح الـ Sidebar (عائم) --}}
+    <button type="button" class="btn btn-primary sidebar-toggle-btn" id="sidebarToggleBtn" 
+            onclick="toggleSidebar()" 
+            title="{{ __('general.open_sidebar') }}" 
+            style="display: none;">
+        <i class="fas fa-bars"></i>
+    </button>
+
     <div class="container-fluid">
         <div class="row">
             @include('layouts.sidebar')
 
-            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4" id="mainContent">
                 @include('partials.alerts')
                     @include('layouts.breadcrumb')
                 @yield('content')
@@ -173,9 +237,50 @@
 
         window.currentLocale = '{{ session("locale", app()->getLocale()) }}';
 
+        // Toggle Sidebar Function
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebarMenu');
+            const toggleBtn = document.getElementById('sidebarToggleBtn');
+            const mainContent = document.getElementById('mainContent');
+            
+            if (sidebar.classList.contains('show')) {
+                // Close sidebar
+                sidebar.classList.remove('show');
+                sidebar.classList.add('collapsed');
+                mainContent.classList.add('expanded');
+                toggleBtn.style.display = 'flex';
+                
+                // Save state to localStorage
+                localStorage.setItem('sidebarState', 'closed');
+            } else {
+                // Open sidebar
+                sidebar.classList.add('show');
+                sidebar.classList.remove('collapsed');
+                mainContent.classList.remove('expanded');
+                toggleBtn.style.display = 'none';
+                
+                // Save state to localStorage
+                localStorage.setItem('sidebarState', 'open');
+            }
+        }
 
-
- <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        // Restore sidebar state on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const sidebar = document.getElementById('sidebarMenu');
+            const toggleBtn = document.getElementById('sidebarToggleBtn');
+            const mainContent = document.getElementById('mainContent');
+            const savedState = localStorage.getItem('sidebarState');
+            
+            if (savedState === 'closed') {
+                sidebar.classList.remove('show');
+                sidebar.classList.add('collapsed');
+                mainContent.classList.add('expanded');
+                toggleBtn.style.display = 'flex';
+            } else {
+                // Default: open
+                sidebar.classList.add('show');
+            }
+        });
     </script>
 </body>
 </html>

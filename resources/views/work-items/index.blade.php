@@ -319,7 +319,7 @@
         <div class="card mb-3">
             <div class="card-body">
                 <form action="{{ route('work-items.index') }}" method="GET" class="row g-3">
-                    <div class="col-md-6">
+                    <div class="col-md-4">
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-search"></i></span>
                             <input type="text" name="search" class="form-control"
@@ -328,31 +328,49 @@
                             <button type="submit" class="btn btn-primary">
                                 <i class="fas fa-search"></i> {{ __('general.search') }}
                             </button>
-                            @if (request('search'))
-                                <a href="{{ route('work-items.index') }}" class="btn btn-secondary">
-                                    <i class="fas fa-times"></i> {{ __('general.clear') }}
-                                </a>
-                            @endif
                         </div>
                     </div>
                     <div class="col-md-3">
-                        <select name="per_page" class="form-select" onchange="this.form.submit()">
-                            <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>25
-                                {{ __('general.items_per_page') }}</option>
-                            <option value="50" {{ request('per_page', 50) == 50 ? 'selected' : '' }}>50
-                                {{ __('general.items_per_page') }}</option>
-                            <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100
-                                {{ __('general.items_per_page') }}</option>
-                            <option value="200" {{ request('per_page') == 200 ? 'selected' : '' }}>200
-                                {{ __('general.items_per_page') }}</option>
-                        </select>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-folder"></i></span>
+                            <select name="category_id" class="form-select" onchange="this.form.submit()">
+                                <option value="">{{ __('general.all_categories') }}</option>
+                                @foreach($categories as $category)
+                                    <option value="{{ $category->id }}" {{ request('category_id') == $category->id ? 'selected' : '' }}>
+                                        {{ $category->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-list"></i></span>
+                            <select name="per_page" class="form-select" onchange="this.form.submit()">
+                                <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>25
+                                    {{ __('general.items_per_page') }}</option>
+                                <option value="50" {{ request('per_page', 50) == 50 ? 'selected' : '' }}>50
+                                    {{ __('general.items_per_page') }}</option>
+                                <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100
+                                    {{ __('general.items_per_page') }}</option>
+                                <option value="200" {{ request('per_page') == 200 ? 'selected' : '' }}>200
+                                    {{ __('general.items_per_page') }}</option>
+                            </select>
+                        </div>
                     </div>
                     <div class="col-md-3">
-                        <div class="text-muted">
-                            <i class="fas fa-info-circle"></i>
-                            {{ __('general.showing') }} {{ $workItems->firstItem() ?? 0 }} -
-                            {{ $workItems->lastItem() ?? 0 }}
-                            {{ __('general.of') }} {{ $workItems->total() }} {{ __('general.items') }}
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="text-muted">
+                                <i class="fas fa-info-circle"></i>
+                                {{ __('general.showing') }} {{ $workItems->firstItem() ?? 0 }} -
+                                {{ $workItems->lastItem() ?? 0 }}
+                                {{ __('general.of') }} {{ $workItems->total() }}
+                            </div>
+                            @if (request('search') || request('category_id'))
+                                <a href="{{ route('work-items.index') }}" class="btn btn-sm btn-secondary">
+                                    <i class="fas fa-times"></i> {{ __('general.clear') }}
+                                </a>
+                            @endif
                         </div>
                     </div>
                 </form>

@@ -11,6 +11,7 @@ class WorkItemController extends Controller
     public function index(Request $request)
     {
         $search = $request->get('search');
+        $categoryId = $request->get('category_id');
         $perPage = $request->get('per_page', 50); // Default 50 items per page
         
         $query = WorkItem::with('category')->orderBy('order');
@@ -27,9 +28,17 @@ class WorkItemController extends Controller
             });
         }
         
+        // Filter by category
+        if ($categoryId) {
+            $query->where('category_id', $categoryId);
+        }
+        
         $workItems = $query->paginate($perPage)->withQueryString();
         
-        return view('work-items.index', compact('workItems'));
+        // Get all categories for filter dropdown
+        $categories = WorkItemCategory::orderBy('name')->get();
+        
+        return view('work-items.index', compact('workItems', 'categories'));
     }
 
     public function reorder(Request $request)
