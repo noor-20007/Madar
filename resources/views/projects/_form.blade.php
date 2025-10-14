@@ -1,4 +1,3 @@
-{{-- Basic Project Info --}}
                 <div class="row mb-4">
                     <div class="col-md-6">
                         <label class="form-label fw-semibold text-primary"><i
@@ -76,9 +75,7 @@
                     <textarea name="description" class="form-control shadow-sm rounded-3" rows="3">{{ old('description', optional($project)->description) }}</textarea>
                 </div>
 
-                {{-- Work Settings --}}
                 <div class="row mb-4">
-                    {{-- عدد أيام العمل في الأسبوع --}}
                     <div class="col-md-4">
                         <label class="form-label fw-semibold text-primary">
                             {{ __('general.working_days_per_week') }}
@@ -89,7 +86,6 @@
                         <small class="text-muted">{{ __('general.working_days_hint') }}</small>
                     </div>
 
-                    {{-- عدد ساعات العمل اليومية --}}
                     <div class="col-md-4">
                         <label class="form-label fw-semibold text-primary">
                             {{ __('general.daily_work_hours') }}
@@ -140,7 +136,6 @@
                             </div>
                         </div>
 
-                        {{-- hidden input اللي بيتبعت فعلياً --}}
                         <input type="hidden" name="weekly_holidays" id="weekly_holidays_input"
                             value="{{ old('weekly_holidays', '') }}">
                         <small class="text-muted">{{ __('general.weekly_holidays_hint') }}</small>
@@ -219,20 +214,19 @@
                     </small>
                 </div>
 
-                {{-- Selected Items Container with Drag & Drop --}}
                 <div class="mt-3">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h6 class="mb-0">{{ __('general.selected_items') }}</h6>
                         <small class="text-muted">{{ __('general.drag_to_reorder') }}</small>
                     </div>
-                    <table class="table table-bordered table-striped align-middle shadow-sm" id="selected-items-table">
+                    <table class="table table-bordered " id="selected-items-table">
                         <thead class="table-primary">
                             <tr>
                                 <th style="width: 30px;">#</th>
                                 <th>{{ __('general.item_name') }}</th>
                                 <th style="width: 150px;">{{ __('general.item_label') }}</th>
-                                <th style="width: 200px;">{{ __('general.notes') }}</th>
-                                <th>{{ __('general.total_quantity') }}</th>
+                                <th style="width: 300px;">{{ __('general.notes') }}</th>
+                                <th >{{ __('general.total_quantity') }}</th>
                                 <th>{{ __('general.estimated_daily_qty') }}</th>
                                 <th>{{ __('general.estimated_duration') }}</th>
                                 <th>{{ __('general.predecessor') }}</th>
@@ -658,7 +652,7 @@
                         <i class="fas fa-grip-vertical text-muted"></i>
                         <input type="hidden" class="item-order" name="items[${rowId}][item_order]" value="${rowCount}">
                     </td>
-                    <td>
+                    <td style="width: 200px;">
                         <input type="hidden" name="items[${rowId}][work_item_id]" value="${itemId}">
                         <div class="fw-semibold">
                             ${name}
@@ -667,7 +661,7 @@
                         ${category ? `<small class="text-muted d-block"><i class="fas fa-folder me-1"></i>${category}</small>` : ''}
                         <small class="text-muted d-block">المدة الأساسية: ${baseDuration} أيام</small>
                     </td>
-                    <td>
+                    <td style="width: 200px;">
                         <div class="input-group input-group-sm">
                             <input type="text" name="items[${rowId}][item_label]"
                                    class="form-control form-control-sm item-label-input"
@@ -681,10 +675,10 @@
                         </div>
                         ${isDuplicate ? '<small class="text-warning"><i class="fas fa-exclamation-triangle"></i> بند مكرر - يُنصح بإضافة تسمية</small>' : '<small class="text-muted">اختياري</small>'}
                     </td>
-                    <td>
+                    <td style="width: 300px;">
                         <textarea name="items[${rowId}][notes]"
                                   class="form-control form-control-sm notes-textarea"
-                                  rows="2"
+                                  rows="3"
                                   placeholder="أضف ملاحظات...">${item?.notes || ''}</textarea>
                     </td>
                     <td>
@@ -1003,10 +997,10 @@
                                value="${originalLabel}">
                         <small class="text-muted">للتمييز بين البنود المكررة</small>
                     </td>
-                    <td>
+                    <td style="width: 300px;">
                         <textarea name="items[${newItemId}][notes]"
                                   class="form-control form-control-sm notes-textarea"
-                                  rows="2"
+                                  rows="3"
                                   placeholder="أضف ملاحظات...">${originalNotes}</textarea>
                     </td>
                     <td>
@@ -1621,19 +1615,27 @@
                     return true;
                 }
 
-                // For normal save, validate everything
+                // For normal save, validate everything (but make it optional)
                 const checkedEmployees = document.querySelectorAll('input[name="employees[]"]:checked');
+                const selectedItems = container.querySelectorAll('tr[data-item-id]');
+                
+                // Only warn, don't prevent submission
                 if (checkedEmployees.length === 0) {
-                    e.preventDefault();
-                    alert('{{ __('general.select_at_least_one_employee') }}');
-                    return false;
+                    const proceed = confirm('{{ __('general.select_at_least_one_employee') }}\n\nهل تريد المتابعة بدون موظفين؟');
+                    if (!proceed) {
+                        e.preventDefault();
+                        return false;
+                    }
                 }
 
-                const selectedItems = container.querySelectorAll('tr[data-item-id]');
                 if (selectedItems.length === 0) {
-                    e.preventDefault();
-                    alert('{{ __('general.select_at_least_one_work_item') }}');
-                    return false;
+                    const proceed = confirm('{{ __('general.select_at_least_one_work_item') }}\n\nهل تريد المتابعة بدون بنود عمل؟');
+                    if (!proceed) {
+                        e.preventDefault();
+                        return false;
+                    }
+                    // If no items, allow submission
+                    return true;
                 }
 
                 let hasInvalidDates = false;
@@ -1656,9 +1658,11 @@
                 });
 
                 if (hasInvalidDates) {
-                    e.preventDefault();
-                    alert('{{ __('general.please_set_dates_for_all_items') }}');
-                    return false;
+                    const proceed = confirm('{{ __('general.please_set_dates_for_all_items') }}\n\nهل تريد المتابعة؟');
+                    if (!proceed) {
+                        e.preventDefault();
+                        return false;
+                    }
                 }
 
                 if (hasDateBeforeProjectStart) {
@@ -2151,7 +2155,8 @@
 
         .notes-textarea {
             resize: vertical;
-            min-height: 60px;
+            min-height: 70px;
+            max-height: 150px;
         }
 
         .weekly-holiday-checkbox {
