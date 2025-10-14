@@ -243,7 +243,18 @@ public function create()
         ->with(['category:id,name'])
         ->orderBy('order')
         ->limit(100)
-        ->get();
+        ->get()
+        ->map(function ($item) {
+            return [
+                'id' => $item->id,
+                'name' => $item->name,
+                'unit' => $item->unit,
+                'order' => $item->order,
+                'category_id' => $item->category_id,
+                'category' => $item->category ? $item->category->name : '',
+                'description' => $item->description,
+            ];
+        });
     
     $totalWorkItems = WorkItem::count();
     
@@ -277,9 +288,9 @@ public function create()
 
 public function edit(Project $project)
 {
-    // تحميل البيانات الأساسية فقط
+    // تحميل البيانات الأساسية فقط مع الفئات
     $project->load([
-        'items.workItem',
+        'items.workItem.category',  // تحميل الفئة لكل work item
         'employees',
         'client',
         'type'
@@ -295,7 +306,36 @@ public function edit(Project $project)
         ->with(['category:id,name'])
         ->orderBy('order')
         ->limit(100)
-        ->get();
+        ->get()
+        ->map(function ($item) {
+            return [
+                'id' => $item->id,
+                'name' => $item->name,
+                'unit' => $item->unit,
+                'order' => $item->order,
+                'category_id' => $item->category_id,
+                'category' => $item->category ? $item->category->name : '',
+                'description' => $item->description,
+            ];
+        });
+    
+    // Add work items from current project to the list (in case they're not in the limited query)
+    foreach ($project->items as $projectItem) {
+        if ($projectItem->workItem) {
+            $found = $workItems->firstWhere('id', $projectItem->work_item_id);
+            if (!$found) {
+                $workItems->push([
+                    'id' => $projectItem->workItem->id,
+                    'name' => $projectItem->workItem->name,
+                    'unit' => $projectItem->workItem->unit,
+                    'order' => $projectItem->workItem->order ?? 999,
+                    'category_id' => $projectItem->workItem->category_id,
+                    'category' => $projectItem->workItem->category ? $projectItem->workItem->category->name : '',
+                    'description' => $projectItem->workItem->description,
+                ]);
+            }
+        }
+    }
     
     $totalWorkItems = WorkItem::count();
     
@@ -476,7 +516,7 @@ public function store(Request $request)
 
         $project->load([
             'client',
-            'items.workItem',
+            'items.workItem.category',
             'items' => fn($q) => $q->withSum('dailyProgress', 'quantity'),
             'items.dailyProgress' => fn($q) => $q->orderBy('progress_date', 'desc')->limit(5)->with('employee'),
             'dailyProgress.employee'

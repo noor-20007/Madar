@@ -1,24 +1,10 @@
-@extends('layouts.app')
-
-@section('title', __('general.create'))
-
-@section('content')
-    <div class="card modern-card">
-        <div class="card-header gradient-header text-white">
-            <h5 class="mb-0"><i class="fas fa-plus-circle me-2"></i>{{ __('general.create') }}</h5>
-        </div>
-        <div class="card-body p-4" style="overflow: visible !important;">
-            <form action="{{ route('projects.store') }}" method="POST" id="projectForm" style="overflow: visible !important;">
-                @csrf
-                <input type="hidden" name="prevent_enter_submission" value="1">
-
-                {{-- Basic Project Info --}}
+{{-- Basic Project Info --}}
                 <div class="row mb-4">
                     <div class="col-md-6">
                         <label class="form-label fw-semibold text-primary"><i
                                 class="fas fa-folder-open me-1"></i>{{ __('general.project_name') }}</label>
                         <input type="text" name="name" class="form-control rounded-pill shadow-sm"
-                            value="{{ old('name') }}" required>
+                            value="{{ old('name', optional($project)->name) }}" required>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-semibold text-primary"><i
@@ -26,7 +12,7 @@
                         <select name="client_id" class="form-select rounded-pill shadow-sm" required>
                             <option value="">{{ __('general.select_client') }}</option>
                             @foreach ($clients as $client)
-                                <option value="{{ $client->id }}" @selected(old('client_id') == $client->id)>
+                                <option value="{{ $client->id }}" @selected(old('client_id', optional($project)->client_id) == $client->id)>
                                     {{ $client->name }}
                                 </option>
                             @endforeach
@@ -39,13 +25,13 @@
                         <label for="status" class="form-label fw-semibold text-primary"><i
                                 class="fas fa-tasks me-1"></i>{{ __('general.status') }}</label>
                         <select name="status" id="status" class="form-select rounded-pill shadow-sm">
-                            <option value="pending" {{ old('status') == 'pending' ? 'selected' : '' }}>
+                            <option value="pending" {{ old('status', optional($project)->status ?: 'pending') == 'pending' ? 'selected' : '' }}>
                                 {{ __('general.status_pending') }}
                             </option>
-                            <option value="active" {{ old('status') == 'active' ? 'selected' : '' }}>
+                            <option value="active" {{ old('status', optional($project)->status) == 'active' ? 'selected' : '' }}>
                                 {{ __('general.status_active') }}
                             </option>
-                            <option value="completed" {{ old('status') == 'completed' ? 'selected' : '' }}>
+                            <option value="completed" {{ old('status', optional($project)->status) == 'completed' ? 'selected' : '' }}>
                                 {{ __('general.status_completed') }}
                             </option>
                         </select>
@@ -58,7 +44,7 @@
                             <option value="">{{ __('general.select_project_type') }}</option>
                             @foreach ($projectTypes as $type)
                                 <option value="{{ $type->id }}"
-                                    {{ old('project_type_id') == $type->id ? 'selected' : '' }}>
+                                    {{ old('project_type_id', optional($project)->project_type_id) == $type->id ? 'selected' : '' }}>
                                     {{ $type->name }}
                                 </option>
                             @endforeach
@@ -74,20 +60,20 @@
                         <label class="form-label fw-semibold text-primary"><i
                                 class="fas fa-calendar-alt me-1"></i>{{ __('general.start_date') }}</label>
                         <input type="date" name="start_date" id="start_date" class="form-control rounded-pill shadow-sm"
-                            value="{{ old('start_date') }}">
+                            value="{{ old('start_date', ($project && $project->start_date) ? \Carbon\Carbon::parse($project->start_date)->format('Y-m-d') : '') }}">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-semibold text-primary"><i
                                 class="fas fa-calendar-check me-1"></i>{{ __('general.end_date') }}</label>
                         <input type="date" name="end_date" id="end_date" class="form-control rounded-pill shadow-sm"
-                            value="{{ old('end_date') }}" readonly>
+                            value="{{ old('end_date', ($project && $project->end_date) ? \Carbon\Carbon::parse($project->end_date)->format('Y-m-d') : '') }}" readonly>
                     </div>
                 </div>
 
                 <div class="mb-4">
                     <label class="form-label fw-semibold text-primary"><i
                             class="fas fa-align-left me-1"></i>{{ __('general.description') }}</label>
-                    <textarea name="description" class="form-control shadow-sm rounded-3" rows="3">{{ old('description') }}</textarea>
+                    <textarea name="description" class="form-control shadow-sm rounded-3" rows="3">{{ old('description', optional($project)->description) }}</textarea>
                 </div>
 
                 {{-- Work Settings --}}
@@ -99,7 +85,7 @@
                         </label>
                         <input type="number" name="working_days" id="working_days"
                             class="form-control rounded-pill shadow-sm" min="1" max="7"
-                            value="{{ old('working_days') }}">
+                            value="{{ old('working_days', optional($project)->working_days) }}">
                         <small class="text-muted">{{ __('general.working_days_hint') }}</small>
                     </div>
 
@@ -110,7 +96,7 @@
                         </label>
                         <input type="number" name="daily_work_hours" id="daily_work_hours"
                             class="form-control rounded-pill shadow-sm" min="1" max="24"
-                            value="{{ old('daily_work_hours') }}">
+                            value="{{ old('daily_work_hours', optional($project)->daily_work_hours) }}">
                         <small class="text-muted">{{ __('general.daily_work_hours_hint') }}</small>
                     </div>
 
@@ -122,7 +108,7 @@
                         <div class="border rounded-3 p-3 bg-light shadow-sm">
                             <div class="row g-2">
                                 @php
-                                    $oldHolidays = old('weekly_holidays', '');
+                                    $oldHolidays = old('weekly_holidays', optional($project)->weekly_holidays);
                                     $holidaysArray = is_array($oldHolidays)
                                         ? $oldHolidays
                                         : ($oldHolidays
@@ -244,14 +230,14 @@
                             <tr>
                                 <th style="width: 30px;">#</th>
                                 <th>{{ __('general.item_name') }}</th>
-                                <th>{{ __('general.notes') }}</th>
+                                <th style="width: 150px;">{{ __('general.item_label') }}</th>
+                                <th style="width: 200px;">{{ __('general.notes') }}</th>
                                 <th>{{ __('general.total_quantity') }}</th>
                                 <th>{{ __('general.estimated_daily_qty') }}</th>
                                 <th>{{ __('general.estimated_duration') }}</th>
                                 <th>{{ __('general.predecessor') }}</th>
                                 <th>{{ __('general.dependency_type') }}</th>
-                                <th>{{ __('general.lag') }} ({{ __('general.days') }})</th>
-
+                                <th>{{ __('general.lag') }}</th>
                                 <th>{{ __('general.start_date') }}</th>
                                 <th>{{ __('general.end_date') }}</th>
                                 <th>{{ __('general.actions') }}</th>
@@ -313,14 +299,13 @@
                         <i class="fas fa-times me-1"></i> {{ __('general.cancel') }}
                     </a>
                 </div>
-            </form>
-        </div>
-    </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const workItems = @json($workItems);
+            const project = @json(isset($project) ? $project : null);
+            const projectItems = project && project.items ? project.items : [];
             const container = document.getElementById('selected-items-container');
             const templateCheckboxes = document.querySelectorAll('.template-checkbox');
             const startDateInput = document.getElementById('start_date');
@@ -462,6 +447,7 @@
                                 data-name="${safeName}" 
                                 data-unit="${safeUnit}" 
                                 data-category-id="${item.category_id || ''}" 
+                                data-category="${item.category || ''}" 
                                 data-description="${safeDescription}">
                             <i class="fas fa-plus"></i> إضافة
                         </button>
@@ -475,8 +461,9 @@
                     const name = this.getAttribute('data-name');
                     const unit = this.getAttribute('data-unit');
                     const categoryId = this.getAttribute('data-category-id');
+                    const category = this.getAttribute('data-category');
                     const description = this.getAttribute('data-description');
-                    addWorkItem(id, name, unit, categoryId, description);
+                    addWorkItem(id, name, unit, categoryId, category, description);
                 });
                 
                 return div;
@@ -505,7 +492,7 @@
             };
 
             // Add work item to table
-            window.addWorkItem = function(id, name, unit, categoryId, description) {
+            window.addWorkItem = function(id, name, unit, categoryId, category, description) {
                 // Add to workItems array if not exists
                 if (!workItems.find(i => i.id == id)) {
                     workItems.push({
@@ -513,6 +500,7 @@
                         name: name,
                         unit: unit,
                         category_id: categoryId,
+                        category: category,
                         description: description
                     });
                 }
@@ -597,6 +585,35 @@
             });
 
             // إضافة بند للجدول مع حساب التواريخ التلقائي
+            // Function to detect duplicates and suggest auto-numbering
+            function getDuplicateCount(itemId) {
+                const existingRows = container.querySelectorAll('tr[data-item-id]');
+                let count = 0;
+                existingRows.forEach(row => {
+                    const workItemInput = row.querySelector('input[name*="[work_item_id]"]');
+                    if (workItemInput && workItemInput.value == itemId) {
+                        count++;
+                    }
+                });
+                return count;
+            }
+
+            function getSuggestedLabel(itemId, itemName) {
+                const duplicateCount = getDuplicateCount(itemId);
+                if (duplicateCount === 0) return ''; // First occurrence, no label needed
+                
+                // Auto-suggest labels based on count
+                const suggestions = [
+                    'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 
+                    'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'
+                ];
+                
+                if (duplicateCount < suggestions.length) {
+                    return suggestions[duplicateCount];
+                }
+                return `#${duplicateCount + 1}`;
+            }
+
             function addItemToContainer(itemId, quantity = '', fallback = null, source = null, uniqueId = null) {
                 if (!itemId) return;
                 
@@ -609,17 +626,32 @@
 
                 const name = item?.name || `Item #${itemId}`;
                 const unit = item?.unit || '';
+                const category = item?.category || '';
                 const expectedDaily = item?.expected_quantity_per_day || 0;
                 const baseDuration = item?.duration || 0;
                 const itemPredecessor = item?.predecessor_id || '';
                 const itemLag = item?.lag || 0;
                 const itemDependencyType = item?.dependency_type || 'end_to_start';
+                
+                // Auto-suggest label for duplicates
+                const suggestedLabel = getSuggestedLabel(itemId, name);
+                const isDuplicate = getDuplicateCount(itemId) > 0;
 
                 const row = document.createElement('tr');
                 row.dataset.itemId = rowId;
+                row.dataset.workItemId = itemId; // Store work_item_id for duplicate detection
                 if (source) row.dataset.templateSource = source;
+                
+                // Add visual indicator for duplicates
+                if (isDuplicate) {
+                    row.classList.add('duplicate-item-row');
+                }
 
                 const rowCount = container.querySelectorAll('tr[data-item-id]').length;
+                
+                // Prepare duplicate badge
+                const duplicateBadge = isDuplicate ? 
+                    `<span class="badge bg-warning text-dark ms-2" title="بند مكرر"><i class="fas fa-clone"></i> ${suggestedLabel}</span>` : '';
 
                 row.innerHTML = `
                     <td class="drag-handle text-center" style="cursor: move;">
@@ -628,10 +660,28 @@
                     </td>
                     <td>
                         <input type="hidden" name="items[${rowId}][work_item_id]" value="${itemId}">
-                        <div class="fw-semibold">${name}</div>
-                        <small class="text-muted">المدة الأساسية: ${baseDuration} أيام</small>
+                        <div class="fw-semibold">
+                            ${name}
+                            ${duplicateBadge}
+                        </div>
+                        ${category ? `<small class="text-muted d-block"><i class="fas fa-folder me-1"></i>${category}</small>` : ''}
+                        <small class="text-muted d-block">المدة الأساسية: ${baseDuration} أيام</small>
                     </td>
-                                    <td>
+                    <td>
+                        <div class="input-group input-group-sm">
+                            <input type="text" name="items[${rowId}][item_label]"
+                                   class="form-control form-control-sm item-label-input"
+                                   placeholder="تسمية البند..."
+                                   value="${item?.item_label || suggestedLabel}">
+                            ${isDuplicate ? `<button type="button" class="btn btn-outline-secondary btn-sm auto-label-btn" 
+                                    data-suggested="${suggestedLabel}" 
+                                    title="ملء تلقائي">
+                                <i class="fas fa-magic"></i>
+                            </button>` : ''}
+                        </div>
+                        ${isDuplicate ? '<small class="text-warning"><i class="fas fa-exclamation-triangle"></i> بند مكرر - يُنصح بإضافة تسمية</small>' : '<small class="text-muted">اختياري</small>'}
+                    </td>
+                    <td>
                         <textarea name="items[${rowId}][notes]"
                                   class="form-control form-control-sm notes-textarea"
                                   rows="2"
@@ -709,6 +759,17 @@
 
                 // Add event listeners
                 setupRowEventListeners(row, itemId, rowId);
+                
+                // Add auto-label button listener
+                const autoLabelBtn = row.querySelector('.auto-label-btn');
+                if (autoLabelBtn) {
+                    autoLabelBtn.addEventListener('click', function() {
+                        const labelInput = row.querySelector('.item-label-input');
+                        const suggested = this.getAttribute('data-suggested');
+                        labelInput.value = suggested;
+                        labelInput.focus();
+                    });
+                }
 
                 // Set initial predecessor if exists in work item data
                 if (itemPredecessor) {
@@ -739,8 +800,79 @@
 
                 // trigger calculation for this row
                 calculateAllDatesAndDurations();
+                
+                // Show notification for duplicate items
+                if (isDuplicate) {
+                    showDuplicateNotification(name, suggestedLabel);
+                }
 
                 return row;
+            }
+            
+            // Show notification for duplicate items
+            function showDuplicateNotification(itemName, suggestedLabel) {
+                const notification = document.createElement('div');
+                notification.className = 'alert alert-warning alert-dismissible fade show position-fixed';
+                notification.style.cssText = 'top: 80px; right: 20px; z-index: 9999; max-width: 400px; box-shadow: 0 4px 8px rgba(0,0,0,0.2);';
+                notification.innerHTML = `
+                    <strong><i class="fas fa-exclamation-triangle me-2"></i>بند مكرر!</strong>
+                    <p class="mb-1">تم إضافة "${itemName}" مرة أخرى.</p>
+                    <small class="d-block">تم اقتراح التسمية: <strong>"${suggestedLabel}"</strong></small>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                document.body.appendChild(notification);
+                
+                // Auto-dismiss after 5 seconds
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                    setTimeout(() => notification.remove(), 150);
+                }, 5000);
+            }
+            
+            // Update duplicate badges after adding/removing items
+            function updateDuplicateBadges(workItemId) {
+                const allRows = container.querySelectorAll('tr[data-item-id]');
+                const suggestions = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 
+                    'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
+                
+                // Find all rows with this work_item_id
+                const matchingRows = Array.from(allRows).filter(row => 
+                    row.dataset.workItemId == workItemId
+                );
+                
+                // Update each row
+                matchingRows.forEach((row, index) => {
+                    const nameDiv = row.querySelector('td:nth-child(2) .fw-semibold');
+                    const labelInput = row.querySelector('.item-label-input');
+                    const existingBadge = nameDiv.querySelector('.badge');
+                    
+                    if (matchingRows.length > 1) {
+                        // Multiple items - show badges
+                        row.classList.add('duplicate-item-row');
+                        const suggestedLabel = index < suggestions.length ? suggestions[index] : `#${index + 1}`;
+                        
+                        if (existingBadge) {
+                            existingBadge.textContent = suggestedLabel;
+                        } else {
+                            const badge = document.createElement('span');
+                            badge.className = 'badge bg-warning text-dark ms-2';
+                            badge.title = 'بند مكرر';
+                            badge.innerHTML = `<i class="fas fa-clone"></i> ${suggestedLabel}`;
+                            nameDiv.appendChild(badge);
+                        }
+                        
+                        // Update suggested label in input if empty
+                        if (!labelInput.value) {
+                            labelInput.value = suggestedLabel;
+                        }
+                    } else {
+                        // Single item - remove duplicate styling
+                        row.classList.remove('duplicate-item-row');
+                        if (existingBadge) {
+                            existingBadge.remove();
+                        }
+                    }
+                });
             }
 
             function setupRowEventListeners(row, itemId, rowId = null) {
@@ -809,9 +941,13 @@
 
                 // Remove item functionality
                 row.querySelector('.remove-item').addEventListener('click', function() {
+                    const workItemId = row.dataset.workItemId;
                     row.remove();
                     updatePredecessorsDropdowns();
                     calculateAllDatesAndDurations();
+                    
+                    // Update duplicate badges for remaining items of same type
+                    updateDuplicateBadges(workItemId);
                 });
 
                 updateDuration();
@@ -831,6 +967,7 @@
 
                 const name = originalItem.name;
                 const unit = originalItem.unit;
+                const category = originalItem.category || '';
                 const expectedDaily = originalItem.expected_quantity_per_day || 0;
                 const baseDuration = originalItem.duration || 0;
 
@@ -844,6 +981,7 @@
                 const originalEstimatedQty = originalRow.querySelector('.estimated-daily-qty').value;
                 const originalDuration = originalRow.querySelector('.duration-input').value;
                 const originalNotes = originalRow.querySelector('.notes-textarea').value;
+                const originalLabel = originalRow.querySelector('.item-label-input')?.value || '';
                 const originalLag = originalRow.querySelector('.lag-input').value;
 
                 row.innerHTML = `
@@ -854,7 +992,15 @@
                     <td>
                         <input type="hidden" name="items[${newItemId}][work_item_id]" value="${itemId}">
                         <div class="fw-semibold">${name}</div>
-                        <small class="text-muted">المدة الأساسية: ${baseDuration} أيام</small>
+                        ${category ? `<small class="text-muted d-block"><i class="fas fa-folder me-1"></i>${category}</small>` : ''}
+                        <small class="text-muted d-block">المدة الأساسية: ${baseDuration} أيام</small>
+                    </td>
+                    <td>
+                        <input type="text" name="items[${newItemId}][item_label]"
+                               class="form-control form-control-sm item-label-input"
+                               placeholder="مثال: الدور الأول، المرحلة 1..."
+                               value="${originalLabel}">
+                        <small class="text-muted">للتمييز بين البنود المكررة</small>
                     </td>
                     <td>
                         <textarea name="items[${newItemId}][notes]"
@@ -1355,8 +1501,98 @@
                 }
             });
 
+            // Load existing project items for edit mode
+            if (project && projectItems && projectItems.length > 0) {
+                console.log('Loading existing project items:', projectItems.length);
+                
+                projectItems.forEach(projectItem => {
+                    const workItem = projectItem.work_item;
+                    if (!workItem) return;
+                    
+                    // Add work item to workItems array if not exists
+                    if (!workItems.find(i => i.id == workItem.id)) {
+                        workItems.push({
+                            id: workItem.id,
+                            name: workItem.name,
+                            unit: workItem.unit,
+                            category_id: workItem.category_id,
+                            category: workItem.category ? workItem.category.name : '',
+                            description: workItem.description
+                        });
+                    }
+                    
+                    // Add item to container with existing data
+                    const row = addItemToContainer(
+                        workItem.id,
+                        projectItem.total_quantity || 0,
+                        null,
+                        null,
+                        projectItem.id  // Use project_item.id as unique ID
+                    );
+                    
+                    if (row) {
+                        // Fill in the existing values
+                        row.querySelector('.total-quantity').value = projectItem.total_quantity || 0;
+                        row.querySelector('.estimated-daily-qty').value = projectItem.estimated_daily_qty || 0;
+                        row.querySelector('.duration-input').value = projectItem.duration || 0;
+                        row.querySelector('.notes-textarea').value = projectItem.notes || '';
+                        row.querySelector('.item-label-input').value = projectItem.item_label || '';
+                        row.querySelector('.lag-input').value = projectItem.lag || 0;
+                        
+                        // Set dependency type
+                        const dependencySelect = row.querySelector('.dependency-type-select');
+                        if (dependencySelect) {
+                            dependencySelect.value = projectItem.dependency_type || 'end_to_start';
+                        }
+                        
+                        // Set dates if available
+                        if (projectItem.start_date) {
+                            const startInput = row.querySelector('.item-start-date-input');
+                            if (startInput) {
+                                startInput.value = projectItem.start_date;
+                            }
+                        }
+                        
+                        if (projectItem.end_date) {
+                            const endInput = row.querySelector('.item-end-date-input');
+                            if (endInput) {
+                                endInput.value = projectItem.end_date;
+                            }
+                        }
+                    }
+                });
+                
+                // After loading all items, set predecessors
+                setTimeout(() => {
+                    projectItems.forEach(projectItem => {
+                        if (projectItem.predecessor) {
+                            const row = document.querySelector(`tr[data-item-id="${projectItem.id}"]`);
+                            if (row) {
+                                const predecessorSelect = row.querySelector('.predecessor-select');
+                                if (predecessorSelect) {
+                                    // Find predecessor row by project_item.id
+                                    const predecessorRow = document.querySelector(`tr[data-item-id="${projectItem.predecessor}"]`);
+                                    if (predecessorRow) {
+                                        predecessorSelect.value = predecessorRow.dataset.itemId;
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    
+                    updatePredecessorsDropdowns();
+                    calculateAllDatesAndDurations();
+                }, 200);
+            }
+
             // Prevent form submission on Enter key
-            document.getElementById('projectForm').addEventListener('keydown', function(e) {
+            const projectForm = document.querySelector('form#createProjectForm, form#editProjectForm');
+            if (!projectForm) {
+                console.error('Project form not found!');
+                return;
+            }
+            
+            projectForm.addEventListener('keydown', function(e) {
                 if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && e.target.type !== 'submit') {
                     e.preventDefault();
                     return false;
@@ -1364,7 +1600,7 @@
             });
 
 
-            document.getElementById('projectForm').addEventListener('submit', function(e) {
+            projectForm.addEventListener('submit', function(e) {
                 // Check which button was clicked
                 const clickedButton = e.submitter;
                 const isDraft = clickedButton && clickedButton.getAttribute('name') === 'save_as_draft';
@@ -1934,5 +2170,42 @@
         .nav-tabs .nav-link {
             color: #6c757d;
         }
+        
+        /* Duplicate Items Styling */
+        .duplicate-item-row {
+            background-color: #fff3cd !important;
+            border-left: 3px solid #ffc107 !important;
+        }
+        
+        .duplicate-item-row:hover {
+            background-color: #ffe69c !important;
+        }
+        
+        .duplicate-item-row .badge {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.7;
+            }
+        }
+        
+        .auto-label-btn {
+            border-color: #ffc107 !important;
+            color: #ffc107 !important;
+        }
+        
+        .auto-label-btn:hover {
+            background-color: #ffc107 !important;
+            color: white !important;
+        }
+        
+        .item-label-input:focus {
+            border-color: #ffc107 !important;
+            box-shadow: 0 0 0 0.2rem rgba(255, 193, 7, 0.25) !important;
+        }
     </style>
-@endsection

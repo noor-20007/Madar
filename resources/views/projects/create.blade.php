@@ -112,7 +112,7 @@
             <div class="card-body">
                 <form action="{{ route('projects.store') }}" method="POST" id="createProjectForm">
                     @csrf
-                    @include('projects._form', ['workItems' => $workItems])
+                    @include('projects._form', ['workItems' => $workItems, 'project' => null])
 
                     <div class="mb-4">
                         <label for="working_zone" class="form-label">{{ __('general.working_zone') }}</label>
@@ -153,14 +153,4 @@
             </div>
         </div>
     </div>
-
-    <script>
-        document.getElementById('createProjectForm').addEventListener('submit', function(e) {
-            const checkedEmployees = document.querySelectorAll('input[name="employees[]"]:checked');
-            if (checkedEmployees.length === 0) {
-                e.preventDefault();
-                alert("{{ __('general.select_at_least_one_employee') }}");
-            }
-        });
-    </script>
 @endsection

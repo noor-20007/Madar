@@ -667,7 +667,15 @@ button:focus,
                                     @foreach($project->items as $item)
                                     <tr>
                                         <td>
-                                            <div class="fw-bold">{{ $item->workItem->name }}</div>
+                                            <div class="fw-bold">
+                                                {{ $item->workItem->name }}
+                                                @if($item->item_label)
+                                                    <span class="badge bg-info ms-2">{{ $item->item_label }}</span>
+                                                @endif
+                                            </div>
+                                            @if($item->workItem->category)
+                                                <small class="text-muted d-block"><i class="fas fa-folder me-1"></i>{{ $item->workItem->category->name }}</small>
+                                            @endif
                                             <div class="progress mt-2" style="height: 8px;">
                                                 <div class="progress-bar
                                                     @if($item->completion_percentage >= 80) bg-success
