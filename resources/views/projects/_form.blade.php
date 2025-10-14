@@ -935,6 +935,7 @@
                 endDateInput.addEventListener('change', calculateAllDatesAndDurations);
 
                 // Duplicate item functionality
+
                 row.querySelector('.duplicate-item').addEventListener('click', function() {
                     duplicateItem(itemId, actualRowId);
                 });
