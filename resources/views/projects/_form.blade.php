@@ -225,12 +225,33 @@
                         <h6 class="mb-0">{{ __('general.selected_items') }}</h6>
                         <small class="text-muted">{{ __('general.drag_to_reorder') }}</small>
                     </div>
+                    
+                    {{-- مربع البحث في البنود --}}
+                    <div class="mb-3">
+                        <div class="d-flex gap-2">
+                            <div class="position-relative flex-grow-1">
+                                <input type="text" id="itemsSearchInput" class="form-control items-search-input" placeholder="ابحث في البنود (الاسم، الوحدة، الفئة)..." autocomplete="off">
+                                <div class="items-search-icon">
+                                    <i class="fas fa-search"></i>
+                                </div>
+                                <div id="itemsSearchCounter" class="items-search-counter" style="display: none;">
+                                    <span class="badge bg-primary">0</span>
+                                </div>
+                            </div>
+                            <button type="button" id="resetItemsSearch" class="btn btn-outline-secondary" title="مسح البحث">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
                     <table class="table table-bordered " id="selected-items-table">
                         <thead class="table-primary">
                             <tr>
-                                <th style="width: 30px;">#</th>
+                                <th style="width: 30px;">
+                                    <input type="checkbox" id="selectAllItems" class="form-check-input" title="تحديد الكل">
+                                </th>
+                                <th style="width: 50px;">#</th>
                                 <th>{{ __('general.item_name') }}</th>
-                                <th style="width: 300px;">{{ __('general.notes') }}</th>
+                                <th style="width: 500px;">{{ __('general.notes              ') }}</th>
                                 <th >{{ __('general.total_quantity') }}</th>
                                 <th>{{ __('general.estimated_daily_qty') }}</th>
                                 <th>{{ __('general.estimated_duration') }}</th>
@@ -292,7 +313,46 @@
                     </a>
                 </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
+    <script src="https://raw.githack.com/SortableJS/Sortable/master/Sortable.js"></script>
+    
+    <style>
+    .selected-for-drag {
+        background-color: #e3f2fd !important;
+        border: 2px solid #2196f3 !important;
+        box-shadow: 0 2px 8px rgba(33, 150, 243, 0.3);
+    }
+    
+    .selected-for-drag td {
+        background-color: transparent;
+    }
+    
+    .sortable-ghost {
+        opacity: 0.4;
+    }
+    
+    .sortable-chosen {
+        background-color: #f5f5f5;
+    }
+    
+    .item-select-checkbox {
+        transform: scale(1.2);
+    }
+    
+    #selectAllItems {
+        transform: scale(1.2);
+    }
+    
+    .item-number {
+        font-weight: bold;
+        font-size: 0.9rem;
+        min-width: 30px;
+        display: inline-block;
+    }
+    
+    .drag-handle {
+        user-select: none;
+    }
+    </style>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
@@ -542,25 +602,140 @@
 
             // Dynamic Search Component initialized
 
-            // Initialize Sortable for drag & drop
-            const sortable = new Sortable(container, {
+            // Initialize Items Search Functionality
+            const itemsSearchInput = document.getElementById('itemsSearchInput');
+            const itemsSearchCounter = document.getElementById('itemsSearchCounter');
+            const resetItemsSearchBtn = document.getElementById('resetItemsSearch');
+            
+            if (itemsSearchInput) {
+                itemsSearchInput.addEventListener('input', function() {
+                    const searchTerm = this.value.toLowerCase().trim();
+                    const rows = container.querySelectorAll('tr[data-item-id]');
+                    let visibleCount = 0;
+                    
+                    rows.forEach(row => {
+                        const itemName = row.querySelector('td:nth-child(3) .fw-semibold')?.textContent?.toLowerCase() || '';
+                        const itemCategory = row.querySelector('td:nth-child(3) small:nth-child(2)')?.textContent?.toLowerCase() || '';
+                        const itemUnit = row.querySelector('td:nth-child(3) small:nth-child(3)')?.textContent?.toLowerCase() || '';
+                        
+                        const matchesSearch = itemName.includes(searchTerm) || 
+                                            itemCategory.includes(searchTerm) || 
+                                            itemUnit.includes(searchTerm);
+                        
+                        if (matchesSearch || searchTerm === '') {
+                            row.style.display = '';
+                            visibleCount++;
+                        } else {
+                            row.style.display = 'none';
+                        }
+                    });
+                    
+                    // Update counter
+                    if (searchTerm && itemsSearchCounter) {
+                        itemsSearchCounter.style.display = 'block';
+                        itemsSearchCounter.querySelector('.badge').textContent = visibleCount;
+                    } else if (itemsSearchCounter) {
+                        itemsSearchCounter.style.display = 'none';
+                    }
+                    
+                    // Update item numbers for visible items only
+                    updateVisibleItemNumbers();
+                });
+            }
+            
+            // Reset search functionality
+            if (resetItemsSearchBtn) {
+                resetItemsSearchBtn.addEventListener('click', function() {
+                    itemsSearchInput.value = '';
+                    const rows = container.querySelectorAll('tr[data-item-id]');
+                    rows.forEach(row => {
+                        row.style.display = '';
+                    });
+                    if (itemsSearchCounter) {
+                        itemsSearchCounter.style.display = 'none';
+                    }
+                    updateVisibleItemNumbers();
+                    itemsSearchInput.focus();
+                });
+            }
+            
+            // Update numbers for visible items only
+            function updateVisibleItemNumbers() {
+                const visibleRows = Array.from(container.querySelectorAll('tr[data-item-id]')).filter(row => row.style.display !== 'none');
+                visibleRows.forEach((row, index) => {
+                    const numberBadge = row.querySelector('.item-number');
+                    if (numberBadge) {
+                        numberBadge.textContent = index + 1;
+                    }
+                });
+            }
+
+            // Initialize Sortable for drag & drop with multi-select support
+            const sortable = Sortable.create(container, {
                 handle: '.drag-handle',
                 animation: 150,
+                multiDrag: true,
+                selectedClass: 'selected-for-drag',
+                fallbackTolerance: 3,
+                avoidImplicitDeselect: false,
                 onEnd: function(evt) {
                     updateItemOrders();
                     calculateAllDatesAndDurations();
+                },
+                onSelect: function(evt) {
+                    const checkbox = evt.item.querySelector('.item-select-checkbox');
+                    if (checkbox) checkbox.checked = true;
+                    evt.item.classList.add('selected-for-drag');
+                },
+                onDeselect: function(evt) {
+                    const checkbox = evt.item.querySelector('.item-select-checkbox');
+                    if (checkbox) checkbox.checked = false;
+                    evt.item.classList.remove('selected-for-drag');
                 }
             });
+            
+            // Select all functionality
+            document.getElementById('selectAllItems').addEventListener('change', function() {
+                const checkboxes = container.querySelectorAll('.item-select-checkbox');
+                checkboxes.forEach(cb => {
+                    cb.checked = this.checked;
+                    updateRowSelection(cb);
+                });
+            });
+            
+            // Update row selection styling
+            function updateRowSelection(checkbox) {
+                const row = checkbox.closest('tr');
+                if (checkbox.checked) {
+                    row.classList.add('selected-for-drag');
+                    // Force Sortable to recognize selection
+                    if (sortable && sortable.select) {
+                        sortable.select(row);
+                    }
+                } else {
+                    row.classList.remove('selected-for-drag');
+                    // Force Sortable to deselect
+                    if (sortable && sortable.deselect) {
+                        sortable.deselect(row);
+                    }
+                }
+            }
 
-            // Update item orders after drag & drop
+            // Update item orders and numbers after drag & drop
             function updateItemOrders() {
                 const rows = container.querySelectorAll('tr[data-item-id]');
                 rows.forEach((row, index) => {
                     const orderInput = row.querySelector('.item-order');
+                    const numberBadge = row.querySelector('.item-number');
                     if (orderInput) {
                         orderInput.value = index;
                     }
+                    if (numberBadge) {
+                        numberBadge.textContent = index + 1;
+                    }
                 });
+                // Update predecessor dropdowns with new numbers
+                updatePredecessorsDropdowns();
             }
 
             // Update weekly holidays from checkboxes
@@ -648,8 +823,12 @@
 
                 row.innerHTML = `
                     <td class="drag-handle text-center" style="cursor: move;">
+                        <input type="checkbox" class="item-select-checkbox form-check-input me-2" data-row-id="${rowId}">
                         <i class="fas fa-grip-vertical text-muted"></i>
                         <input type="hidden" class="item-order" name="items[${rowId}][item_order]" value="${rowCount}">
+                    </td>
+                    <td class="text-center">
+                        <span class="badge bg-primary item-number">${rowCount + 1}</span>
                     </td>
                     <td style="width: 200px;">
                         <input type="hidden" name="items[${rowId}][work_item_id]" value="${itemId}">
@@ -660,10 +839,10 @@
                         ${category ? `<small class="text-muted d-block"><i class="fas fa-folder me-1"></i>${category}</small>` : ''}
                         ${unit ? `<small class="text-muted d-block"><i class="fas fa-ruler me-1"></i>${unit}</small>` : ''}
                     </td>
-                    <td style="width: 300px;">
+                    <td style="width: 500px;">
                         <textarea name="items[${rowId}][notes]"
                                   class="form-control form-control-sm notes-textarea"
-                                  rows="3"
+                                  rows="4"
                                   placeholder="أضف ملاحظات...">${item?.notes || ''}</textarea>
                     </td>
                     <td>
@@ -738,6 +917,23 @@
 
                 // Add event listeners
                 setupRowEventListeners(row, itemId, rowId);
+                
+                // Add checkbox event listener
+                const checkbox = row.querySelector('.item-select-checkbox');
+                checkbox.addEventListener('change', function() {
+                    updateRowSelection(this);
+                    updateSelectAllState();
+                    
+                    // Sync with Sortable selection
+                    if (this.checked) {
+                        sortable.select(row);
+                    } else {
+                        sortable.deselect(row);
+                    }
+                });
+                
+                // Update all numbers after adding new item
+                updateAllItemNumbers();
 
                 // Trigger initial duration calculation
                 setTimeout(() => {
@@ -786,6 +982,32 @@
                 return row;
             }
 
+            // Update select all checkbox state
+            function updateSelectAllState() {
+                const allCheckboxes = container.querySelectorAll('.item-select-checkbox');
+                const checkedCheckboxes = container.querySelectorAll('.item-select-checkbox:checked');
+                const selectAllCheckbox = document.getElementById('selectAllItems');
+                
+                if (allCheckboxes.length === 0) {
+                    selectAllCheckbox.checked = false;
+                    selectAllCheckbox.indeterminate = false;
+                } else if (checkedCheckboxes.length === allCheckboxes.length) {
+                    selectAllCheckbox.checked = true;
+                    selectAllCheckbox.indeterminate = false;
+                } else if (checkedCheckboxes.length > 0) {
+                    selectAllCheckbox.checked = false;
+                    selectAllCheckbox.indeterminate = true;
+                } else {
+                    selectAllCheckbox.checked = false;
+                    selectAllCheckbox.indeterminate = false;
+                }
+            }
+            
+            // Update all item numbers when items are added/removed
+            function updateAllItemNumbers() {
+                updateItemOrders();
+            }
+            
             // Show notification for duplicate items
             function showDuplicateNotification(itemName, suggestedLabel) {
                 const notification = document.createElement('div');
@@ -976,10 +1198,10 @@
                         ${category ? `<small class="text-muted d-block"><i class="fas fa-folder me-1"></i>${category}</small>` : ''}
                         ${unit ? `<small class="text-muted d-block"><i class="fas fa-ruler me-1"></i>${unit}</small>` : ''}
                     </td>
-                    <td style="width: 300px;">
+                    <td style="width: 400px;">
                         <textarea name="items[${newItemId}][notes]"
                                   class="form-control form-control-sm notes-textarea"
-                                  rows="3"
+                                  rows="4"
                                   placeholder="أضف ملاحظات...">${originalNotes}</textarea>
                     </td>
                     <td>
@@ -1077,14 +1299,15 @@
                     const currentValue = predecessorSelect.value;
                     predecessorSelect.innerHTML = '<option value="">{{ __('general.none') }}</option>';
 
-                    allRows.forEach(otherRow => {
+                    allRows.forEach((otherRow, index) => {
                         const otherItemId = otherRow.dataset.itemId;
                         if (otherItemId !== currentItemId) {
-                            const itemNameElement = otherRow.querySelector('td:nth-child(2) .fw-semibold');
+                            const itemNameElement = otherRow.querySelector('td:nth-child(3) .fw-semibold');
                             const itemName = itemNameElement ? itemNameElement.textContent.trim() : `Item ${otherItemId}`;
+                            const itemNumber = index + 1;
                             const option = document.createElement('option');
                             option.value = otherItemId;
-                            option.textContent = itemName;
+                            option.textContent = `${itemNumber}. ${itemName}`;
                             predecessorSelect.appendChild(option);
                         }
                     });
@@ -1530,7 +1753,7 @@
                                     // Try to find predecessor by project_item_id first
                                     let predecessorRowId = `project_${projectItem.predecessor}`;
                                     let option = predecessorSelect.querySelector(`option[value="${predecessorRowId}"]`);
-                                    
+
                                     if (!option) {
                                         // If not found, try to find by work_item_id (for templates)
                                         const predecessorProjectItem = projectItems.find(p => p.id == projectItem.predecessor);
@@ -1539,7 +1762,7 @@
                                             option = predecessorSelect.querySelector(`option[value="${predecessorRowId}"]`);
                                         }
                                     }
-                                    
+
                                     if (option) {
                                         predecessorSelect.value = predecessorRowId;
                                         console.log(`✅ Set predecessor for ${currentRowId}: ${predecessorRowId}`);
@@ -2073,8 +2296,9 @@
 
         .notes-textarea {
             resize: vertical;
-            min-height: 70px;
-            max-height: 150px;
+            min-height: 90px;
+            max-height: 200px;
+            width: 100% !important;
         }
 
         .weekly-holiday-checkbox {
@@ -2126,5 +2350,43 @@
         .auto-label-btn:hover {
             background-color: #ffc107 !important;
             color: white !important;
+        }
+        
+        /* Items Search Styles */
+        .items-search-input {
+            padding-right: 45px !important;
+            padding-left: 15px !important;
+            border: 2px solid #e5e7eb !important;
+            border-radius: 0.5rem !important;
+            font-size: 0.95rem !important;
+            transition: all 0.3s ease !important;
+        }
+        
+        .items-search-input:focus {
+            border-color: #3b82f6 !important;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
+            outline: none !important;
+        }
+        
+        .items-search-icon {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9ca3af;
+            font-size: 1rem;
+            pointer-events: none;
+        }
+        
+        .items-search-counter {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        
+        .items-search-counter .badge {
+            font-size: 0.75rem;
+            padding: 4px 8px;
         }
     </style>
