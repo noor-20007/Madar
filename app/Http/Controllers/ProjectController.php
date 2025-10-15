@@ -490,6 +490,9 @@ public function store(Request $request)
     // إضافة البنود (إذا موجودة)
     if (isset($validated['items']) && is_array($validated['items'])) {
         $order = 0;
+        $itemMapping = []; // Map temporary IDs to real project_item IDs
+        
+        // First pass: Create all items without predecessors
         foreach ($validated['items'] as $itemId => $item) {
             // تخطي البنود الفارغة في حالة المسودة
             if ($isDraft && empty($item['work_item_id'])) {
@@ -507,7 +510,7 @@ public function store(Request $request)
             $startDate = $item['start_date'] ?? $validated['start_date'] ?? now()->format('Y-m-d');
             $endDate = $item['end_date'] ?? $validated['end_date'] ?? now()->addDays(30)->format('Y-m-d');
 
-            $project->items()->create([
+            $projectItem = $project->items()->create([
                 'work_item_id' => $item['work_item_id'],
                 'total_quantity' => $item['total_quantity'] ?? 0,
                 'estimated_daily_qty' => $item['estimated_daily_qty'] ?? 0,
@@ -516,12 +519,43 @@ public function store(Request $request)
                 'start_date' => $startDate,
                 'end_date' => $endDate,
                 'planned_end_date' => $endDate,
-                'predecessor' => $item['predecessor'] ?? null,
+                'predecessor' => null, // Will be set in second pass
                 'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
                 'lag' => $lag,
                 'notes' => $item['notes'] ?? null,
                 'item_order' => $order++,
             ]);
+            
+            // Store mapping from temporary ID to real project_item_id
+            $itemMapping[$itemId] = $projectItem->id;
+        }
+        
+        // Second pass: Update predecessors with real project_item_ids
+        foreach ($validated['items'] as $itemId => $item) {
+            if (!empty($item['predecessor']) && isset($itemMapping[$itemId])) {
+                $projectItemId = $itemMapping[$itemId];
+                $predecessorTempId = $item['predecessor'];
+                
+                // Check if predecessor is a temporary ID
+                if (isset($itemMapping[$predecessorTempId])) {
+                    // Convert temporary ID to real project_item_id
+                    $realPredecessorId = $itemMapping[$predecessorTempId];
+                    
+                    \Log::info('Converting predecessor', [
+                        'project_item_id' => $projectItemId,
+                        'temp_predecessor_id' => $predecessorTempId,
+                        'real_predecessor_id' => $realPredecessorId
+                    ]);
+                    
+                    // Update the project item with real predecessor ID
+                    ProjectItem::where('id', $projectItemId)
+                        ->update(['predecessor' => $realPredecessorId]);
+                } else if (is_numeric($predecessorTempId)) {
+                    // Already a numeric ID (shouldn't happen in new projects, but just in case)
+                    ProjectItem::where('id', $projectItemId)
+                        ->update(['predecessor' => $predecessorTempId]);
+                }
+            }
         }
     }
 
@@ -676,9 +710,11 @@ public function store(Request $request)
             // التعامل مع البنود - التحديث بدلاً من الحذف الكامل
             if (isset($validated['items']) && is_array($validated['items'])) {
                 $existingItemIds = [];
+                $itemMapping = []; // Map temporary IDs or array keys to real project_item IDs
                 $order = 0;
 
-                foreach ($validated['items'] as $itemData) {
+                // First pass: Create/update items without predecessors
+                foreach ($validated['items'] as $itemKey => $itemData) {
                     // تخطي البنود الفارغة في حالة المسودة
                     if ($isDraft && empty($itemData['work_item_id'])) {
                         continue;
@@ -695,17 +731,18 @@ public function store(Request $request)
                             'total_quantity' => $itemData['total_quantity'] ?? 0,
                             'estimated_daily_qty' => $itemData['estimated_daily_qty'] ?? 0,
                             'remaining_quantity' => max(($itemData['total_quantity'] ?? 0) - $projectItem->completed_quantity, 0),
-                            'predecessor' => $itemData['predecessor'] ?? null,
+                            'predecessor' => null, // Will be set in second pass
                             'dependency_type' => $itemData['dependency_type'] ?? 'end_to_start',
                             'lag' => $itemData['lag'] ?? 0,
                             'notes' => $itemData['notes'] ?? null,
-                            'item_order' => $order++,
+                            'item_order' => $order,
                             'start_date' => $itemData['start_date'] ?? null,
                             'end_date' => $itemData['end_date'] ?? null,
                             'planned_end_date' => $itemData['end_date'] ?? null,
                         ]);
 
                         $existingItemIds[] = $projectItem->id;
+                        $itemMapping[$itemKey] = $projectItem->id;
                     } else {
                         // إنشاء item جديد
                         $newItem = ProjectItem::create([
@@ -715,17 +752,47 @@ public function store(Request $request)
                             'estimated_daily_qty' => $itemData['estimated_daily_qty'] ?? 0,
                             'completed_quantity' => 0,
                             'remaining_quantity' => $itemData['total_quantity'] ?? 0,
-                            'predecessor' => $itemData['predecessor'] ?? null,
+                            'predecessor' => null, // Will be set in second pass
                             'dependency_type' => $itemData['dependency_type'] ?? 'end_to_start',
                             'lag' => $itemData['lag'] ?? 0,
                             'notes' => $itemData['notes'] ?? null,
-                            'item_order' => $order++,
+                            'item_order' => $order,
                             'start_date' => $itemData['start_date'] ?? null,
                             'end_date' => $itemData['end_date'] ?? null,
                             'planned_end_date' => $itemData['end_date'] ?? null,
                         ]);
 
                         $existingItemIds[] = $newItem->id;
+                        $itemMapping[$itemKey] = $newItem->id;
+                    }
+                    
+                    $order++;
+                }
+                
+                // Second pass: Update predecessors with real project_item_ids
+                foreach ($validated['items'] as $itemKey => $itemData) {
+                    if (!empty($itemData['predecessor']) && isset($itemMapping[$itemKey])) {
+                        $projectItemId = $itemMapping[$itemKey];
+                        $predecessorTempId = $itemData['predecessor'];
+                        
+                        // Check if predecessor is a temporary ID (from form)
+                        if (isset($itemMapping[$predecessorTempId])) {
+                            // Convert temporary ID to real project_item_id
+                            $realPredecessorId = $itemMapping[$predecessorTempId];
+                            
+                            \Log::info('Update: Converting predecessor', [
+                                'project_item_id' => $projectItemId,
+                                'temp_predecessor_id' => $predecessorTempId,
+                                'real_predecessor_id' => $realPredecessorId
+                            ]);
+                            
+                            ProjectItem::where('id', $projectItemId)
+                                ->update(['predecessor' => $realPredecessorId]);
+                        } else if (is_numeric($predecessorTempId) && ProjectItem::where('id', $predecessorTempId)->exists()) {
+                            // Already a valid numeric project_item_id
+                            ProjectItem::where('id', $projectItemId)
+                                ->update(['predecessor' => $predecessorTempId]);
+                        }
                     }
                 }
 
@@ -1193,25 +1260,21 @@ public function store(Request $request)
                     ]);
                 }
 
-                // Second pass: Update predecessors using template_item_id
+                // Second pass: Update predecessors using work_item_id (not template_item_id)
                 foreach ($projectItems as $projectItem) {
                     if ($projectItem->predecessor && isset($itemMapping[$projectItem->predecessor])) {
                         $predecessorWorkItemId = $itemMapping[$projectItem->predecessor];
-                        $predecessorTemplateItemId = $templateItemMapping[$predecessorWorkItemId] ?? null;
+                        $currentTemplateItemId = $templateItemMapping[$projectItem->work_item_id];
                         
-                        if ($predecessorTemplateItemId) {
-                            $currentTemplateItemId = $templateItemMapping[$projectItem->work_item_id];
-                            
-                            \Log::info("Updating predecessor", [
-                                'current_template_item_id' => $currentTemplateItemId,
-                                'predecessor_template_item_id' => $predecessorTemplateItemId,
-                                'original_predecessor_project_item_id' => $projectItem->predecessor,
-                                'predecessor_work_item_id' => $predecessorWorkItemId
-                            ]);
-                            
-                            TemplateItem::where('id', $currentTemplateItemId)
-                                ->update(['predecessor' => $predecessorTemplateItemId]);
-                        }
+                        \Log::info("Updating predecessor", [
+                            'current_template_item_id' => $currentTemplateItemId,
+                            'predecessor_work_item_id' => $predecessorWorkItemId,
+                            'original_predecessor_project_item_id' => $projectItem->predecessor
+                        ]);
+                        
+                        // Store work_item_id as predecessor (not template_item_id)
+                        TemplateItem::where('id', $currentTemplateItemId)
+                            ->update(['predecessor' => $predecessorWorkItemId]);
                     }
                 }
 

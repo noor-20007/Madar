@@ -140,13 +140,12 @@
                                 <th style="width: 30px;">#</th>
                                 <th>{{ __('general.item_name') }}</th>
                                 <th>{{ __('general.notes') }}</th>
-                                <th>{{ __('general.total_quantity') }}</th>
+                                <th>{{ __('general.default_quantity') }}</th>
                                 <th>{{ __('general.estimated_daily_qty') }}</th>
-                                <th>{{ __('general.estimated_duration') }}</th>
+                                <th>{{ __('general.duration') }}</th>
                                 <th>{{ __('general.predecessor') }}</th>
                                 <th>{{ __('general.dependency_type') }}</th>
-                                <th>{{ __('general.lag') }} ({{ __('general.days') }})</th>
-
+                                <th>{{ __('general.lag') }}</th>
                                 <th>{{ __('general.actions') }}</th>
                             </tr>
                         </thead>
@@ -170,10 +169,26 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
+    <script src="{{ asset('js/template-predecessor-debug.js') }}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const workItems = @json($workItems);
             const templateItems = @json($project_template->items);
+            
+            console.log('=== Template Edit Page Loaded ===');
+            console.log('Work Items:', workItems.length);
+            console.log('Template Items:', templateItems.length);
+            console.log('Template Items Data:', templateItems.map(item => ({
+                id: item.id,
+                work_item_id: item.work_item_id,
+                predecessor: item.predecessor,
+                dependency_type: item.dependency_type,
+                lag: item.lag
+            })));
+            
+            // Make templateItems available globally for debugging
+            window.templateItems = templateItems;
+            window.workItems = workItems;
             const container = document.getElementById('selected-items-container');
             const weeklyHolidaysInput = document.getElementById('weekly_holidays_input');
             const weeklyHolidayCheckboxes = document.querySelectorAll('.weekly-holiday-checkbox');
@@ -328,23 +343,29 @@
                 setTimeout(() => {
                     const predecessorSelect = row.querySelector('.predecessor-select');
                     if (predecessorSelect && predecessor) {
-                        // Try to find the predecessor by work_item_id first
-                        const predecessorRow = document.querySelector(`tr[data-item-id="${predecessor}"]`);
-                        if (predecessorRow) {
+                        console.log('🔧 Setting initial predecessor for new item:', {
+                            item_id: itemId,
+                            predecessor: predecessor,
+                            dropdown_options: Array.from(predecessorSelect.options).map(opt => opt.value)
+                        });
+                        
+                        // البحث عن الخيار المناسب في القائمة المنسدلة
+                        const option = Array.from(predecessorSelect.options).find(opt => 
+                            opt.value == predecessor
+                        );
+                        
+                        if (option) {
+                            option.selected = true;
                             predecessorSelect.value = predecessor;
+                            console.log('✅ Initial predecessor set successfully');
                         } else {
-                            // If not found, try to find by template item id
-                            const allRows = container.querySelectorAll('tr[data-item-id]');
-                            for (let otherRow of allRows) {
-                                const hiddenId = otherRow.querySelector('input[name*="[id]"]');
-                                if (hiddenId && hiddenId.value == predecessor) {
-                                    predecessorSelect.value = otherRow.dataset.itemId;
-                                    break;
-                                }
-                            }
+                            console.warn('⚠️ Initial predecessor option not found:', {
+                                looking_for: predecessor,
+                                available: Array.from(predecessorSelect.options).map(opt => opt.value)
+                            });
                         }
                     }
-                }, 200);
+                }, 300); // Increased timeout
 
                 return row;
             }
@@ -519,11 +540,16 @@
             }
 
             function updatePredecessorsDropdowns() {
+                console.log('🔄 Updating all predecessor dropdowns');
                 const allRows = container.querySelectorAll('tr[data-item-id]');
+                
                 allRows.forEach(currentRow => {
                     const currentItemId = currentRow.dataset.itemId;
                     const predecessorSelect = currentRow.querySelector('.predecessor-select');
                     const currentValue = predecessorSelect.value;
+                    
+                    console.log('Updating dropdown for item:', currentItemId, 'Current value:', currentValue);
+                    
                     predecessorSelect.innerHTML = '<option value="">{{ __('general.none') }}</option>';
 
                     allRows.forEach(otherRow => {
@@ -532,15 +558,26 @@
                             const itemNameElement = otherRow.querySelector('td:nth-child(2) .fw-semibold');
                             const itemName = itemNameElement ? itemNameElement.textContent : `Item ${otherItemId}`;
                             const option = document.createElement('option');
-                            option.value = otherItemId;
+                            
+                            // استخدام work_item_id الفعلي بدلاً من الـ row id
+                            const workItemIdInput = otherRow.querySelector('input[name*="[work_item_id]"]');
+                            const workItemId = workItemIdInput ? workItemIdInput.value : otherItemId;
+                            
+                            option.value = workItemId;
                             option.textContent = itemName;
-                            if (currentValue === otherItemId) {
+                            
+                            // Use loose comparison (==) instead of strict (===)
+                            if (currentValue == workItemId) {
                                 option.selected = true;
+                                console.log('🟢 Re-selecting option:', workItemId, itemName);
                             }
+                            
                             predecessorSelect.appendChild(option);
                         }
                     });
                 });
+                
+                console.log('✅ Finished updating all dropdowns');
             }
 
             function updateWorkItemStyle(checkbox) {
@@ -569,6 +606,8 @@
             });
 
             // Load existing template items
+            console.log('Loading existing template items:', templateItems);
+            
             templateItems.forEach(templateItem => {
                 addItemToContainer(templateItem.work_item_id, templateItem);
                 const checkbox = document.querySelector(`input[value="${templateItem.work_item_id}"].work-item-checkbox`);
@@ -578,37 +617,61 @@
                 }
             });
             
-            // Set predecessors after all items are loaded
+            // Set predecessors after all items are loaded - INCREASED TIMEOUT
             setTimeout(() => {
+                console.log('=== Setting Predecessors ===');
                 updatePredecessorsDropdowns();
                 
                 templateItems.forEach(templateItem => {
                     if (templateItem.predecessor) {
+                        console.log('Processing predecessor for:', {
+                            work_item_id: templateItem.work_item_id,
+                            predecessor_work_item_id: templateItem.predecessor,
+                            template_item_id: templateItem.id
+                        });
+                        
                         const row = document.querySelector(`tr[data-item-id="${templateItem.work_item_id}"]`);
                         if (row) {
                             const predecessorSelect = row.querySelector('.predecessor-select');
                             if (predecessorSelect) {
-                                // Find predecessor template item by template_item_id
-                                const predecessorTemplateItem = templateItems.find(item => item.id == templateItem.predecessor);
-                                if (predecessorTemplateItem) {
-                                    // Set the predecessor using the work_item_id of the predecessor
-                                    predecessorSelect.value = predecessorTemplateItem.work_item_id;
-                                    console.log('Set predecessor:', {
+                                // البحث عن الـ predecessor في القائمة المنسدلة
+                                const options = Array.from(predecessorSelect.options);
+                                console.log('Available options in dropdown:', options.map(opt => ({value: opt.value, text: opt.textContent})));
+                                
+                                let predecessorFound = false;
+                                
+                                // البحث عن القيمة المطابقة
+                                options.forEach(option => {
+                                    if (option.value == templateItem.predecessor) {
+                                        option.selected = true;
+                                        predecessorSelect.value = templateItem.predecessor;
+                                        predecessorFound = true;
+                                        console.log('✅ Predecessor set successfully:', {
+                                            current_item: templateItem.work_item_id,
+                                            predecessor_work_item_id: templateItem.predecessor,
+                                            predecessor_name: option.textContent
+                                        });
+                                    }
+                                });
+                                
+                                if (!predecessorFound) {
+                                    console.error('❌ Predecessor not found in dropdown:', {
                                         current_item: templateItem.work_item_id,
-                                        predecessor_template_id: templateItem.predecessor,
-                                        predecessor_work_item_id: predecessorTemplateItem.work_item_id
-                                    });
-                                } else {
-                                    console.warn('Predecessor template item not found:', {
-                                        current_item: templateItem.work_item_id,
-                                        predecessor_id: templateItem.predecessor
+                                        looking_for_predecessor: templateItem.predecessor,
+                                        available_options: options.map(opt => ({value: opt.value, text: opt.textContent}))
                                     });
                                 }
+                            } else {
+                                console.error('❌ Predecessor select not found for row');
                             }
+                        } else {
+                            console.error('❌ Row not found for work_item_id:', templateItem.work_item_id);
                         }
                     }
                 });
-            }, 600);
+                
+                console.log('=== Finished Setting Predecessors ===');
+            }, 1000); // Increased timeout to ensure dropdowns are fully populated
 
             // Prevent form submission on Enter key
             document.getElementById('templateForm').addEventListener('keydown', function(e) {

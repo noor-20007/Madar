@@ -230,7 +230,6 @@
                             <tr>
                                 <th style="width: 30px;">#</th>
                                 <th>{{ __('general.item_name') }}</th>
-                                <th style="width: 150px;">{{ __('general.item_label') }}</th>
                                 <th style="width: 300px;">{{ __('general.notes') }}</th>
                                 <th >{{ __('general.total_quantity') }}</th>
                                 <th>{{ __('general.estimated_daily_qty') }}</th>
@@ -659,21 +658,7 @@
                             ${duplicateBadge}
                         </div>
                         ${category ? `<small class="text-muted d-block"><i class="fas fa-folder me-1"></i>${category}</small>` : ''}
-                        <small class="text-muted d-block">المدة الأساسية: ${baseDuration} أيام</small>
-                    </td>
-                    <td style="width: 200px;">
-                        <div class="input-group input-group-sm">
-                            <input type="text" name="items[${rowId}][item_label]"
-                                   class="form-control form-control-sm item-label-input"
-                                   placeholder="تسمية البند..."
-                                   value="${item?.item_label || suggestedLabel}">
-                            ${isDuplicate ? `<button type="button" class="btn btn-outline-secondary btn-sm auto-label-btn"
-                                    data-suggested="${suggestedLabel}"
-                                    title="ملء تلقائي">
-                                <i class="fas fa-magic"></i>
-                            </button>` : ''}
-                        </div>
-                        ${isDuplicate ? '<small class="text-warning"><i class="fas fa-exclamation-triangle"></i> بند مكرر - يُنصح بإضافة تسمية</small>' : '<small class="text-muted">اختياري</small>'}
+                        ${unit ? `<small class="text-muted d-block"><i class="fas fa-ruler me-1"></i>${unit}</small>` : ''}
                     </td>
                     <td style="width: 300px;">
                         <textarea name="items[${rowId}][notes]"
@@ -753,17 +738,6 @@
 
                 // Add event listeners
                 setupRowEventListeners(row, itemId, rowId);
-
-                // Add auto-label button listener
-                const autoLabelBtn = row.querySelector('.auto-label-btn');
-                if (autoLabelBtn) {
-                    autoLabelBtn.addEventListener('click', function() {
-                        const labelInput = row.querySelector('.item-label-input');
-                        const suggested = this.getAttribute('data-suggested');
-                        labelInput.value = suggested;
-                        labelInput.focus();
-                    });
-                }
 
                 // Trigger initial duration calculation
                 setTimeout(() => {
@@ -989,7 +963,6 @@
                 const originalEstimatedQty = originalRow.querySelector('.estimated-daily-qty').value;
                 const originalDuration = originalRow.querySelector('.duration-input').value;
                 const originalNotes = originalRow.querySelector('.notes-textarea').value;
-                const originalLabel = originalRow.querySelector('.item-label-input')?.value || '';
                 const originalLag = originalRow.querySelector('.lag-input').value;
 
                 row.innerHTML = `
@@ -1001,14 +974,7 @@
                         <input type="hidden" name="items[${newItemId}][work_item_id]" value="${itemId}">
                         <div class="fw-semibold">${name}</div>
                         ${category ? `<small class="text-muted d-block"><i class="fas fa-folder me-1"></i>${category}</small>` : ''}
-                        <small class="text-muted d-block">المدة الأساسية: ${baseDuration} أيام</small>
-                    </td>
-                    <td>
-                        <input type="text" name="items[${newItemId}][item_label]"
-                               class="form-control form-control-sm item-label-input"
-                               placeholder="مثال: الدور الأول، المرحلة 1..."
-                               value="${originalLabel}">
-                        <small class="text-muted">للتمييز بين البنود المكررة</small>
+                        ${unit ? `<small class="text-muted d-block"><i class="fas fa-ruler me-1"></i>${unit}</small>` : ''}
                     </td>
                     <td style="width: 300px;">
                         <textarea name="items[${newItemId}][notes]"
@@ -1520,7 +1486,6 @@
                         row.querySelector('.estimated-daily-qty').value = projectItem.estimated_daily_qty || 0;
                         row.querySelector('.duration-input').value = projectItem.duration || 0;
                         row.querySelector('.notes-textarea').value = projectItem.notes || '';
-                        row.querySelector('.item-label-input').value = projectItem.item_label || '';
                         row.querySelector('.lag-input').value = projectItem.lag || 0;
 
                         // Set dependency type
@@ -1562,11 +1527,25 @@
                             if (row) {
                                 const predecessorSelect = row.querySelector('.predecessor-select');
                                 if (predecessorSelect) {
-                                    const predecessorRowId = `project_${projectItem.predecessor}`;
-
-                                    // Direct assignment
-                                    predecessorSelect.value = predecessorRowId;
-                                    console.log(`Set predecessor for ${currentRowId}: ${predecessorRowId}`);
+                                    // Try to find predecessor by project_item_id first
+                                    let predecessorRowId = `project_${projectItem.predecessor}`;
+                                    let option = predecessorSelect.querySelector(`option[value="${predecessorRowId}"]`);
+                                    
+                                    if (!option) {
+                                        // If not found, try to find by work_item_id (for templates)
+                                        const predecessorProjectItem = projectItems.find(p => p.id == projectItem.predecessor);
+                                        if (predecessorProjectItem) {
+                                            predecessorRowId = `project_${predecessorProjectItem.id}`;
+                                            option = predecessorSelect.querySelector(`option[value="${predecessorRowId}"]`);
+                                        }
+                                    }
+                                    
+                                    if (option) {
+                                        predecessorSelect.value = predecessorRowId;
+                                        console.log(`✅ Set predecessor for ${currentRowId}: ${predecessorRowId}`);
+                                    } else {
+                                        console.warn(`⚠️ Could not find predecessor option for ${currentRowId}, predecessor: ${projectItem.predecessor}`);
+                                    }
                                 }
                             }
                         }
@@ -2147,10 +2126,5 @@
         .auto-label-btn:hover {
             background-color: #ffc107 !important;
             color: white !important;
-        }
-
-        .item-label-input:focus {
-            border-color: #ffc107 !important;
-            box-shadow: 0 0 0 0.2rem rgba(255, 193, 7, 0.25) !important;
         }
     </style>

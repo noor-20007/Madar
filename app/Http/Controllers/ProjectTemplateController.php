@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use App\Models\WorkItem;
 use App\Models\WorkItemCategory;
 use App\Models\ProjectType;
+use Illuminate\Support\Facades\Log;
 
 class ProjectTemplateController extends Controller
 {
@@ -18,7 +19,7 @@ class ProjectTemplateController extends Controller
         $this->middleware('can:project-templates-create')->only(['create', 'store']);
         $this->middleware('can:project-templates-edit')->only(['edit', 'update']);
         $this->middleware('can:project-templates-delete')->only('destroy');
-        $this->middleware('can:project-templates-view')->only('show');
+        $this->middleware('can:project-templates-view')->only(['show', 'debugPredecessors']);
     }
 
     public function index()
@@ -108,16 +109,14 @@ class ProjectTemplateController extends Controller
                 $workItemToTemplateItemMap[$item['work_item_id']] = $templateItem->id;
             }
             
-            // Second pass: Update predecessors using template_item_id
+            // Second pass: Update predecessors using work_item_id (not template_item_id)
             foreach ($validated['items'] as $item) {
                 if (!empty($item['predecessor']) && isset($workItemToTemplateItemMap[$item['work_item_id']])) {
                     $currentTemplateItemId = $workItemToTemplateItemMap[$item['work_item_id']];
-                    $predecessorTemplateItemId = $workItemToTemplateItemMap[$item['predecessor']] ?? null;
                     
-                    if ($predecessorTemplateItemId) {
-                        TemplateItem::where('id', $currentTemplateItemId)
-                            ->update(['predecessor' => $predecessorTemplateItemId]);
-                    }
+                    // Store work_item_id as predecessor (not template_item_id)
+                    TemplateItem::where('id', $currentTemplateItemId)
+                        ->update(['predecessor' => $item['predecessor']]);
                 }
             }
         });
@@ -142,7 +141,7 @@ public function show(ProjectTemplate $project_template)
         },
         'items.workItem.category',
         'projectType',
-        'items.predecessorItem.workItem'
+        'items.predecessorWorkItem'
     ]);
 
     return view('project_templates.show', compact('project_template'));
@@ -237,16 +236,14 @@ public function show(ProjectTemplate $project_template)
                 }
             }
 
-            // Second pass: Update predecessors using template_item_id
+            // Second pass: Update predecessors using work_item_id (not template_item_id)
             foreach ($validated['items'] as $item) {
                 if (!empty($item['predecessor']) && isset($workItemToTemplateItemMap[$item['work_item_id']])) {
                     $currentTemplateItemId = $workItemToTemplateItemMap[$item['work_item_id']];
-                    $predecessorTemplateItemId = $workItemToTemplateItemMap[$item['predecessor']] ?? null;
                     
-                    if ($predecessorTemplateItemId) {
-                        TemplateItem::where('id', $currentTemplateItemId)
-                            ->update(['predecessor' => $predecessorTemplateItemId]);
-                    }
+                    // Store work_item_id as predecessor (not template_item_id)
+                    TemplateItem::where('id', $currentTemplateItemId)
+                        ->update(['predecessor' => $item['predecessor']]);
                 }
             }
 
@@ -270,6 +267,57 @@ public function show(ProjectTemplate $project_template)
         return redirect()
             ->route('project-templates.index')
             ->with('success', 'تم حذف القالب بنجاح.');
+    }
+    
+    /**
+     * Debug and fix predecessor issues in templates
+     */
+    public function debugPredecessors(ProjectTemplate $project_template)
+    {
+        $items = $project_template->items()->with('workItem')->get();
+        $debug = [];
+        
+        foreach ($items as $item) {
+            $predecessorInfo = null;
+            
+            if ($item->predecessor) {
+                // البحث عن الـ predecessor في نفس الـ template
+                $predecessorItem = $items->where('work_item_id', $item->predecessor)->first();
+                
+                if ($predecessorItem) {
+                    $predecessorInfo = [
+                        'found_in_template' => true,
+                        'predecessor_name' => $predecessorItem->workItem->name ?? 'Unknown',
+                        'predecessor_work_item_id' => $predecessorItem->work_item_id
+                    ];
+                } else {
+                    // البحث في WorkItems مباشرة
+                    $workItem = \App\Models\WorkItem::find($item->predecessor);
+                    $predecessorInfo = [
+                        'found_in_template' => false,
+                        'predecessor_name' => $workItem->name ?? 'Not Found',
+                        'predecessor_work_item_id' => $item->predecessor,
+                        'exists_in_work_items' => $workItem ? true : false
+                    ];
+                }
+            }
+            
+            $debug[] = [
+                'template_item_id' => $item->id,
+                'work_item_id' => $item->work_item_id,
+                'work_item_name' => $item->workItem->name ?? 'Unknown',
+                'predecessor' => $item->predecessor,
+                'predecessor_info' => $predecessorInfo
+            ];
+        }
+        
+        return response()->json([
+            'template_id' => $project_template->id,
+            'template_name' => $project_template->name,
+            'total_items' => $items->count(),
+            'items_with_predecessors' => $items->where('predecessor', '!=', null)->count(),
+            'debug_info' => $debug
+        ]);
     }
 
     public function items(ProjectTemplate $project_template)
@@ -306,11 +354,24 @@ public function show(ProjectTemplate $project_template)
 
         $templateData = $templateItems
             ->groupBy('workItem.category.name')
-            ->map(function($items, $categoryName) {
+            ->map(function($items, $categoryName) use ($templateItems) {
                 return [
                     'category_name' => $categoryName,
-                    'items' => $items->map(function($item) {
+                    'items' => $items->map(function($item) use ($templateItems) {
                         $predecessor = $item->predecessor;
+                        $predecessorName = null;
+                        
+                        // البحث عن اسم الـ predecessor
+                        if ($predecessor) {
+                            $predecessorItem = $templateItems->where('work_item_id', $predecessor)->first();
+                            if ($predecessorItem && $predecessorItem->workItem) {
+                                $predecessorName = $predecessorItem->workItem->name;
+                            } else {
+                                // البحث مباشرة في WorkItem
+                                $workItem = \App\Models\WorkItem::find($predecessor);
+                                $predecessorName = $workItem ? $workItem->name : null;
+                            }
+                        }
                         
                         return [
                             'work_item_id' => $item->work_item_id,
@@ -319,6 +380,7 @@ public function show(ProjectTemplate $project_template)
                             'estimated_daily_qty' => $item->estimated_daily_qty,
                             'duration' => $item->duration,
                             'predecessor' => $predecessor,
+                            'predecessor_name' => $predecessorName,
                             'dependency_type' => $item->dependency_type,
                             'lag' => $item->lag,
                             'notes' => $item->notes,
@@ -350,7 +412,8 @@ public function show(ProjectTemplate $project_template)
 
         $project = \App\Models\Project::with('items.workItem')->findOrFail($validated['project_id']);
 
-        DB::transaction(function () use ($validated, $project) {
+        $template = null;
+        DB::transaction(function () use ($validated, $project, &$template) {
             $template = ProjectTemplate::create([
                 'name' => $validated['name'],
                 'description' => $validated['description'],
@@ -362,11 +425,20 @@ public function show(ProjectTemplate $project_template)
                 'working_zone' => $project->working_zone,
             ]);
 
-            // Create a mapping of project_item_id to work_item_id for predecessor conversion
-            $itemMapping = [];
+            // Create mappings for predecessor conversion
+            $itemMapping = []; // project_item_id => work_item_id
+            $workItemMapping = []; // work_item_id => project_item_id
+            
             foreach ($project->items as $item) {
                 $itemMapping[$item->id] = $item->work_item_id;
+                $workItemMapping[$item->work_item_id] = $item->id;
             }
+            
+            \Log::info('Project item mappings created', [
+                'project_id' => $project->id,
+                'total_items' => count($itemMapping),
+                'item_mapping' => $itemMapping
+            ]);
 
             // First pass: Create all template items without predecessors
             $templateItemMapping = []; // Maps work_item_id to template_item_id
@@ -385,25 +457,53 @@ public function show(ProjectTemplate $project_template)
                 $templateItemMapping[$item->work_item_id] = $templateItem->id;
             }
 
-            // Second pass: Update predecessors using template_item_id
+            // Second pass: Update predecessors using work_item_id (not template_item_id)
             foreach ($project->items as $item) {
-                if ($item->predecessor && isset($itemMapping[$item->predecessor])) {
-                    $predecessorWorkItemId = $itemMapping[$item->predecessor];
-                    $predecessorTemplateItemId = $templateItemMapping[$predecessorWorkItemId] ?? null;
+                if ($item->predecessor) {
+                    $currentTemplateItemId = $templateItemMapping[$item->work_item_id];
                     
-                    if ($predecessorTemplateItemId) {
-                        $currentTemplateItemId = $templateItemMapping[$item->work_item_id];
+                    // Get predecessor work_item_id from project item mapping
+                    if (isset($itemMapping[$item->predecessor])) {
+                        $predecessorWorkItemId = $itemMapping[$item->predecessor];
                         
-                        TemplateItem::where('id', $currentTemplateItemId)
-                            ->update(['predecessor' => $predecessorTemplateItemId]);
+                        // Verify that the predecessor work item exists in the template
+                        if (isset($templateItemMapping[$predecessorWorkItemId])) {
+                            // Store work_item_id as predecessor
+                            TemplateItem::where('id', $currentTemplateItemId)
+                                ->update(['predecessor' => $predecessorWorkItemId]);
+                            
+                            \Log::info('Template predecessor set successfully', [
+                                'current_work_item_id' => $item->work_item_id,
+                                'predecessor_work_item_id' => $predecessorWorkItemId,
+                                'project_predecessor_id' => $item->predecessor
+                            ]);
+                        } else {
+                            \Log::warning('Predecessor work item not in template', [
+                                'current_work_item_id' => $item->work_item_id,
+                                'predecessor_work_item_id' => $predecessorWorkItemId
+                            ]);
+                        }
+                    } else {
+                        \Log::warning('Predecessor project item not found', [
+                            'current_work_item_id' => $item->work_item_id,
+                            'predecessor_project_item_id' => $item->predecessor
+                        ]);
                     }
                 }
             }
         });
 
+        $createdTemplate = ProjectTemplate::with('items')->find($template->id);
+        $itemsWithPredecessors = $createdTemplate->items->where('predecessor', '!=', null)->count();
+        
         return response()->json([
             'success' => true,
-            'message' => 'تم إنشاء القالب بنجاح'
+            'message' => 'تم إنشاء القالب بنجاح',
+            'debug' => [
+                'template_id' => $template->id,
+                'total_items' => $createdTemplate->items->count(),
+                'items_with_predecessors' => $itemsWithPredecessors
+            ]
         ]);
     }
 }

@@ -659,6 +659,7 @@ button:focus,
                                 <thead class="table-light">
                                     <tr>
                                         <th>{{ __('general.work_item') }}</th>
+                                        <th>{{ __('general.predecessor') }}</th>
                                         <th class="text-end">{{ __('general.progress') }}</th>
                                         <th class="text-end">{{ __('general.completed') }}</th>
                                         <th class="text-end">{{ __('general.remaining') }}</th>
@@ -689,6 +690,28 @@ button:focus,
                                                 </div>
                                             </div>
                                         </td>
+                                        <td class="align-middle">
+                                            @if($item->predecessor)
+                                                @php
+                                                    $predecessorItem = $project->items->find($item->predecessor);
+                                                @endphp
+                                                @if($predecessorItem)
+                                                    <span class="badge bg-secondary">{{ $predecessorItem->workItem->name }}</span>
+                                                    @if($item->dependency_type == 'start_to_start')
+                                                        <small class="text-muted d-block">{{ __('general.start_to_start') }}</small>
+                                                    @else
+                                                        <small class="text-muted d-block">{{ __('general.end_to_start') }}</small>
+                                                    @endif
+                                                    @if($item->lag != 0)
+                                                        <small class="text-info d-block">{{ __('general.lag') }}: {{ $item->lag }} {{ __('general.days') }}</small>
+                                                    @endif
+                                                @else
+                                                    <span class="text-muted">{{ __('general.predecessor_not_found') }}</span>
+                                                @endif
+                                            @else
+                                                <span class="text-muted">{{ __('general.none') }}</span>
+                                            @endif
+                                        </td>
                                         <td class="fw-bold text-end align-middle">{{ number_format($item->completion_percentage, 1) }}%</td>
                                         <td class="text-end align-middle">{{ number_format($item->completed_quantity) }} {{ $item->workItem->unit }}</td>
                                         <td class="text-end align-middle">{{ number_format($item->remaining_quantity) }} {{ $item->workItem->unit }}</td>
@@ -698,6 +721,7 @@ button:focus,
                                 <tfoot class="table-group-divider">
                                     <tr class="pivot-highlight">
                                         <td><strong>{{ __('general.total') }}</strong></td>
+                                        <td></td>
                                         <td class="fw-bold text-end">{{ number_format($overallProgress, 1) }}%</td>
                                         <td class="text-end">{{ number_format($project->items->sum('completed_quantity')) }}</td>
                                         <td class="text-end">{{ number_format($project->items->sum('remaining_quantity')) }}</td>

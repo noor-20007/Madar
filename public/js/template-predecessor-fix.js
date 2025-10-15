@@ -132,7 +132,7 @@ function loadTemplateItemsWithPredecessorFix(templateData, templateId) {
             window.updatePredecessorsDropdowns();
         }
         
-        // Set predecessor values
+        // Set predecessor values - now predecessor is work_item_id, need to find corresponding row_id
         predecessorMappings.forEach((predecessorWorkItemId, currentWorkItemId) => {
             const currentRowId = workItemToRowMapping.get(currentWorkItemId);
             const predecessorRowId = workItemToRowMapping.get(predecessorWorkItemId);
@@ -144,8 +144,12 @@ function loadTemplateItemsWithPredecessorFix(templateData, templateId) {
                 if (currentRow) {
                     const predecessorSelect = currentRow.querySelector('.predecessor-select');
                     if (predecessorSelect) {
+                        // Set the predecessor to the row_id that corresponds to the work_item_id
                         predecessorSelect.value = predecessorRowId;
                         console.log(`✅ Successfully set predecessor: ${predecessorRowId}`);
+                        
+                        // Trigger change event to update dependencies
+                        predecessorSelect.dispatchEvent(new Event('change'));
                     } else {
                         console.warn('⚠️ Predecessor select not found in row');
                     }

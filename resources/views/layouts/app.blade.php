@@ -165,33 +165,76 @@
         /* Sidebar transition */
         .sidebar {
             transition: all 0.3s ease;
+            overflow: hidden;
         }
 
         .sidebar.collapsed {
-            margin-left: -100%;
+            width: 60px !important;
+            min-width: 60px !important;
         }
 
-        [dir="rtl"] .sidebar.collapsed {
-            margin-right: -100%;
-            margin-left: 0;
+        .sidebar.collapsed .nav-link span,
+        .sidebar.collapsed .sidebar-header h6,
+        .sidebar.collapsed .sidebar-close-btn {
+            display: none;
+        }
+        
+        .sidebar.collapsed .sidebar-expand-btn {
+            display: block !important;
         }
 
-        /* Main content expansion when sidebar is closed */
+        .sidebar.collapsed .nav-link {
+            justify-content: center;
+            padding: 12px 0;
+            margin: 5px;
+            border-radius: 8px;
+            position: relative;
+        }
+
+        .sidebar.collapsed .nav-link i {
+            margin-right: 0;
+            font-size: 20px;
+        }
+
+        /* Tooltip for collapsed sidebar */
+        .sidebar.collapsed .nav-link:hover::after {
+            content: attr(data-title);
+            position: absolute;
+            left: 70px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #333;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 14px;
+            white-space: nowrap;
+            z-index: 1000;
+            opacity: 0.9;
+        }
+
+        [dir="rtl"] .sidebar.collapsed .nav-link:hover::after {
+            left: auto;
+            right: 70px;
+        }
+        
+        .sidebar-expand-btn {
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        /* Main content expansion when sidebar is collapsed */
         .main-content {
             transition: all 0.3s ease;
         }
         
         .main-content.expanded {
-            flex: 0 0 100% !important;
-            max-width: 100% !important;
-            width: 100% !important;
-            margin-left: 0 !important;
-            margin-right: 0 !important;
+            flex: 0 0 calc(100% - 60px) !important;
+            max-width: calc(100% - 60px) !important;
         }
         
         [dir="rtl"] .main-content.expanded {
-            margin-right: 0 !important;
-            margin-left: 0 !important;
+            flex: 0 0 calc(100% - 60px) !important;
+            max-width: calc(100% - 60px) !important;
         }
         
         /* Container adjustments when sidebar is closed */
@@ -221,15 +264,26 @@
                 width: 280px;
                 z-index: 1050;
                 transition: left 0.3s ease;
+                height: 100vh;
             }
             
             .sidebar.show {
                 left: 0;
             }
             
+            .sidebar.collapsed {
+                left: -100% !important;
+                width: 280px !important;
+            }
+            
             #mainContent {
                 margin-left: 0 !important;
                 width: 100% !important;
+            }
+            
+            .main-content.expanded {
+                flex: 0 0 100% !important;
+                max-width: 100% !important;
             }
         }
 
@@ -238,13 +292,7 @@
 <body >
     @include('layouts.navbar')
 
-    {{-- زر فتح الـ Sidebar (عائم) --}}
-    <button type="button" class="btn btn-primary sidebar-toggle-btn" id="sidebarToggleBtn" 
-            onclick="toggleSidebar()" 
-            title="{{ __('general.open_sidebar') }}" 
-            style="display: none;">
-        <i class="fas fa-bars"></i>
-    </button>
+
 
     <div class="container-fluid" id="mainContainer">
         <div class="row">
@@ -290,50 +338,46 @@
         // Toggle Sidebar Function
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebarMenu');
-            const toggleBtn = document.getElementById('sidebarToggleBtn');
             const mainContent = document.getElementById('mainContent');
-            const mainContainer = document.getElementById('mainContainer');
+            const isMobile = window.innerWidth <= 768;
             
-            if (sidebar.classList.contains('show')) {
-                // Close sidebar
-                sidebar.classList.remove('show');
-                sidebar.classList.add('collapsed');
-                mainContent.classList.add('expanded');
-                mainContainer.classList.add('sidebar-closed');
-                toggleBtn.style.display = 'flex';
-                
-                // Save state to localStorage
-                localStorage.setItem('sidebarState', 'closed');
+            if (isMobile) {
+                // Mobile behavior
+                if (sidebar.classList.contains('show')) {
+                    sidebar.classList.remove('show');
+                } else {
+                    sidebar.classList.add('show');
+                }
             } else {
-                // Open sidebar
-                sidebar.classList.add('show');
-                sidebar.classList.remove('collapsed');
-                mainContent.classList.remove('expanded');
-                mainContainer.classList.remove('sidebar-closed');
-                toggleBtn.style.display = 'none';
-                
-                // Save state to localStorage
-                localStorage.setItem('sidebarState', 'open');
+                // Desktop behavior
+                if (sidebar.classList.contains('collapsed')) {
+                    sidebar.classList.remove('collapsed');
+                    mainContent.classList.remove('expanded');
+                    localStorage.setItem('sidebarState', 'open');
+                } else {
+                    sidebar.classList.add('collapsed');
+                    mainContent.classList.add('expanded');
+                    localStorage.setItem('sidebarState', 'closed');
+                }
             }
         }
 
         // Restore sidebar state on page load
         document.addEventListener('DOMContentLoaded', function() {
             const sidebar = document.getElementById('sidebarMenu');
-            const toggleBtn = document.getElementById('sidebarToggleBtn');
             const mainContent = document.getElementById('mainContent');
-            const mainContainer = document.getElementById('mainContainer');
             const savedState = localStorage.getItem('sidebarState');
+            const isMobile = window.innerWidth <= 768;
             
-            if (savedState === 'closed') {
+            if (isMobile) {
+                // Mobile: sidebar hidden by default
                 sidebar.classList.remove('show');
-                sidebar.classList.add('collapsed');
-                mainContent.classList.add('expanded');
-                mainContainer.classList.add('sidebar-closed');
-                toggleBtn.style.display = 'flex';
             } else {
-                // Default: open
-                sidebar.classList.add('show');
+                // Desktop: restore saved state
+                if (savedState === 'closed') {
+                    sidebar.classList.add('collapsed');
+                    mainContent.classList.add('expanded');
+                }
             }
         });
     </script>

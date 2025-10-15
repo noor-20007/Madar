@@ -1,5 +1,9 @@
 <nav class="main-header navbar navbar-expand-sm navbar-light bg-light">
     <div class="container-fluid">
+        <button class="btn btn-outline-primary me-3 d-md-none" onclick="toggleSidebar()" title="{{ __('general.toggle_sidebar') }}">
+            <i class="fas fa-bars"></i>
+        </button>
+
         <a class="navbar-brand" href="{{ url('/') }}">
             <i class="fas fa-hard-hat me-2"></i> {{ __('general.system_name') }}
         </a>
@@ -12,11 +16,13 @@
         <div class="collapse navbar-collapse " id="navbarNav">
             <ul
                 class="navbar-nav {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'ar' ? 'me-auto' : 'ms-auto' }}">
+                @can('dailyprogress-create')
                 <li class="nav-item">
                     <a class="nav-link text-dark" href="{{ route('daily-progress.create') }}">
                         <i class="fas fa-calendar-day me-2"></i> {{ __('general.daily_progress') }}
                     </a>
                 </li>
+                @endcan
             </ul>
 
             <ul class="navbar-nav">

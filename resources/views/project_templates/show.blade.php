@@ -58,6 +58,11 @@
                                    class="btn btn-warning btn-lg px-4 rounded-pill">
                                     <i class="fas fa-edit me-2"></i>{{ __('general.edit') }}
                                 </a>
+                                @if(app()->environment(['local', 'testing']))
+                                <button type="button" class="btn btn-info btn-lg px-4 rounded-pill" onclick="debugPredecessors()">
+                                    <i class="fas fa-bug me-2"></i>تشخيص Predecessors
+                                </button>
+                                @endif
                                 <a href="{{ route('project-templates.index') }}"
                                    class="btn btn-outline-secondary btn-lg px-4 rounded-pill">
                                     <i class="fas fa-arrow-left me-2"></i>{{ __('general.back') }}
@@ -195,25 +200,29 @@
                                                 </span>
                                             </td>
                                             <td class="text-center">
-                                                @if($item->predecessor && !empty($item->predecessor) && $item->predecessor !== 'null')
+                                                @if($item->predecessor)
                                                     @php
-                                                        // إذا كان predecessor رقم، ابحث عن العنصر بهذا الترتيب
-                                                        if(is_numeric($item->predecessor)) {
-                                                            $predecessorItem = $project_template->items->firstWhere('item_order', (int)$item->predecessor - 1);
-                                                        } else {
-                                                            // إذا كان ID، ابحث بالـ ID
-                                                            $predecessorItem = $project_template->items->firstWhere('id', $item->predecessor);
+                                                        // البحث عن الـ predecessor في نفس الـ template
+                                                        $predecessorItem = $project_template->items->where('work_item_id', $item->predecessor)->first();
+                                                        $predecessorWorkItem = $predecessorItem ? $predecessorItem->workItem : null;
+                                                        
+                                                        // إذا لم نجد في الـ template، ابحث مباشرة في WorkItem
+                                                        if (!$predecessorWorkItem) {
+                                                            $predecessorWorkItem = \App\Models\WorkItem::find($item->predecessor);
                                                         }
                                                     @endphp
-                                                    @if($predecessorItem)
+                                                    
+                                                    @if($predecessorWorkItem)
                                                         <span class="badge bg-info text-white px-3 py-2"
                                                               data-bs-toggle="tooltip"
-                                                              title="{{ $predecessorItem->workItem->name ?? 'N/A' }}">
-                                                            <i class="fas fa-link me-1"></i>{{ is_numeric($item->predecessor) ? '#' . $item->predecessor : 'ID: ' . $item->predecessor }}
+                                                              title="{{ $predecessorWorkItem->name }}">
+                                                            <i class="fas fa-link me-1"></i>{{ $predecessorWorkItem->name }}
                                                         </span>
                                                     @else
-                                                        <span class="badge bg-warning text-dark px-3 py-2">
-                                                            <i class="fas fa-exclamation-triangle me-1"></i>{{ $item->predecessor }}
+                                                        <span class="badge bg-warning text-dark px-3 py-2"
+                                                              data-bs-toggle="tooltip"
+                                                              title="Work Item ID: {{ $item->predecessor }}">
+                                                            <i class="fas fa-exclamation-triangle me-1"></i>ID: {{ $item->predecessor }}
                                                         </span>
                                                     @endif
                                                 @else
@@ -363,6 +372,97 @@ document.addEventListener('DOMContentLoaded', function() {
     const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]')
     const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl))
 });
+
+// Debug function for predecessors
+function debugPredecessors() {
+    fetch('{{ route('project-templates.debug-predecessors', $project_template) }}')
+        .then(response => response.json())
+        .then(data => {
+            console.log('Predecessor Debug Results:', data);
+            
+            // عرض النتائج في modal
+            const modal = document.createElement('div');
+            modal.className = 'modal fade';
+            modal.innerHTML = `
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">تشخيص Predecessors - ${data.template_name}</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="row mb-3">
+                                <div class="col-md-4">
+                                    <div class="card bg-primary text-white">
+                                        <div class="card-body text-center">
+                                            <h3>${data.total_items}</h3>
+                                            <p class="mb-0">إجمالي العناصر</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card bg-info text-white">
+                                        <div class="card-body text-center">
+                                            <h3>${data.items_with_predecessors}</h3>
+                                            <p class="mb-0">عناصر لها predecessors</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>اسم العنصر</th>
+                                            <th>Work Item ID</th>
+                                            <th>Predecessor ID</th>
+                                            <th>Predecessor Name</th>
+                                            <th>الحالة</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${data.debug_info.map(item => `
+                                            <tr>
+                                                <td>${item.work_item_name}</td>
+                                                <td>${item.work_item_id}</td>
+                                                <td>${item.predecessor || '-'}</td>
+                                                <td>${item.predecessor_info?.predecessor_name || '-'}</td>
+                                                <td>
+                                                    ${item.predecessor_info ? 
+                                                        (item.predecessor_info.found_in_template ? 
+                                                            '<span class="badge bg-success">موجود في القالب</span>' : 
+                                                            '<span class="badge bg-warning">غير موجود في القالب</span>'
+                                                        ) : 
+                                                        '<span class="badge bg-secondary">لا يوجد predecessor</span>'
+                                                    }
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            const bootstrapModal = new bootstrap.Modal(modal);
+            bootstrapModal.show();
+            
+            // حذف الـ modal بعد إغلاقه
+            modal.addEventListener('hidden.bs.modal', () => {
+                document.body.removeChild(modal);
+            });
+        })
+        .catch(error => {
+            console.error('Error debugging predecessors:', error);
+            alert('حدث خطأ أثناء تشخيص الـ predecessors');
+        });
+}
 </script>
 @endpush
 

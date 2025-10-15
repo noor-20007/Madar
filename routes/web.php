@@ -66,6 +66,11 @@ Route::get('project-templates/{project_template}/items', [ProjectTemplateControl
 Route::get('project-templates/{project_template}/data', [ProjectTemplateController::class, 'getTemplateData'])
     ->name('project-templates.data');
 
+// Debug predecessors in template
+Route::get('project-templates/{project_template}/debug-predecessors', [ProjectTemplateController::class, 'debugPredecessors'])
+    ->name('project-templates.debug-predecessors')
+    ->middleware('can:project-templates-view');
+
 // Save project as template (temporarily without middleware for testing)
 Route::post('/projects/{project}/save-as-template', [ProjectController::class, 'saveAsTemplate'])
     ->name('projects.save-as-template');
