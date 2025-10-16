@@ -927,4 +927,6 @@ return [
     'load_more_results' => 'Load More Results',
     'item_added' => 'Item Added',
     'search_error' => 'Search Error',
+    'save-as-template' => 'Save as Template',
+    'copy' => 'Copy',
 ];

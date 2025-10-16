@@ -713,58 +713,36 @@ public function store(Request $request)
                 $itemMapping = []; // Map temporary IDs or array keys to real project_item IDs
                 $order = 0;
 
-                // First pass: Create/update items without predecessors
+                // حذف جميع البنود الحالية أولاً لتجنب التداخل
+                $project->items()->delete();
+                
+                // First pass: Create all items without predecessors
                 foreach ($validated['items'] as $itemKey => $itemData) {
                     // تخطي البنود الفارغة في حالة المسودة
                     if ($isDraft && empty($itemData['work_item_id'])) {
                         continue;
                     }
 
-                    // البحث عن item موجود بنفس work_item_id أو إنشاء جديد
-                    $projectItem = $project->items()
-                        ->where('work_item_id', $itemData['work_item_id'])
-                        ->first();
+                    // إنشاء item جديد دائماً (بعد حذف القديمة)
+                    $newItem = ProjectItem::create([
+                        'project_id' => $project->id,
+                        'work_item_id' => $itemData['work_item_id'],
+                        'total_quantity' => $itemData['total_quantity'] ?? 0,
+                        'estimated_daily_qty' => $itemData['estimated_daily_qty'] ?? 0,
+                        'completed_quantity' => 0,
+                        'remaining_quantity' => $itemData['total_quantity'] ?? 0,
+                        'predecessor' => null, // Will be set in second pass
+                        'dependency_type' => $itemData['dependency_type'] ?? 'end_to_start',
+                        'lag' => $itemData['lag'] ?? 0,
+                        'notes' => $itemData['notes'] ?? null,
+                        'item_order' => $order,
+                        'start_date' => $itemData['start_date'] ?? null,
+                        'end_date' => $itemData['end_date'] ?? null,
+                        'planned_end_date' => $itemData['end_date'] ?? null,
+                    ]);
 
-                    if ($projectItem) {
-                        // تحديث الـ item الموجود مع الحفاظ على completed_quantity
-                        $projectItem->update([
-                            'total_quantity' => $itemData['total_quantity'] ?? 0,
-                            'estimated_daily_qty' => $itemData['estimated_daily_qty'] ?? 0,
-                            'remaining_quantity' => max(($itemData['total_quantity'] ?? 0) - $projectItem->completed_quantity, 0),
-                            'predecessor' => null, // Will be set in second pass
-                            'dependency_type' => $itemData['dependency_type'] ?? 'end_to_start',
-                            'lag' => $itemData['lag'] ?? 0,
-                            'notes' => $itemData['notes'] ?? null,
-                            'item_order' => $order,
-                            'start_date' => $itemData['start_date'] ?? null,
-                            'end_date' => $itemData['end_date'] ?? null,
-                            'planned_end_date' => $itemData['end_date'] ?? null,
-                        ]);
-
-                        $existingItemIds[] = $projectItem->id;
-                        $itemMapping[$itemKey] = $projectItem->id;
-                    } else {
-                        // إنشاء item جديد
-                        $newItem = ProjectItem::create([
-                            'project_id' => $project->id,
-                            'work_item_id' => $itemData['work_item_id'],
-                            'total_quantity' => $itemData['total_quantity'] ?? 0,
-                            'estimated_daily_qty' => $itemData['estimated_daily_qty'] ?? 0,
-                            'completed_quantity' => 0,
-                            'remaining_quantity' => $itemData['total_quantity'] ?? 0,
-                            'predecessor' => null, // Will be set in second pass
-                            'dependency_type' => $itemData['dependency_type'] ?? 'end_to_start',
-                            'lag' => $itemData['lag'] ?? 0,
-                            'notes' => $itemData['notes'] ?? null,
-                            'item_order' => $order,
-                            'start_date' => $itemData['start_date'] ?? null,
-                            'end_date' => $itemData['end_date'] ?? null,
-                            'planned_end_date' => $itemData['end_date'] ?? null,
-                        ]);
-
-                        $existingItemIds[] = $newItem->id;
-                        $itemMapping[$itemKey] = $newItem->id;
-                    }
+                    $existingItemIds[] = $newItem->id;
+                    $itemMapping[$itemKey] = $newItem->id;
                     
                     $order++;
                 }
@@ -796,15 +774,7 @@ public function store(Request $request)
                     }
                 }
 
-                // حذف البنود التي لم تعد موجودة في البيانات الجديدة
-                if (!empty($existingItemIds)) {
-                    $project->items()
-                        ->whereNotIn('id', $existingItemIds)
-                        ->delete();
-                } elseif (!$isDraft) {
-                    // إذا لم تكن مسودة ولم توجد بنود جديدة، نحذف كل البنود
-                    $project->items()->delete();
-                }
+                // لا حاجة لحذف البنود هنا لأننا حذفناها في البداية
             } elseif (!$isDraft) {
                 // للتحديث العادي فقط، إذا لم يتم إرسال بنود نحذف البنود الحالية
                 $project->items()->delete();

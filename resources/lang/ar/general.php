@@ -878,4 +878,15 @@ return [
     'load_more_results' => 'تحميل المزيد',
     'item_added' => 'تم إضافة البند',
     'search_error' => 'خطأ في البحث',
+    
+    // مفاتيح مفقودة من الملف الإنجليزي
+    'today' => 'اليوم',
+    'deadline' => 'الموعد النهائي',
+    'projects_overview' => 'نظرة عامة على المشاريع',
+    'project-templates' => 'قوالب المشاريع',
+    'notes' => 'ملاحظات',
+    'logout' => 'تسجيل الخروج',
+    'results' => 'نتائج',
+    'save-as-template' => 'حفظ كقالب',
+    'copy' => 'نسخ',
 ];

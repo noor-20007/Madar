@@ -1175,30 +1175,51 @@
                 const expectedDaily = originalItem.expected_quantity_per_day || 0;
                 const baseDuration = originalItem.duration || 0;
 
-                const row = document.createElement('tr');
-                row.dataset.itemId = newItemId;
-
-                const rowCount = container.querySelectorAll('tr[data-item-id]').length;
-
                 // Get values from original row
                 const originalTotalQty = originalRow.querySelector('.total-quantity').value;
                 const originalEstimatedQty = originalRow.querySelector('.estimated-daily-qty').value;
                 const originalDuration = originalRow.querySelector('.duration-input').value;
                 const originalNotes = originalRow.querySelector('.notes-textarea').value;
                 const originalLag = originalRow.querySelector('.lag-input').value;
+                const originalPredecessor = originalRow.querySelector('.predecessor-select').value;
+                const originalDependencyType = originalRow.querySelector('.dependency-type-select').value;
+
+                // Auto-suggest label for duplicates
+                const suggestedLabel = getSuggestedLabel(itemId, name);
+                const isDuplicate = getDuplicateCount(itemId) >= 0; // Always true for copies
+
+                const row = document.createElement('tr');
+                row.dataset.itemId = newItemId;
+                row.dataset.workItemId = itemId; // Store work_item_id for duplicate detection
+
+                // Add visual indicator for duplicates
+                if (isDuplicate) {
+                    row.classList.add('duplicate-item-row');
+                }
+
+                // Prepare duplicate badge
+                const duplicateBadge = isDuplicate ?
+                    `<span class="badge bg-warning text-dark ms-2" title="بند مكرر"><i class="fas fa-clone"></i> ${suggestedLabel}</span>` : '';
 
                 row.innerHTML = `
                     <td class="drag-handle text-center" style="cursor: move;">
+                        <input type="checkbox" class="item-select-checkbox form-check-input me-2" data-row-id="${newItemId}">
                         <i class="fas fa-grip-vertical text-muted"></i>
-                        <input type="hidden" class="item-order" name="items[${newItemId}][item_order]" value="${rowCount}">
+                        <input type="hidden" class="item-order" name="items[${newItemId}][item_order]" value="0">
                     </td>
-                    <td>
+                    <td class="text-center">
+                        <span class="badge bg-primary item-number">1</span>
+                    </td>
+                    <td style="width: 200px;">
                         <input type="hidden" name="items[${newItemId}][work_item_id]" value="${itemId}">
-                        <div class="fw-semibold">${name}</div>
+                        <div class="fw-semibold">
+                            ${name}
+                            ${duplicateBadge}
+                        </div>
                         ${category ? `<small class="text-muted d-block"><i class="fas fa-folder me-1"></i>${category}</small>` : ''}
                         ${unit ? `<small class="text-muted d-block"><i class="fas fa-ruler me-1"></i>${unit}</small>` : ''}
                     </td>
-                    <td style="width: 400px;">
+                    <td style="width: 500px;">
                         <textarea name="items[${newItemId}][notes]"
                                   class="form-control form-control-sm notes-textarea"
                                   rows="4"
@@ -1230,8 +1251,12 @@
                     </td>
                     <td>
                         <select name="items[${newItemId}][dependency_type]" class="form-select form-select-sm dependency-type-select">
-                            <option value="end_to_start">بعد الانتهاء</option>
-                            <option value="start_to_start">بعد البداية</option>
+                            <option value="end_to_start" ${originalDependencyType === 'end_to_start' ? 'selected' : ''}>
+                                بعد الانتهاء
+                            </option>
+                            <option value="start_to_start" ${originalDependencyType === 'start_to_start' ? 'selected' : ''}>
+                                بعد البداية
+                            </option>
                         </select>
                     </td>
                     <td>
@@ -1264,10 +1289,53 @@
                     </td>
                 `;
 
-                container.appendChild(row);
+                // Insert the new row right after the original row
+                originalRow.insertAdjacentElement('afterend', row);
+                
+                // Update predecessors dropdown for all items
                 updatePredecessorsDropdowns();
+                
+                // Set up event listeners for the new row
                 setupRowEventListeners(row, itemId, newItemId);
+                
+                // Add checkbox event listener
+                const checkbox = row.querySelector('.item-select-checkbox');
+                checkbox.addEventListener('change', function() {
+                    updateRowSelection(this);
+                    updateSelectAllState();
+                    
+                    // Sync with Sortable selection
+                    if (this.checked) {
+                        sortable.select(row);
+                    } else {
+                        sortable.deselect(row);
+                    }
+                });
+                
+                // Update all item numbers after adding new item
+                updateAllItemNumbers();
+                
+                // Set predecessor value if original had one
+                setTimeout(() => {
+                    if (originalPredecessor) {
+                        const predecessorSelect = row.querySelector('.predecessor-select');
+                        const option = predecessorSelect.querySelector(`option[value="${originalPredecessor}"]`);
+                        if (option) {
+                            predecessorSelect.value = originalPredecessor;
+                        }
+                    }
+                }, 100);
+                
+                // Update duplicate badges for all items of this type
+                updateDuplicateBadges(itemId);
+                
+                // Calculate dates and durations
                 calculateAllDatesAndDurations();
+                
+                // Show notification for duplicate items
+                showDuplicateNotification(name, suggestedLabel);
+                
+                return row;
             }
 
             // Helper function for translations in JavaScript
