@@ -61,7 +61,7 @@
         }
 
         .task-info {
-            width: 250px;
+            width: 320px;
             padding: 1rem;
             background: white;
             border-right: 2px solid #e5e7eb;
@@ -394,7 +394,7 @@
 
         @media (max-width: 768px) {
             .task-info {
-                width: 200px;
+                width: 280px;
             }
 
             .stats-card {
@@ -514,14 +514,24 @@
                     <div class="filter-controls">
                         <div class="search-box">
                             <i class="fas fa-search"></i>
-                            <input type="text" id="taskSearch" placeholder="{{ __('general.search_tasks') }}...">
+                            <input type="text" id="taskSearch" placeholder="Search by name, category, unit, notes...">
                         </div>
                         <select class="form-select" id="statusFilter" style="width: 150px;">
                             <option value="all">{{ __('general.all_statuses') }}</option>
                             <option value="pending">{{ __('general.pending') }}</option>
                             <option value="active">{{ __('general.in_progress') }}</option>
                             <option value="completed">{{ __('general.completed') }}</option>
+                            <option value="delayed">Delayed Items</option>
+                            <option value="early">Early Items</option>
                         </select>
+                        <input type="date" id="dateFrom" class="form-control" style="width: 150px;" placeholder="From Date">
+                        <input type="date" id="dateTo" class="form-control" style="width: 150px;" placeholder="To Date">
+                        <button class="btn btn-primary btn-sm" id="applyFilter">
+                            <i class="fas fa-filter me-1"></i>Filter
+                        </button>
+                        <button class="btn btn-secondary btn-sm" id="resetFilter">
+                            <i class="fas fa-undo me-1"></i>Reset
+                        </button>
                     </div>
                 </div>
 
@@ -682,22 +692,70 @@
                 // البحث والتصفية
                 document.getElementById('taskSearch').addEventListener('input', filterTasks);
                 document.getElementById('statusFilter').addEventListener('change', filterTasks);
+                document.getElementById('dateFrom').addEventListener('change', filterTasks);
+                document.getElementById('dateTo').addEventListener('change', filterTasks);
+                document.getElementById('applyFilter').addEventListener('click', filterTasks);
+                document.getElementById('resetFilter').addEventListener('click', resetFilters);
             }
 
             function filterTasks() {
                 const searchTerm = document.getElementById('taskSearch').value.toLowerCase();
                 const statusFilter = document.getElementById('statusFilter').value;
+                const dateFrom = document.getElementById('dateFrom').value;
+                const dateTo = document.getElementById('dateTo').value;
 
                 filteredTasks = projectData.tasks.filter(task => {
                     const matchesSearch = task.name.toLowerCase().includes(searchTerm) ||
-                        (task.description && task.description.toLowerCase().includes(searchTerm));
-                    const matchesStatus = statusFilter === 'all' || task.status === statusFilter;
+                        (task.description && task.description.toLowerCase().includes(searchTerm)) ||
+                        (task.work_item && task.work_item.category && task.work_item.category.toLowerCase().includes(searchTerm)) ||
+                        (task.unit && task.unit.toLowerCase().includes(searchTerm)) ||
+                        (task.work_item && task.work_item.notes && task.work_item.notes.toLowerCase().includes(searchTerm));
+                    
+                    let matchesStatus = true;
+                    if (statusFilter === 'delayed') {
+                        // Delayed items: items that passed their end date and are not completed
+                        const today = new Date();
+                        const taskEndDate = new Date(task.end_date);
+                        matchesStatus = taskEndDate < today && task.status !== 'completed';
+                    } else if (statusFilter === 'early') {
+                        // Early items: completed items that finished before their end date
+                        const taskEndDate = new Date(task.end_date);
+                        const today = new Date();
+                        matchesStatus = task.status === 'completed' && today < taskEndDate;
+                    } else if (statusFilter !== 'all') {
+                        matchesStatus = task.status === statusFilter;
+                    }
 
-                    return matchesSearch && matchesStatus;
+                    // Date range filtering
+                    let matchesDateRange = true;
+                    if (dateFrom || dateTo) {
+                        const taskStartDate = new Date(task.start_date);
+                        const taskEndDate = new Date(task.end_date);
+                        
+                        if (dateFrom) {
+                            const fromDate = new Date(dateFrom);
+                            matchesDateRange = matchesDateRange && (taskStartDate >= fromDate || taskEndDate >= fromDate);
+                        }
+                        
+                        if (dateTo) {
+                            const toDate = new Date(dateTo);
+                            matchesDateRange = matchesDateRange && (taskStartDate <= toDate || taskEndDate <= toDate);
+                        }
+                    }
+
+                    return matchesSearch && matchesStatus && matchesDateRange;
                 });
 
                 renderTaskRows();
                 updateStats();
+            }
+
+            function resetFilters() {
+                document.getElementById('taskSearch').value = '';
+                document.getElementById('statusFilter').value = 'all';
+                document.getElementById('dateFrom').value = '';
+                document.getElementById('dateTo').value = '';
+                filterTasks();
             }
 
             function initializeGanttChart() {
@@ -792,6 +850,7 @@
                 ganttRows.innerHTML = '';
 
                 filteredTasks.forEach(task => {
+                    console.log('Task data:', task); // Debug log
                     const row = document.createElement('div');
                     row.className = 'gantt-row';
                     row.setAttribute('data-task-id', task.id);
@@ -800,7 +859,9 @@
                 <div class="task-info">
                     <div class="task-name">${task.name}</div>
                     <div class="task-details">
-                        ${task.completed_quantity}/${task.total_quantity} ${task.unit}
+                        <strong>Unit:</strong> ${task.unit || 'N/A'} | <strong>Qty:</strong> ${task.completed_quantity || 0}/${task.total_quantity || 0}
+                        <br><strong>Category:</strong> ${(task.work_item && task.work_item.category) || task.category || 'N/A'}
+                        <br><strong>Notes:</strong> ${(task.work_item && task.work_item.notes) || task.notes || 'No notes'}
                         <br>
                         <span class="badge ${getStatusBadgeClass(task.status)} mt-1">${getStatusText(task.status)}</span>
                         ${task.is_critical ? '<span class="badge bg-danger ms-1">{{ __('general.critical') }}</span>' : ''}
@@ -883,7 +944,7 @@
                     const leftPercent = ((dayIndex + 0.5) / dateColumns.length) * 100;
 
                     const todayLine = document.getElementById('todayLine');
-                    todayLine.style.left = `calc(250px + ${leftPercent}%)`;
+                    todayLine.style.left = `calc(320px + ${leftPercent}%)`;
                     todayLine.style.display = 'block';
                 }
             }
@@ -1028,8 +1089,11 @@
             {{ __('general.start_date') }}: ${new Date(task.start_date).toLocaleDateString('ar')}<br>
             {{ __('general.end_date') }}: ${new Date(task.end_date).toLocaleDateString('ar')}<br>
             {{ __('general.status') }}: ${getStatusText(task.status)}<br>
+            Unit: ${task.unit}<br>
+            ${task.work_item && task.work_item.category ? `Category: ${task.work_item.category}<br>` : ''}
             ${task.is_critical ? '{{ __('general.critical_task') }}: {{ __('general.yes') }}<br>' : ''}
             ${task.description ? `{{ __('general.description') }}: ${task.description.substring(0, 100)}...` : ''}
+            ${task.work_item && task.work_item.notes ? `<br>Notes: ${task.work_item.notes.substring(0, 100)}...` : ''}
         `;
 
                 document.body.appendChild(tooltip);

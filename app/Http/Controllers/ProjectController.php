@@ -866,8 +866,8 @@ public function store(Request $request)
 
     public function ganttData(Project $project)
     {
-        $projectItems = $project->projectItems()
-            ->with(['workItem', 'dailyProgresses'])
+        $projectItems = $project->items()
+            ->with(['workItem.category', 'dailyProgress'])
             ->orderBy('start_date')
             ->get();
 
@@ -875,7 +875,7 @@ public function store(Request $request)
 
         foreach ($projectItems as $item) {
             // حساب التقدم الفعلي
-            $totalCompleted = $item->dailyProgresses->sum('quantity');
+            $totalCompleted = $item->dailyProgress->sum('quantity');
             $progressPercentage = $item->total_quantity > 0
                 ? min(100, ($totalCompleted / $item->total_quantity) * 100)
                 : 0;
@@ -898,8 +898,15 @@ public function store(Request $request)
                 'completed_quantity' => $totalCompleted,
                 'progress' => round($progressPercentage, 1),
                 'status' => $status,
-                'shift' => $item->shift,
-                'estimated_daily_qty' => $item->estimated_daily_qty
+                'estimated_daily_qty' => $item->estimated_daily_qty,
+                'notes' => $item->notes,
+                'work_item' => [
+                    'id' => $item->workItem->id,
+                    'name' => $item->workItem->name,
+                    'unit' => $item->workItem->unit,
+                    'category' => $item->workItem->category ? $item->workItem->category->name : null,
+                    'notes' => $item->workItem->notes ?? null
+                ]
             ];
         }
 

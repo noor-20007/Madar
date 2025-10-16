@@ -43,6 +43,18 @@
                     </div>
                 </form>
 
+                <!-- مربع البحث -->
+                <div class="mb-3">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="fas fa-search"></i></span>
+                        <input type="text" id="items_search" class="form-control" placeholder="ابحث في البنود (الاسم، الوحدة، الفئة، الملاحظات)...">
+                        <button type="button" id="clear_search" class="btn btn-outline-secondary">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <small class="text-muted mt-1 d-block" id="search_counter" style="display:none;"></small>
+                </div>
+
                 <!-- جدول -->
                 <div class="table-responsive">
                     <table class="table table-hover table-striped align-middle shadow-sm">
@@ -66,7 +78,18 @@
                                 <tr>
                                     <td>{{ $loop->iteration }}</td>
                                     <td>{{ $progress->project->name ?? '-' }}</td>
-                                    <td>{{ $progress->projectItem->workItem->name ?? '-' }}</td>
+                                    <td>
+                                        <div class="fw-semibold">{{ $progress->projectItem->workItem->name ?? '-' }}</div>
+                                        @if($progress->projectItem->workItem->category ?? null)
+                                            <small class="text-muted d-block"><i class="fas fa-folder me-1"></i>{{ $progress->projectItem->workItem->category->name }}</small>
+                                        @endif
+                                        @if($progress->projectItem->workItem->unit ?? null)
+                                            <small class="text-muted d-block"><i class="fas fa-ruler me-1"></i>{{ $progress->projectItem->workItem->unit }}</small>
+                                        @endif
+                                        @if($progress->projectItem->notes ?? null)
+                                            <small class="text-muted d-block"><i class="fas fa-sticky-note me-1"></i>{{ Str::limit($progress->projectItem->notes, 50) }}</small>
+                                        @endif
+                                    </td>
                                     <td>{{ $progress->quantity }}</td>
                                     <td>
                                         <span class="badge bg-info">
@@ -115,4 +138,64 @@
             </div>
         </div>
     </div>
+
+@push('scripts')
+<script>
+    $(document).ready(function() {
+        // وظائف البحث
+        $('#items_search').on('input', function() {
+            const searchTerm = $(this).val().toLowerCase().trim();
+            const rows = $('tbody tr');
+            let visibleCount = 0;
+            
+            rows.each(function() {
+                const row = $(this);
+                // تجاهل صف "no data"
+                if (row.find('td').length === 1 && row.find('td').attr('colspan')) {
+                    return;
+                }
+                
+                const projectName = row.find('td:nth-child(2)').text().toLowerCase();
+                const itemName = row.find('td:nth-child(3) .fw-semibold').text().toLowerCase();
+                const categoryText = row.find('td:nth-child(3) .fa-folder').parent().text().toLowerCase();
+                const unitText = row.find('td:nth-child(3) .fa-ruler').parent().text().toLowerCase();
+                const notesText = row.find('td:nth-child(3) .fa-sticky-note').parent().text().toLowerCase();
+                const employeeName = row.find('td:nth-child(7)').text().toLowerCase();
+                const progressNotes = row.find('td:nth-child(8)').text().toLowerCase();
+                
+                const matchesSearch = projectName.includes(searchTerm) ||
+                                    itemName.includes(searchTerm) || 
+                                    categoryText.includes(searchTerm) || 
+                                    unitText.includes(searchTerm) || 
+                                    notesText.includes(searchTerm) ||
+                                    employeeName.includes(searchTerm) ||
+                                    progressNotes.includes(searchTerm);
+                
+                if (matchesSearch || searchTerm === '') {
+                    row.show();
+                    visibleCount++;
+                } else {
+                    row.hide();
+                }
+            });
+            
+            // تحديث عداد النتائج
+            if (searchTerm) {
+                $('#search_counter').show().text(`تم العثور على ${visibleCount} عنصر`);
+            } else {
+                $('#search_counter').hide();
+            }
+        });
+        
+        // مسح البحث
+        $('#clear_search').on('click', function() {
+            $('#items_search').val('');
+            $('tbody tr').show();
+            $('#search_counter').hide();
+            $('#items_search').focus();
+        });
+    });
+</script>
+@endpush
+
 @endsection

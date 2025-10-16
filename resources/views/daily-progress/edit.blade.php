@@ -56,7 +56,18 @@
                         <label class="form-label">{{ __('general.work_item') }}</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-tasks"></i></span>
-                            <input type="text" class="form-control" value="{{ $dailyProgress->projectItem->workItem->name }}" readonly>
+                            <div class="form-control" style="background-color: #f8f9fa;">
+                                <div class="fw-semibold">{{ $dailyProgress->projectItem->workItem->name }}</div>
+                                @if($dailyProgress->projectItem->workItem->category ?? null)
+                                    <small class="text-muted d-block"><i class="fas fa-folder me-1"></i>{{ $dailyProgress->projectItem->workItem->category->name }}</small>
+                                @endif
+                                @if($dailyProgress->projectItem->workItem->unit ?? null)
+                                    <small class="text-muted d-block"><i class="fas fa-ruler me-1"></i>{{ $dailyProgress->projectItem->workItem->unit }}</small>
+                                @endif
+                                @if($dailyProgress->projectItem->notes ?? null)
+                                    <small class="text-muted d-block"><i class="fas fa-sticky-note me-1"></i>{{ Str::limit($dailyProgress->projectItem->notes, 50) }}</small>
+                                @endif
+                            </div>
                         </div>
                     </div>
 
