@@ -1853,9 +1853,35 @@
 
 
     <script>
-        // Form submission validation
+        // Prevent Enter key from submitting form - move to next input instead
         document.addEventListener('DOMContentLoaded', function() {
             const form = document.getElementById('projectForm');
+            
+            // Handle Enter key press to move to next input
+            if (form) {
+                form.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'BUTTON') {
+                        e.preventDefault();
+                        
+                        // Get all focusable elements
+                        const focusableElements = Array.from(form.querySelectorAll(
+                            'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])'
+                        ));
+                        
+                        const currentIndex = focusableElements.indexOf(e.target);
+                        const nextElement = focusableElements[currentIndex + 1];
+                        
+                        if (nextElement) {
+                            nextElement.focus();
+                            // Select text if it's an input or textarea
+                            if (nextElement.tagName === 'INPUT' || nextElement.tagName === 'TEXTAREA') {
+                                nextElement.select();
+                            }
+                        }
+                    }
+                });
+            }
+            
             if (form) {
                 console.log('Form found and event listener attached');
 
