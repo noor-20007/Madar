@@ -9,12 +9,12 @@
                         <label class="form-label fw-semibold text-primary"><i
                                 class="fas fa-folder-open me-1"></i>{{ __('general.project_name') }}</label>
                         <input type="text" name="name" class="form-control rounded-pill shadow-sm"
-                            value="{{ old('name', optional($project)->name) }}" required>
+                            value="{{ old('name', optional($project)->name) }}" required id="project-name-input">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-semibold text-primary"><i
                                 class="fas fa-user-tie me-1"></i>{{ __('general.client') }}</label>
-                        <select name="client_id" class="form-select rounded-pill shadow-sm" required>
+                        <select required name="client_id" class="form-select rounded-pill shadow-sm" id="client-id-select">
                             <option value="">{{ __('general.select_client') }}</option>
                             @foreach ($clients as $client)
                                 <option value="{{ $client->id }}" @selected(old('client_id', optional($project)->client_id) == $client->id)>
@@ -1853,31 +1853,122 @@
 
 
     <script>
-        // Form submission validation
+        // Prevent Enter key from submitting form - move to next input instead
         document.addEventListener('DOMContentLoaded', function() {
             const form = document.getElementById('projectForm');
+            
+            // Handle Enter key press to move to next input
+            if (form) {
+                form.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'BUTTON') {
+                        e.preventDefault();
+                        
+                        // Get all focusable elements
+                        const focusableElements = Array.from(form.querySelectorAll(
+                            'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])'
+                        ));
+                        
+                        const currentIndex = focusableElements.indexOf(e.target);
+                        const nextElement = focusableElements[currentIndex + 1];
+                        
+                        if (nextElement) {
+                            nextElement.focus();
+                            // Select text if it's an input or textarea
+                            if (nextElement.tagName === 'INPUT' || nextElement.tagName === 'TEXTAREA') {
+                                nextElement.select();
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // Handle required attributes based on save type
+            const saveDraftBtn = document.querySelector('button[name="save_as_draft"]');
+            const saveNormalBtn = document.querySelector('button[name="save_type"]');
+            
+            // Fields that should be required for normal save but not for draft
+            const conditionalRequiredFields = [
+                '#client-id-select',
+                '#start_date',
+                '#end_date',
+                '#working_zone',
+                '#project_type_id',
+                '#working_days',
+                '#daily_work_hours'
+            ];
+            
+            // Function to set required attributes
+            function setRequiredFields(isRequired) {
+                conditionalRequiredFields.forEach(selector => {
+                    const field = document.querySelector(selector);
+                    if (field) {
+                        if (isRequired) {
+                            field.setAttribute('required', 'required');
+                        } else {
+                            field.removeAttribute('required');
+                        }
+                    }
+                });
+            }
+            
+            // When save draft button is clicked, remove required
+            if (saveDraftBtn) {
+                saveDraftBtn.addEventListener('click', function(e) {
+                    console.log('Save as draft clicked - removing required attributes');
+                    setRequiredFields(false);
+                });
+            }
+            
+            // When normal save button is clicked, add required
+            if (saveNormalBtn) {
+                saveNormalBtn.addEventListener('click', function(e) {
+                    console.log('Normal save clicked - adding required attributes');
+                    setRequiredFields(true);
+                });
+            }
+            
+            // Set initial state - project name is always required
+            document.querySelector('#project-name-input').setAttribute('required', 'required');
+            
             if (form) {
                 console.log('Form found and event listener attached');
 
                 form.addEventListener('submit', function(e) {
                     console.log('Form submission triggered');
+                    
+                    // Check which button was clicked
+                    const clickedButton = e.submitter;
+                    const isDraftSave = clickedButton && clickedButton.getAttribute('name') === 'save_as_draft';
 
-                    // Basic validation
-                    const projectName = document.querySelector('input[name="name"]');
-                    const clientId = document.querySelector('select[name="client_id"]');
+                    console.log('Is draft save:', isDraftSave);
 
-                    if (!projectName || !projectName.value.trim()) {
-                        e.preventDefault();
-                        alert('يرجى إدخال اسم المشروع');
-                        if (projectName) projectName.focus();
-                        return false;
-                    }
+                    // Basic validation - only for non-draft saves
+                    if (!isDraftSave) {
+                        const projectName = document.querySelector('input[name="name"]');
+                        const clientId = document.querySelector('select[name="client_id"]');
 
-                    if (!clientId || !clientId.value) {
-                        e.preventDefault();
-                        alert('يرجى اختيار العميل');
-                        if (clientId) clientId.focus();
-                        return false;
+                        if (!projectName || !projectName.value.trim()) {
+                            e.preventDefault();
+                            alert('يرجى إدخال اسم المشروع');
+                            if (projectName) projectName.focus();
+                            return false;
+                        }
+
+                        if (!clientId || !clientId.value) {
+                            e.preventDefault();
+                            alert('يرجى اختيار العميل');
+                            if (clientId) clientId.focus();
+                            return false;
+                        }
+                    } else {
+                        // For draft save, only validate project name
+                        const projectName = document.querySelector('input[name="name"]');
+                        if (!projectName || !projectName.value.trim()) {
+                            e.preventDefault();
+                            alert('يرجى إدخال اسم المشروع');
+                            if (projectName) projectName.focus();
+                            return false;
+                        }
                     }
 
                     console.log('Validation passed, showing loading state');

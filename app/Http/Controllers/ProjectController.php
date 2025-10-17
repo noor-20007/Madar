@@ -423,7 +423,7 @@ public function store(Request $request)
     // تحديد إذا كان draft أو مشروع كامل
     $isDraft = $request->input('save_as_draft') === '1';
 
-    // Validation مخففة للـ draft
+    // Validation مخففة للـ draft - كل الحقول اختيارية ما عدا الاسم
     if ($isDraft) {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -438,7 +438,17 @@ public function store(Request $request)
             'daily_work_hours' => 'nullable|integer|min:1|max:24',
             'weekly_holidays' => 'nullable|string',
             'items' => 'nullable|array',
+            'items.*.work_item_id' => 'nullable|exists:work_items,id',
+            'items.*.total_quantity' => 'nullable|numeric|min:0',
+            'items.*.estimated_daily_qty' => 'nullable|numeric|min:0',
+            'items.*.start_date' => 'nullable|date',
+            'items.*.end_date' => 'nullable|date|after_or_equal:items.*.start_date',
+            'items.*.predecessor' => 'nullable|string',
+            'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
+            'items.*.lag' => 'nullable|integer',
+            'items.*.notes' => 'nullable|string',
             'employees' => 'nullable|array',
+            'employees.*' => 'nullable|exists:employees,id',
         ]);
     } else {
         // الـ validation الكامل للمشروع العادي
@@ -622,7 +632,7 @@ public function store(Request $request)
         'save_as_draft' => $request->input('save_as_draft'),
         'save_type' => $request->input('save_type')
     ]);
-        // Validation مخففة للـ draft
+        // Validation مخففة للـ draft - كل الحقول اختيارية ما عدا الاسم
         if ($isDraft) {
             $validated = $request->validate([
                 'name' => 'required|string|max:255',
@@ -637,7 +647,7 @@ public function store(Request $request)
                 'weekly_holidays' => 'nullable|string',
                 'working_zone' => 'nullable|string|max:255',
                 'employees' => 'nullable|array',
-                'employees.*' => 'exists:employees,id',
+                'employees.*' => 'nullable|exists:employees,id',
                 'items' => 'nullable|array',
                 'items.*.work_item_id' => 'nullable|exists:work_items,id',
                 'items.*.total_quantity' => 'nullable|numeric|min:0',
