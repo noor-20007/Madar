@@ -110,7 +110,7 @@
                 <h5 class="mb-0"><i class="fas fa-folder-plus me-2"></i> {{ __('projects.create') }}</h5>
             </div>
             <div class="card-body">
-                <form action="{{ route('projects.store') }}" method="POST" id="projectForm">
+                <form action="{{ route('projects.store') }}" method="POST" id="projectForm" onkeydown="return event.key != 'Enter';">
                     @csrf
                     @include('projects._form', ['workItems' => $workItems, 'project' => null])
                 </form>
