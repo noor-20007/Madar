@@ -236,9 +236,14 @@
             });
 
             // إضافة بند للجدول
-            function addItemToContainer(itemId, templateItem = null) {
+            function addItemToContainer(itemId, templateItem = null, uniqueRowId = null) {
                 if (!itemId) return;
-                if (document.querySelector(`tr[data-item-id="${itemId}"]`)) return;
+                
+                // Generate unique row ID if not provided
+                const rowId = uniqueRowId || `item_${Date.now()}_${itemId}`;
+                
+                // Check if item already exists
+                if (document.querySelector(`tr[data-item-id="${rowId}"]`)) return;
 
                 const item = workItems.find(i => i.id == itemId);
                 if (!item) return;
@@ -260,57 +265,58 @@
                 const itemIdValue = templateItem ? templateItem.id : '';
 
                 const row = document.createElement('tr');
-                row.dataset.itemId = itemId;
+                row.dataset.itemId = rowId;
+                row.dataset.workItemId = itemId; // Store work_item_id for reference
 
                 row.innerHTML = `
                     <td class="drag-handle text-center" style="cursor: move;">
                         <i class="fas fa-grip-vertical text-muted"></i>
-                        <input type="hidden" class="item-order" name="items[${itemId}][item_order]" value="${itemOrder}">
-                        ${itemIdValue ? `<input type="hidden" name="items[${itemId}][id]" value="${itemIdValue}">` : ''}
+                        <input type="hidden" class="item-order" name="items[${rowId}][item_order]" value="${itemOrder}">
+                        ${itemIdValue ? `<input type="hidden" name="items[${rowId}][id]" value="${itemIdValue}">` : ''}
                     </td>
                     <td>
-                        <input type="hidden" name="items[${itemId}][work_item_id]" value="${itemId}">
+                        <input type="hidden" name="items[${rowId}][work_item_id]" value="${itemId}">
                         <div class="fw-semibold">${name}</div>
                         <small class="text-muted">${__('general.base_duration')}: ${baseDuration} ${__('general.days')}</small>
                     </td>
                     <td>
-                        <textarea name="items[${itemId}][notes]"
+                        <textarea name="items[${rowId}][notes]"
                                   class="form-control form-control-sm notes-textarea"
                                   rows="2"
                                   placeholder="${__('general.notes_placeholder')}">${notes ?? ''}</textarea>
                     </td>
                     <td>
                         <input type="number" step="0.01" min="0"
-                               name="items[${itemId}][default_quantity]"
+                               name="items[${rowId}][default_quantity]"
                                class="form-control form-control-sm total-quantity"
                                value="${defaultQuantity}" required>
                     </td>
                     <td>
                         <input type="number" step="0.01" min="0"
-                               name="items[${itemId}][estimated_daily_qty]"
+                               name="items[${rowId}][estimated_daily_qty]"
                                class="form-control form-control-sm estimated-daily-qty"
                                value="${estimatedDailyQty}">
                     </td>
                     <td>
                         <input type="number" step="1" min="0"
-                               name="items[${itemId}][duration]"
+                               name="items[${rowId}][duration]"
                                class="form-control form-control-sm duration-input"
                                value="${duration}">
                     </td>
                     <td>
-                        <select name="items[${itemId}][predecessor]" class="form-select form-select-sm predecessor-select">
+                        <select name="items[${rowId}][predecessor]" class="form-select form-select-sm predecessor-select" data-predecessor="${predecessor}">
                             <option value="">{{ __('general.none') }}</option>
                         </select>
                     </td>
                     <td>
-                        <select name="items[${itemId}][dependency_type]" class="form-select form-select-sm dependency-type-select">
+                        <select name="items[${rowId}][dependency_type]" class="form-select form-select-sm dependency-type-select">
                             <option value="end_to_start" ${dependencyType === 'end_to_start' ? 'selected' : ''}>${__('general.after_end')}</option>
                             <option value="start_to_start" ${dependencyType === 'start_to_start' ? 'selected' : ''}>${__('general.after_start')}</option>
                         </select>
                     </td>
                     <td>
                         <input type="number" step="1"
-                               name="items[${itemId}][lag]"
+                               name="items[${rowId}][lag]"
                                class="form-control form-control-sm lag-input"
                                value="${lag}"
                                placeholder="${__('general.positive_or_negative')}">
@@ -338,34 +344,6 @@
 
                 // Add event listeners
                 setupRowEventListeners(row, itemId);
-
-                // Set predecessor after dropdown is populated
-                setTimeout(() => {
-                    const predecessorSelect = row.querySelector('.predecessor-select');
-                    if (predecessorSelect && predecessor) {
-                        console.log('🔧 Setting initial predecessor for new item:', {
-                            item_id: itemId,
-                            predecessor: predecessor,
-                            dropdown_options: Array.from(predecessorSelect.options).map(opt => opt.value)
-                        });
-                        
-                        // البحث عن الخيار المناسب في القائمة المنسدلة
-                        const option = Array.from(predecessorSelect.options).find(opt => 
-                            opt.value == predecessor
-                        );
-                        
-                        if (option) {
-                            option.selected = true;
-                            predecessorSelect.value = predecessor;
-                            console.log('✅ Initial predecessor set successfully');
-                        } else {
-                            console.warn('⚠️ Initial predecessor option not found:', {
-                                looking_for: predecessor,
-                                available: Array.from(predecessorSelect.options).map(opt => opt.value)
-                            });
-                        }
-                    }
-                }, 300); // Increased timeout
 
                 return row;
             }
@@ -545,36 +523,42 @@
                 
                 allRows.forEach(currentRow => {
                     const currentItemId = currentRow.dataset.itemId;
+                    const currentWorkItemId = currentRow.dataset.workItemId;
                     const predecessorSelect = currentRow.querySelector('.predecessor-select');
-                    const currentValue = predecessorSelect.value;
+                    // Check data-predecessor attribute first, then current value
+                    const currentValue = predecessorSelect.dataset.predecessor || predecessorSelect.value;
                     
-                    console.log('Updating dropdown for item:', currentItemId, 'Current value:', currentValue);
+                    console.log('Updating dropdown for item:', currentItemId, 'Work Item:', currentWorkItemId, 'Current value:', currentValue);
                     
                     predecessorSelect.innerHTML = '<option value="">{{ __('general.none') }}</option>';
 
                     allRows.forEach(otherRow => {
                         const otherItemId = otherRow.dataset.itemId;
+                        const otherWorkItemId = otherRow.dataset.workItemId;
+                        
                         if (otherItemId !== currentItemId) {
                             const itemNameElement = otherRow.querySelector('td:nth-child(2) .fw-semibold');
-                            const itemName = itemNameElement ? itemNameElement.textContent : `Item ${otherItemId}`;
+                            const itemName = itemNameElement ? itemNameElement.textContent : `Item ${otherWorkItemId}`;
                             const option = document.createElement('option');
                             
-                            // استخدام work_item_id الفعلي بدلاً من الـ row id
-                            const workItemIdInput = otherRow.querySelector('input[name*="[work_item_id]"]');
-                            const workItemId = workItemIdInput ? workItemIdInput.value : otherItemId;
-                            
-                            option.value = workItemId;
+                            // Use work_item_id as value
+                            option.value = otherWorkItemId;
                             option.textContent = itemName;
                             
                             // Use loose comparison (==) instead of strict (===)
-                            if (currentValue == workItemId) {
+                            if (currentValue == otherWorkItemId) {
                                 option.selected = true;
-                                console.log('🟢 Re-selecting option:', workItemId, itemName);
+                                console.log('🟫 Re-selecting option:', otherWorkItemId, itemName);
                             }
                             
                             predecessorSelect.appendChild(option);
                         }
                     });
+                    
+                    // If we found and selected the predecessor, clear the data-predecessor attribute
+                    if (currentValue && predecessorSelect.value) {
+                        delete predecessorSelect.dataset.predecessor;
+                    }
                 });
                 
                 console.log('✅ Finished updating all dropdowns');
@@ -608,70 +592,31 @@
             // Load existing template items
             console.log('Loading existing template items:', templateItems);
             
+            // Create a map to store work_item_id to generated row_id
+            const workItemToRowIdMap = new Map();
+            let rowCounter = 0;
+            
             templateItems.forEach(templateItem => {
-                addItemToContainer(templateItem.work_item_id, templateItem);
+                // Generate a unique row ID for this template item
+                const uniqueRowId = `template_item_${templateItem.id}_${templateItem.work_item_id}`;
+                workItemToRowIdMap.set(templateItem.work_item_id, uniqueRowId);
+                
+                addItemToContainer(templateItem.work_item_id, templateItem, uniqueRowId);
                 const checkbox = document.querySelector(`input[value="${templateItem.work_item_id}"].work-item-checkbox`);
                 if (checkbox) {
                     checkbox.checked = true;
                     updateWorkItemStyle(checkbox);
                 }
+                rowCounter++;
             });
             
-            // Set predecessors after all items are loaded - INCREASED TIMEOUT
+            // Set predecessors after all items are loaded
             setTimeout(() => {
                 console.log('=== Setting Predecessors ===');
+                // Simply call updatePredecessorsDropdowns - it will use data-predecessor attributes
                 updatePredecessorsDropdowns();
-                
-                templateItems.forEach(templateItem => {
-                    if (templateItem.predecessor) {
-                        console.log('Processing predecessor for:', {
-                            work_item_id: templateItem.work_item_id,
-                            predecessor_work_item_id: templateItem.predecessor,
-                            template_item_id: templateItem.id
-                        });
-                        
-                        const row = document.querySelector(`tr[data-item-id="${templateItem.work_item_id}"]`);
-                        if (row) {
-                            const predecessorSelect = row.querySelector('.predecessor-select');
-                            if (predecessorSelect) {
-                                // البحث عن الـ predecessor في القائمة المنسدلة
-                                const options = Array.from(predecessorSelect.options);
-                                console.log('Available options in dropdown:', options.map(opt => ({value: opt.value, text: opt.textContent})));
-                                
-                                let predecessorFound = false;
-                                
-                                // البحث عن القيمة المطابقة
-                                options.forEach(option => {
-                                    if (option.value == templateItem.predecessor) {
-                                        option.selected = true;
-                                        predecessorSelect.value = templateItem.predecessor;
-                                        predecessorFound = true;
-                                        console.log('✅ Predecessor set successfully:', {
-                                            current_item: templateItem.work_item_id,
-                                            predecessor_work_item_id: templateItem.predecessor,
-                                            predecessor_name: option.textContent
-                                        });
-                                    }
-                                });
-                                
-                                if (!predecessorFound) {
-                                    console.error('❌ Predecessor not found in dropdown:', {
-                                        current_item: templateItem.work_item_id,
-                                        looking_for_predecessor: templateItem.predecessor,
-                                        available_options: options.map(opt => ({value: opt.value, text: opt.textContent}))
-                                    });
-                                }
-                            } else {
-                                console.error('❌ Predecessor select not found for row');
-                            }
-                        } else {
-                            console.error('❌ Row not found for work_item_id:', templateItem.work_item_id);
-                        }
-                    }
-                });
-                
                 console.log('=== Finished Setting Predecessors ===');
-            }, 1000); // Increased timeout to ensure dropdowns are fully populated
+            }, 500);
 
             // Prevent form submission on Enter key
             document.getElementById('templateForm').addEventListener('keydown', function(e) {
@@ -709,6 +654,8 @@
                 }
             });
         });
+
+
     </script>
 
     <style>
