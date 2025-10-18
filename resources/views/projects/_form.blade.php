@@ -966,7 +966,9 @@
                 const startDateInput = row.querySelector('.item-start-date-input');
                 const projectStartDate = document.getElementById('start_date').value;
                 if (projectStartDate) {
-                    startDateInput.value = projectStartDate;
+                    const startDate = new Date(projectStartDate);
+                    startDate.setDate(startDate.getDate() + 1);
+                    startDateInput.value = startDate.toISOString().split('T')[0];
                 } else {
                     const tomorrow = new Date();
                     tomorrow.setDate(tomorrow.getDate() + 1);
