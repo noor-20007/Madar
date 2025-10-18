@@ -758,28 +758,77 @@ public function store(Request $request)
                 }
                 
                 // Second pass: Update predecessors with real project_item_ids
+                \Log::info('=== PREDECESSOR MAPPING DEBUG ===', [
+                    'item_mapping' => $itemMapping,
+                    'validated_items' => array_map(function($item) {
+                        return [
+                            'work_item_id' => $item['work_item_id'] ?? null,
+                            'predecessor' => $item['predecessor'] ?? null
+                        ];
+                    }, $validated['items'])
+                ]);
+                
                 foreach ($validated['items'] as $itemKey => $itemData) {
                     if (!empty($itemData['predecessor']) && isset($itemMapping[$itemKey])) {
                         $projectItemId = $itemMapping[$itemKey];
                         $predecessorTempId = $itemData['predecessor'];
                         
-                        // Check if predecessor is a temporary ID (from form)
+                        \Log::info('Processing predecessor for item', [
+                            'item_key' => $itemKey,
+                            'project_item_id' => $projectItemId,
+                            'predecessor_temp_id' => $predecessorTempId,
+                            'predecessor_in_mapping' => isset($itemMapping[$predecessorTempId]),
+                            'all_mapping_keys' => array_keys($itemMapping)
+                        ]);
+                        
+                        $realPredecessorId = null;
+                        
+                        // Try 1: Check if it's in the item mapping (temporary ID like item_xxx or dup_xxx)
                         if (isset($itemMapping[$predecessorTempId])) {
-                            // Convert temporary ID to real project_item_id
                             $realPredecessorId = $itemMapping[$predecessorTempId];
-                            
-                            \Log::info('Update: Converting predecessor', [
-                                'project_item_id' => $projectItemId,
-                                'temp_predecessor_id' => $predecessorTempId,
-                                'real_predecessor_id' => $realPredecessorId
+                            \Log::info('✅ Method 1: Found in mapping', [
+                                'temp_id' => $predecessorTempId,
+                                'real_id' => $realPredecessorId
                             ]);
+                        }
+                        // Try 2: Check if it's a project_xxx format (from edit mode)
+                        else if (str_starts_with($predecessorTempId, 'project_')) {
+                            // The predecessor is in format "project_160"
+                            // We need to find which item in the mapping corresponds to this
+                            \Log::info('Method 2: Checking project_ format', ['temp_id' => $predecessorTempId]);
                             
+                            // Check if this exact key exists in mapping
+                            if (isset($itemMapping[$predecessorTempId])) {
+                                $realPredecessorId = $itemMapping[$predecessorTempId];
+                                \Log::info('✅ Method 2a: Found project_ ID in mapping', [
+                                    'temp_id' => $predecessorTempId,
+                                    'real_id' => $realPredecessorId
+                                ]);
+                            }
+                        }
+                        // Try 3: Plain numeric ID
+                        else if (is_numeric($predecessorTempId)) {
+                            // Check if this ID exists in our new items
+                            if (in_array((int)$predecessorTempId, $itemMapping)) {
+                                $realPredecessorId = (int)$predecessorTempId;
+                                \Log::info('✅ Method 3: Using numeric ID', ['id' => $realPredecessorId]);
+                            }
+                        }
+                        
+                        if ($realPredecessorId) {
                             ProjectItem::where('id', $projectItemId)
                                 ->update(['predecessor' => $realPredecessorId]);
-                        } else if (is_numeric($predecessorTempId) && ProjectItem::where('id', $predecessorTempId)->exists()) {
-                            // Already a valid numeric project_item_id
-                            ProjectItem::where('id', $projectItemId)
-                                ->update(['predecessor' => $predecessorTempId]);
+                            
+                            \Log::info('✅ SUCCESS: Set predecessor', [
+                                'project_item_id' => $projectItemId,
+                                'predecessor_id' => $realPredecessorId
+                            ]);
+                        } else {
+                            \Log::warning('⚠️ FAILED: Could not resolve predecessor', [
+                                'project_item_id' => $projectItemId,
+                                'predecessor_temp_id' => $predecessorTempId,
+                                'item_mapping' => $itemMapping
+                            ]);
                         }
                     }
                 }
