@@ -71,7 +71,8 @@
                         <label class="form-label fw-semibold text-primary"><i
                                 class="fas fa-calendar-check me-1"></i>{{ __('general.end_date') }}</label>
                         <input type="date" name="end_date" id="end_date" class="form-control rounded-pill shadow-sm"
-                            value="{{ old('end_date', ($project && $project->end_date) ? \Carbon\Carbon::parse($project->end_date)->format('Y-m-d') : '') }}" readonly>
+                            value="{{ old('end_date', ($project && $project->end_date) ? \Carbon\Carbon::parse($project->end_date)->format('Y-m-d') : '') }}">
+                        <small class="text-muted">يتم الحساب تلقائياً من البنود</small>
                     </div>
                 </div>
 
@@ -82,7 +83,7 @@
                 </div>
 
                 <div class="row mb-4">
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <label class="form-label fw-semibold text-primary">
                             {{ __('general.working_days_per_week') }}
                         </label>
@@ -92,7 +93,7 @@
                         <small class="text-muted">{{ __('general.working_days_hint') }}</small>
                     </div>
 
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <label class="form-label fw-semibold text-primary">
                             {{ __('general.daily_work_hours') }}
                         </label>
@@ -101,25 +102,26 @@
                             value="{{ old('daily_work_hours', optional($project)->daily_work_hours) }}">
                         <small class="text-muted">{{ __('general.daily_work_hours_hint') }}</small>
                     </div>
+                </div>
 
-                    {{-- أيام العطلات الأسبوعية --}}
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold text-primary">
-                            {{ __('general.weekly_holidays') }}
-                        </label>
-                        <div class="border rounded-3 p-3 bg-light shadow-sm">
-                            <div class="row g-2">
-                                @php
-                                    $oldHolidays = old('weekly_holidays', optional($project)->weekly_holidays);
-                                    $holidaysArray = is_array($oldHolidays)
-                                        ? $oldHolidays
-                                        : ($oldHolidays
-                                            ? explode(',', $oldHolidays)
-                                            : []);
-                                @endphp
+                {{-- أيام العطلات الأسبوعية --}}
+                <div class="mb-4">
+                    <label class="form-label fw-semibold text-primary">
+                        {{ __('general.weekly_holidays') }}
+                    </label>
+                    <div class="border rounded-3 p-3 bg-light shadow-sm">
+                        <div class="row g-3">
+                            @php
+                                $oldHolidays = old('weekly_holidays', optional($project)->weekly_holidays);
+                                $holidaysArray = is_array($oldHolidays)
+                                    ? $oldHolidays
+                                    : ($oldHolidays
+                                        ? explode(',', $oldHolidays)
+                                        : []);
+                            @endphp
 
-                                {{-- الأيام --}}
-                                @foreach ([
+                            {{-- الأيام --}}
+                            @foreach ([
             'sunday' => 0,
             'monday' => 1,
             'tuesday' => 2,
@@ -128,24 +130,24 @@
             'friday' => 5,
             'saturday' => 6,
         ] as $dayName => $dayValue)
-                                    <div class="col-4">
-                                        <div class="form-check">
-                                            <input class="form-check-input weekly-holiday-checkbox" type="checkbox"
-                                                value="{{ $dayValue }}" id="holiday_{{ $dayName }}"
-                                                {{ in_array((string) $dayValue, $holidaysArray) ? 'checked' : '' }}>
-                                            <label class="form-check-label small" for="holiday_{{ $dayName }}">
-                                                {{ __('general.' . $dayName) }}
-                                            </label>
-                                        </div>
+                                <div class="col-md-3 col-sm-4 col-6">
+                                    <div class="form-check form-check-lg">
+                                        <input class="form-check-input weekly-holiday-checkbox fs-5" type="checkbox"
+                                            value="{{ $dayValue }}" id="holiday_{{ $dayName }}"
+                                            style="width: 1.5em; height: 1.5em; cursor: pointer;"
+                                            {{ in_array((string) $dayValue, $holidaysArray) ? 'checked' : '' }}>
+                                        <label class="form-check-label fs-6 fw-normal" for="holiday_{{ $dayName }}" style="cursor: pointer; padding-top: 0.2em;">
+                                            {{ __('general.' . $dayName) }}
+                                        </label>
                                     </div>
-                                @endforeach
-                            </div>
+                                </div>
+                            @endforeach
                         </div>
-
-                        <input type="hidden" name="weekly_holidays" id="weekly_holidays_input"
-                            value="{{ old('weekly_holidays', '') }}">
-                        <small class="text-muted">{{ __('general.weekly_holidays_hint') }}</small>
                     </div>
+
+                    <input type="hidden" name="weekly_holidays" id="weekly_holidays_input"
+                        value="{{ old('weekly_holidays', '') }}">
+                    <small class="text-muted">{{ __('general.weekly_holidays_hint') }}</small>
                 </div>
 
                 {{-- Template Selection --}}
@@ -1388,7 +1390,9 @@
             }
 
             function calculateAllDatesAndDurations() {
+                console.log('🔄 calculateAllDatesAndDurations called');
                 const projectStartDate = new Date(startDateInput.value);
+                console.log('📅 Project start date:', startDateInput.value, projectStartDate);
                 if (!projectStartDate || isNaN(projectStartDate)) {
                     container.querySelectorAll('tr[data-item-id]').forEach(row => {
                         row.querySelector('.item-start-date-input').value = '';
@@ -1530,6 +1534,7 @@
             }
 
             function calculateProjectEndDate() {
+                console.log('📊 Calculating project end date...');
                 const allRows = container.querySelectorAll('tr[data-item-id]');
                 let maxEndDate = null;
 
@@ -1544,7 +1549,11 @@
                 });
 
                 if (maxEndDate) {
-                    endDateInput.value = maxEndDate.toISOString().split('T')[0];
+                    const formattedDate = maxEndDate.toISOString().split('T')[0];
+                    console.log('✅ Project end date set to:', formattedDate);
+                    endDateInput.value = formattedDate;
+                } else {
+                    console.log('⚠️ No max end date found');
                 }
             }
 
@@ -1733,18 +1742,23 @@
                 });
             });
 
+            console.log('📌 Adding event listeners to project fields...');
             [startDateInput,
                 document.querySelector('input[name="working_days"]'),
                 document.querySelector('input[name="daily_work_hours"]')
             ].forEach(input => {
                 if (input) {
+                    console.log('✅ Adding event listener to:', input.name || input.id);
                     input.addEventListener('change', calculateAllDatesAndDurations);
                 }
             });
+            console.log('✅ Event listeners added successfully');
 
             // Load existing project items for edit mode
             if (project && projectItems && projectItems.length > 0) {
                 console.log('Loading existing project items:', projectItems.length);
+                console.log('🔍 DEBUG: Full projectItems data:', projectItems);
+                console.log('🔍 DEBUG: Items with predecessors from PHP:', projectItems.filter(p => p.predecessor));
 
                 projectItems.forEach(projectItem => {
                     const workItem = projectItem.work_item;
@@ -1799,51 +1813,102 @@
                                 endInput.value = projectItem.end_date;
                             }
                         }
+                        
+                        // Set predecessor directly when loading (not after timeout!)
+                        if (projectItem.predecessor) {
+                            console.log(`🎯 Setting predecessor for item ${projectItem.id}: ${projectItem.predecessor}`);
+                            const predecessorSelect = row.querySelector('.predecessor-select');
+                            if (predecessorSelect) {
+                                // The predecessor value should match the row ID format
+                                const predecessorRowId = `project_${projectItem.predecessor}`;
+                                console.log(`Looking for predecessor option: ${predecessorRowId}`);
+                                
+                                // We need to set this after dropdowns are populated
+                                // Store it temporarily in dataset
+                                row.dataset.pendingPredecessor = predecessorRowId;
+                            }
+                        }
                     }
                 });
 
-                // After loading all items, set predecessors
+                // After loading all items, set predecessors from stored pending values
                 setTimeout(() => {
+                    console.log('⏰ Timeout fired - starting predecessor restoration...');
                     updatePredecessorsDropdowns();
                     console.log('🔄 Setting predecessors for edit mode...');
-                console.log('Project items with predecessors:', projectItems.filter(p => p.predecessor).map(p => ({id: p.id, predecessor: p.predecessor})));
-                console.log('All project items:', projectItems);
+                    
+                    // Check if dropdowns are ready
+                    const allDropdowns = document.querySelectorAll('.predecessor-select');
+                    console.log(`📝 Total predecessor dropdowns found: ${allDropdowns.length}`);
 
-                    // Set predecessor values after dropdowns are populated
-                    projectItems.forEach(projectItem => {
-                        if (projectItem.predecessor) {
-                            const currentRowId = `project_${projectItem.id}`;
-                            const row = document.querySelector(`tr[data-item-id="${currentRowId}"]`);
+                    // Set predecessor values from pendingPredecessor dataset
+                    let successCount = 0;
+                    let failCount = 0;
+                    
+                    const allRows = document.querySelectorAll('tr[data-item-id]');
+                    allRows.forEach(row => {
+                        const pendingPredecessor = row.dataset.pendingPredecessor;
+                        if (pendingPredecessor) {
+                            const currentRowId = row.dataset.itemId;
+                            console.log(`🔍 Processing row ${currentRowId}, pending predecessor: ${pendingPredecessor}`);
 
-                            if (row) {
-                                const predecessorSelect = row.querySelector('.predecessor-select');
-                                if (predecessorSelect) {
-                                    // Try to find predecessor by project_item_id first
-                                    let predecessorRowId = `project_${projectItem.predecessor}`;
-                                    let option = predecessorSelect.querySelector(`option[value="${predecessorRowId}"]`);
+                            const predecessorSelect = row.querySelector('.predecessor-select');
+                            if (predecessorSelect) {
+                                let option = predecessorSelect.querySelector(`option[value="${pendingPredecessor}"]`);
 
-                                    if (!option) {
-                                        // If not found, try to find by work_item_id (for templates)
-                                        const predecessorProjectItem = projectItems.find(p => p.id == projectItem.predecessor);
-                                        if (predecessorProjectItem) {
-                                            predecessorRowId = `project_${predecessorProjectItem.id}`;
-                                            option = predecessorSelect.querySelector(`option[value="${predecessorRowId}"]`);
-                                        }
-                                    }
-
-                                    if (option) {
-                                        predecessorSelect.value = predecessorRowId;
-                                        console.log(`✅ Set predecessor for ${currentRowId}: ${predecessorRowId}`);
+                                if (option) {
+                                    console.log(`🎯 Found option! Setting value to: ${pendingPredecessor}`);
+                                    predecessorSelect.value = pendingPredecessor;
+                                    
+                                    // Trigger change event to ensure any listeners are notified
+                                    predecessorSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                                    
+                                    // Verify the value was set
+                                    const actualValue = predecessorSelect.value;
+                                    console.log(`✅ Value after setting: ${actualValue} (expected: ${pendingPredecessor})`);
+                                    
+                                    if (actualValue === pendingPredecessor) {
+                                        console.log(`✅ Successfully set predecessor for row ${currentRowId}: ${pendingPredecessor}`);
+                                        successCount++;
+                                        // Clear the pending value
+                                        delete row.dataset.pendingPredecessor;
                                     } else {
-                                        console.warn(`⚠️ Could not find predecessor option for ${currentRowId}, predecessor: ${projectItem.predecessor}`);
+                                        console.error(`❌ Value didn't stick! Expected ${pendingPredecessor} but got ${actualValue}`);
+                                        failCount++;
                                     }
+                                } else {
+                                    console.error(`❌ Could not find option with value "${pendingPredecessor}" for row ${currentRowId}`);
+                                    console.log('Available options:', Array.from(predecessorSelect.options).map(opt => ({
+                                        value: opt.value,
+                                        text: opt.text
+                                    })));
+                                    failCount++;
                                 }
+                            } else {
+                                console.error(`❌ No predecessor select found for row ${currentRowId}`);
+                                failCount++;
                             }
                         }
                     });
 
+                    console.log(`📊 Predecessor restoration summary: ${successCount} successful, ${failCount} failed`);
+                    
+                    // Double-check all selects after a moment
+                    setTimeout(() => {
+                        console.log('🔍 Double-checking predecessor values...');
+                        const rowsWithPending = document.querySelectorAll('tr[data-pending-predecessor]');
+                        if (rowsWithPending.length > 0) {
+                            console.warn(`⚠️ ${rowsWithPending.length} rows still have pending predecessors!`);
+                            rowsWithPending.forEach(row => {
+                                console.log(`  - Row ${row.dataset.itemId}: ${row.dataset.pendingPredecessor}`);
+                            });
+                        } else {
+                            console.log('✅ All predecessors have been set successfully');
+                        }
+                    }, 500);
+                    
                     calculateAllDatesAndDurations();
-                }, 800);
+                }, 1500);
             }
 
 
@@ -2031,9 +2096,35 @@
                 form.addEventListener('submit', function(e) {
                     console.log('Form submission triggered');
                     
-                    // Check which button was clicked
-                    const clickedButton = e.submitter;
-                    const isDraftSave = clickedButton && clickedButton.getAttribute('name') === 'save_as_draft';
+form.addEventListener('submit', e => {
+    // Detect clicked button
+    const clickedButton = e.submitter;
+    const isDraftSave = clickedButton && clickedButton.getAttribute('name') === 'save_as_draft';
+    console.log('Form submit detected:', isDraftSave ? 'Draft Save' : 'Final Save');
+
+    // Optional debug before submit (only in dev mode)
+    if (window.APP_DEBUG) {
+        const allRows = document.querySelectorAll('tr[data-item-id]');
+        console.log('=== PREDECESSOR DEBUG ===');
+        allRows.forEach(row => {
+            const itemId = row.dataset.itemId;
+            const predecessorSelect = row.querySelector('.predecessor-select');
+            if (predecessorSelect) {
+                if (!predecessorSelect.hasAttribute('name')) {
+                    const fixedName = `items[${itemId}][predecessor]`;
+                    predecessorSelect.setAttribute('name', fixedName);
+                    console.warn(`Fixed missing name for ${itemId}: ${fixedName}`);
+                }
+                console.log(`Row ${itemId}:`, {
+                    name: predecessorSelect.getAttribute('name'),
+                    value: predecessorSelect.value
+                });
+            }
+        });
+        console.log('=== END PREDECESSOR DEBUG ===');
+    }
+});
+
 
                     console.log('Is draft save:', isDraftSave);
 
