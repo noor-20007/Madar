@@ -430,7 +430,7 @@ public function store(Request $request)
     // تحديد إذا كان draft أو مشروع كامل
     $isDraft = $request->input('save_as_draft') === '1';
 
-    // Validation مخففة للـ draft
+    // Validation مخففة للـ draft - كل الحقول اختيارية ما عدا الاسم
     if ($isDraft) {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -445,7 +445,17 @@ public function store(Request $request)
             'daily_work_hours' => 'nullable|integer|min:1|max:24',
             'weekly_holidays' => 'nullable|string',
             'items' => 'nullable|array',
+            'items.*.work_item_id' => 'nullable|exists:work_items,id',
+            'items.*.total_quantity' => 'nullable|numeric|min:0',
+            'items.*.estimated_daily_qty' => 'nullable|numeric|min:0',
+            'items.*.start_date' => 'nullable|date',
+            'items.*.end_date' => 'nullable|date|after_or_equal:items.*.start_date',
+            'items.*.predecessor' => 'nullable|string',
+            'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
+            'items.*.lag' => 'nullable|integer',
+            'items.*.notes' => 'nullable|string',
             'employees' => 'nullable|array',
+            'employees.*' => 'nullable|exists:employees,id',
         ]);
     } else {
         // الـ validation الكامل للمشروع العادي
@@ -672,7 +682,7 @@ public function store(Request $request)
         'save_as_draft' => $request->input('save_as_draft'),
         'save_type' => $request->input('save_type')
     ]);
-        // Validation مخففة للـ draft
+        // Validation مخففة للـ draft - كل الحقول اختيارية ما عدا الاسم
         if ($isDraft) {
             $validated = $request->validate([
                 'name' => 'required|string|max:255',
@@ -687,7 +697,7 @@ public function store(Request $request)
                 'weekly_holidays' => 'nullable|string',
                 'working_zone' => 'nullable|string|max:255',
                 'employees' => 'nullable|array',
-                'employees.*' => 'exists:employees,id',
+                'employees.*' => 'nullable|exists:employees,id',
                 'items' => 'nullable|array',
                 'items.*.work_item_id' => 'nullable|exists:work_items,id',
                 'items.*.total_quantity' => 'nullable|numeric|min:0',
@@ -798,14 +808,17 @@ public function store(Request $request)
                 }
                 
                 // Second pass: Update predecessors with real project_item_ids
-                \Log::info('Update: Item Mapping', ['mapping' => $itemMapping]);
-                \Log::info('Update: Items with predecessors', [
-                    'items' => array_map(function($key, $item) {
-                        return [
-                            'key' => $key,
-                            'predecessor' => $item['predecessor'] ?? null
-                        ];
-                    }, array_keys($validated['items']), $validated['items'])
+\Log::info('=== PREDECESSOR MAPPING DEBUG ===', [
+    'item_mapping' => $itemMapping,
+    'validated_items' => array_map(function($key, $item) {
+        return [
+            'key' => $key,
+            'work_item_id' => $item['work_item_id'] ?? null,
+            'predecessor' => $item['predecessor'] ?? null,
+        ];
+    }, array_keys($validated['items']), $validated['items'])
+]);
+
                 ]);
                 
                 foreach ($validated['items'] as $itemKey => $itemData) {
@@ -820,38 +833,69 @@ public function store(Request $request)
                             'predecessor_exists_in_mapping' => isset($itemMapping[$predecessorKey])
                         ]);
                         
-                        // The predecessor should be in the itemMapping (same form submission)
-                        if (isset($itemMapping[$predecessorKey])) {
-                            // Convert form key to real project_item_id
-                            $realPredecessorId = $itemMapping[$predecessorKey];
-                            
-                            \Log::info('Update: Converting predecessor', [
-                                'project_item_id' => $projectItemId,
-                                'predecessor_key' => $predecessorKey,
-                                'real_predecessor_id' => $realPredecessorId
+\Log::debug('Processing predecessor', [
+    'item_key' => $itemKey,
+    'project_item_id' => $projectItemId,
+    'predecessor_temp_id' => $predecessorTempId,
+]);
+
+$realPredecessorId = $itemMapping[$predecessorTempId] ?? null;
+
+if ($realPredecessorId) {
+    \Log::info('✅ Predecessor linked', [
+        'temp_id' => $predecessorTempId,
+        'real_id' => $realPredecessorId
+    ]);
+} else {
+    \Log::warning('⚠️ Predecessor not found in mapping', [
+        'temp_id' => $predecessorTempId,
+        'available_keys' => array_keys($itemMapping)
+    ]);
+}
+
                             ]);
+                        }
+                        // Try 2: Check if it's a project_xxx format (from edit mode)
+                        else if (str_starts_with($predecessorTempId, 'project_')) {
+                            // The predecessor is in format "project_160"
+                            // We need to find which item in the mapping corresponds to this
+                            \Log::info('Method 2: Checking project_ format', ['temp_id' => $predecessorTempId]);
                             
-                            $affected = ProjectItem::where('id', $projectItemId)
-                                ->update(['predecessor' => $realPredecessorId]);
-                            
-                            \Log::info('Update: Predecessor update result', [
-                                'project_item_id' => $projectItemId,
-                                'affected_rows' => $affected,
-                                'predecessor_set_to' => $realPredecessorId
-                            ]);
-                            
-                            // Verify the update
-                            $verifyItem = ProjectItem::find($projectItemId);
-                            \Log::info('Update: Verification after update', [
-                                'project_item_id' => $projectItemId,
-                                'predecessor_in_db' => $verifyItem ? $verifyItem->predecessor : 'not found'
-                            ]);
-                        } else {
-                            \Log::warning('Update: Predecessor not found in mapping', [
-                                'item_key' => $itemKey,
-                                'project_item_id' => $projectItemId,
-                                'predecessor_key' => $predecessorKey,
-                                'available_keys' => array_keys($itemMapping)
+$realPredecessorId = null;
+
+// 1️⃣ Temp ID موجود في mapping
+if (isset($itemMapping[$predecessorTempId])) {
+    $realPredecessorId = $itemMapping[$predecessorTempId];
+    \Log::debug('Found predecessor in mapping', [
+        'temp_id' => $predecessorTempId,
+        'real_id' => $realPredecessorId,
+    ]);
+}
+
+// 2️⃣ لو رقم صريح (ID قديم)
+elseif (is_numeric($predecessorTempId)) {
+    $realPredecessorId = (int)$predecessorTempId;
+    \Log::debug('Using numeric predecessor ID', ['id' => $realPredecessorId]);
+}
+
+// 3️⃣ لو لقينا ID صالح، نحدث
+if ($realPredecessorId) {
+    $affected = ProjectItem::where('id', $projectItemId)
+        ->update(['predecessor' => $realPredecessorId]);
+
+    \Log::info('✅ Predecessor updated', [
+        'project_item_id' => $projectItemId,
+        'predecessor_id' => $realPredecessorId,
+        'affected_rows' => $affected,
+    ]);
+
+} else {
+    \Log::warning('⚠️ Could not resolve predecessor', [
+        'project_item_id' => $projectItemId,
+        'predecessor_temp_id' => $predecessorTempId,
+    ]);
+}
+
                             ]);
                         }
                     }

@@ -121,7 +121,7 @@
                 <h5 class="mb-0"><i class="fas fa-edit me-2"></i>{{ __('general.edit_project') }}: {{ $project->name }}</h5>
             </div>
             <div class="card-body">
-                <form action="{{ route('projects.update', $project) }}" method="POST" id="projectForm">
+                <form action="{{ route('projects.update', $project) }}" method="POST" id="projectForm" onkeydown="return event.key != 'Enter';">
                     @csrf
                     @method('PUT')
                     

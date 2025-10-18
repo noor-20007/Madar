@@ -9,12 +9,12 @@
                         <label class="form-label fw-semibold text-primary"><i
                                 class="fas fa-folder-open me-1"></i>{{ __('general.project_name') }}</label>
                         <input type="text" name="name" class="form-control rounded-pill shadow-sm"
-                            value="{{ old('name', optional($project)->name) }}" required>
+                            value="{{ old('name', optional($project)->name) }}" required id="project-name-input">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-semibold text-primary"><i
                                 class="fas fa-user-tie me-1"></i>{{ __('general.client') }}</label>
-                        <select name="client_id" class="form-select rounded-pill shadow-sm" required>
+                        <select required name="client_id" class="form-select rounded-pill shadow-sm" id="client-id-select">
                             <option value="">{{ __('general.select_client') }}</option>
                             @foreach ($clients as $client)
                                 <option value="{{ $client->id }}" @selected(old('client_id', optional($project)->client_id) == $client->id)>
@@ -1918,58 +1918,243 @@
 
 
     <script>
-        // Form submission validation
+        // AGGRESSIVE Enter key prevention - MUST NOT submit form on Enter
         document.addEventListener('DOMContentLoaded', function() {
             const form = document.getElementById('projectForm');
+            
+            console.log('🔒 Enter key prevention script loaded, form:', form);
+            
+            if (!form) {
+                console.error('❌ Form with id="projectForm" not found!');
+                return;
+            }
+            
+            // Helper function to move to next field
+            function moveToNextField(currentElement) {
+                const focusableElements = Array.from(form.querySelectorAll(
+                    'input:not([type="hidden"]):not([disabled]):not([readonly]), ' +
+                    'select:not([disabled]), ' +
+                    'textarea:not([disabled]), ' +
+                    'button:not([disabled])'
+                ));
+                
+                const currentIndex = focusableElements.indexOf(currentElement);
+                console.log('📍 Current field index:', currentIndex, 'Total fields:', focusableElements.length);
+                
+                const nextElement = focusableElements[currentIndex + 1];
+                
+                if (nextElement) {
+                    console.log('➡️ Moving to next field:', nextElement.name || nextElement.id || nextElement.tagName);
+                    
+                    // Use setTimeout to ensure the focus happens after event is fully processed
+                    setTimeout(() => {
+                        nextElement.focus();
+                        
+                        // Select text in input fields (but not checkboxes/radios)
+                        if (nextElement.tagName === 'INPUT' && 
+                            nextElement.type !== 'checkbox' && 
+                            nextElement.type !== 'radio' &&
+                            nextElement.type !== 'button' &&
+                            nextElement.type !== 'submit') {
+                            try {
+                                nextElement.select();
+                            } catch(e) {
+                                console.log('Cannot select text in:', nextElement.type);
+                            }
+                        }
+                    }, 10);
+                } else {
+                    console.log('ℹ️ Already at last field');
+                }
+            }
+            
+            // Method 1: Block submission if not from a button
+            form.addEventListener('submit', function(e) {
+                const activeElement = document.activeElement;
+                
+                // Allow submission only if a button was clicked
+                if (activeElement && 
+                    activeElement.tagName !== 'BUTTON' &&
+                    activeElement.type !== 'submit') {
+                    console.log('⚠️ Blocking accidental Enter submission from:', activeElement);
+                    e.preventDefault();
+                    return false;
+                }
+                
+                console.log('✅ Form submission allowed from button');
+                return true;
+            });
+            
+            // Method 2: Capture Enter at form level (HIGHEST PRIORITY)
+            form.addEventListener('keydown', function(e) {
+                // Check if Enter key was pressed
+                if (e.key === 'Enter' || e.keyCode === 13) {
+                    const target = e.target;
+                    
+                    console.log('🔑 Enter pressed on:', target.tagName, target.type, target.name || target.id);
+                    
+                    // Allow Enter ONLY in textareas
+                    if (target.tagName === 'TEXTAREA') {
+                        console.log('✅ Enter allowed in textarea');
+                        return true;
+                    }
+                    
+                    // Allow Enter on buttons
+                    if (target.tagName === 'BUTTON' || target.type === 'submit') {
+                        console.log('✅ Enter allowed on button');
+                        return true;
+                    }
+                    
+                    // BLOCK Enter for all other elements
+                    console.log('🚫 Enter blocked - moving to next field');
+                    
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.stopImmediatePropagation();
+                    
+                    // Move to next field
+                    moveToNextField(target);
+                    
+                    return false;
+                }
+            }, true); // Use capture phase to catch event early
+            
+            // Method 3: Also prevent on keypress as backup
+            form.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' || e.keyCode === 13) {
+                    const target = e.target;
+                    
+                    // Allow in textarea and buttons only
+                    if (target.tagName === 'TEXTAREA' || 
+                        target.tagName === 'BUTTON' || 
+                        target.type === 'submit') {
+                        return true;
+                    }
+                    
+                    // Block everything else
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.stopImmediatePropagation();
+                    return false;
+                }
+            }, true);
+            
+            console.log('✅ Enter key prevention fully activated - Press Enter in any field to test!');
+        });
+            
+            // Handle required attributes based on save type
+            const saveDraftBtn = document.querySelector('button[name="save_as_draft"]');
+            const saveNormalBtn = document.querySelector('button[name="save_type"]');
+            
+            // Fields that should be required for normal save but not for draft
+            const conditionalRequiredFields = [
+                '#client-id-select',
+                '#start_date',
+                '#end_date',
+                '#working_zone',
+                '#project_type_id',
+                '#working_days',
+                '#daily_work_hours'
+            ];
+            
+            // Function to set required attributes
+            function setRequiredFields(isRequired) {
+                conditionalRequiredFields.forEach(selector => {
+                    const field = document.querySelector(selector);
+                    if (field) {
+                        if (isRequired) {
+                            field.setAttribute('required', 'required');
+                        } else {
+                            field.removeAttribute('required');
+                        }
+                    }
+                });
+            }
+            
+            // When save draft button is clicked, remove required
+            if (saveDraftBtn) {
+                saveDraftBtn.addEventListener('click', function(e) {
+                    console.log('Save as draft clicked - removing required attributes');
+                    setRequiredFields(false);
+                });
+            }
+            
+            // When normal save button is clicked, add required
+            if (saveNormalBtn) {
+                saveNormalBtn.addEventListener('click', function(e) {
+                    console.log('Normal save clicked - adding required attributes');
+                    setRequiredFields(true);
+                });
+            }
+            
+            // Set initial state - project name is always required
+            document.querySelector('#project-name-input').setAttribute('required', 'required');
+            
             if (form) {
                 console.log('Form found and event listener attached');
 
                 form.addEventListener('submit', function(e) {
                     console.log('Form submission triggered');
                     
-                    // Debug: Log all predecessor values before submission
-                    const allRows = document.querySelectorAll('tr[data-item-id]');
-                    console.log('=== PREDECESSOR DEBUG ===');
-                    allRows.forEach(row => {
-                        const itemId = row.dataset.itemId;
-                        const predecessorSelect = row.querySelector('.predecessor-select');
-                        if (predecessorSelect) {
-                            // Ensure the name attribute is set (fix for any potential issues)
-                            if (!predecessorSelect.hasAttribute('name')) {
-                                const fixedName = `items[${itemId}][predecessor]`;
-                                predecessorSelect.setAttribute('name', fixedName);
-                                console.warn(`Fixed missing name attribute for row ${itemId}, set to: ${fixedName}`);
-                            }
-                            
-                            console.log(`Row ${itemId}:`, {
-                                name: predecessorSelect.getAttribute('name'),
-                                value: predecessorSelect.value,
-                                hasName: predecessorSelect.hasAttribute('name'),
-                                disabled: predecessorSelect.disabled,
-                                optionsCount: predecessorSelect.options.length
-                            });
-                        } else {
-                            console.log(`Row ${itemId}: NO PREDECESSOR SELECT FOUND`);
+form.addEventListener('submit', e => {
+    // Detect clicked button
+    const clickedButton = e.submitter;
+    const isDraftSave = clickedButton && clickedButton.getAttribute('name') === 'save_as_draft';
+    console.log('Form submit detected:', isDraftSave ? 'Draft Save' : 'Final Save');
+
+    // Optional debug before submit (only in dev mode)
+    if (window.APP_DEBUG) {
+        const allRows = document.querySelectorAll('tr[data-item-id]');
+        console.log('=== PREDECESSOR DEBUG ===');
+        allRows.forEach(row => {
+            const itemId = row.dataset.itemId;
+            const predecessorSelect = row.querySelector('.predecessor-select');
+            if (predecessorSelect) {
+                if (!predecessorSelect.hasAttribute('name')) {
+                    const fixedName = `items[${itemId}][predecessor]`;
+                    predecessorSelect.setAttribute('name', fixedName);
+                    console.warn(`Fixed missing name for ${itemId}: ${fixedName}`);
+                }
+                console.log(`Row ${itemId}:`, {
+                    name: predecessorSelect.getAttribute('name'),
+                    value: predecessorSelect.value
+                });
+            }
+        });
+        console.log('=== END PREDECESSOR DEBUG ===');
+    }
+});
+
+
+                    console.log('Is draft save:', isDraftSave);
+
+                    // Basic validation - only for non-draft saves
+                    if (!isDraftSave) {
+                        const projectName = document.querySelector('input[name="name"]');
+                        const clientId = document.querySelector('select[name="client_id"]');
+
+                        if (!projectName || !projectName.value.trim()) {
+                            e.preventDefault();
+                            alert('يرجى إدخال اسم المشروع');
+                            if (projectName) projectName.focus();
+                            return false;
                         }
-                    });
-                    console.log('=== END PREDECESSOR DEBUG ===');
 
-                    // Basic validation
-                    const projectName = document.querySelector('input[name="name"]');
-                    const clientId = document.querySelector('select[name="client_id"]');
-
-                    if (!projectName || !projectName.value.trim()) {
-                        e.preventDefault();
-                        alert('يرجى إدخال اسم المشروع');
-                        if (projectName) projectName.focus();
-                        return false;
-                    }
-
-                    if (!clientId || !clientId.value) {
-                        e.preventDefault();
-                        alert('يرجى اختيار العميل');
-                        if (clientId) clientId.focus();
-                        return false;
+                        if (!clientId || !clientId.value) {
+                            e.preventDefault();
+                            alert('يرجى اختيار العميل');
+                            if (clientId) clientId.focus();
+                            return false;
+                        }
+                    } else {
+                        // For draft save, only validate project name
+                        const projectName = document.querySelector('input[name="name"]');
+                        if (!projectName || !projectName.value.trim()) {
+                            e.preventDefault();
+                            alert('يرجى إدخال اسم المشروع');
+                            if (projectName) projectName.focus();
+                            return false;
+                        }
                     }
 
                     console.log('Validation passed, showing loading state');
