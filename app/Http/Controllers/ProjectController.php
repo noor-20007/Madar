@@ -818,84 +818,39 @@ public function store(Request $request)
         ];
     }, array_keys($validated['items']), $validated['items'])
 ]);
-
-                ]);
                 
                 foreach ($validated['items'] as $itemKey => $itemData) {
                     if (!empty($itemData['predecessor']) && isset($itemMapping[$itemKey])) {
                         $projectItemId = $itemMapping[$itemKey];
                         $predecessorKey = $itemData['predecessor'];
                         
-                        \Log::info('Update: Processing predecessor', [
-                            'item_key' => $itemKey,
-                            'project_item_id' => $projectItemId,
-                            'predecessor_key' => $predecessorKey,
-                            'predecessor_exists_in_mapping' => isset($itemMapping[$predecessorKey])
-                        ]);
+                        // Resolve the real predecessor ID from the mapping
+                        $realPredecessorId = null;
                         
-\Log::debug('Processing predecessor', [
-    'item_key' => $itemKey,
-    'project_item_id' => $projectItemId,
-    'predecessor_temp_id' => $predecessorTempId,
-]);
-
-$realPredecessorId = $itemMapping[$predecessorTempId] ?? null;
-
-if ($realPredecessorId) {
-    \Log::info('✅ Predecessor linked', [
-        'temp_id' => $predecessorTempId,
-        'real_id' => $realPredecessorId
-    ]);
-} else {
-    \Log::warning('⚠️ Predecessor not found in mapping', [
-        'temp_id' => $predecessorTempId,
-        'available_keys' => array_keys($itemMapping)
-    ]);
-}
-
-                            ]);
+                        // Check if predecessor key exists in mapping
+                        if (isset($itemMapping[$predecessorKey])) {
+                            $realPredecessorId = $itemMapping[$predecessorKey];
                         }
-                        // Try 2: Check if it's a project_xxx format (from edit mode)
-                        else if (str_starts_with($predecessorTempId, 'project_')) {
-                            // The predecessor is in format "project_160"
-                            // We need to find which item in the mapping corresponds to this
-                            \Log::info('Method 2: Checking project_ format', ['temp_id' => $predecessorTempId]);
-                            
-$realPredecessorId = null;
-
-// 1️⃣ Temp ID موجود في mapping
-if (isset($itemMapping[$predecessorTempId])) {
-    $realPredecessorId = $itemMapping[$predecessorTempId];
-    \Log::debug('Found predecessor in mapping', [
-        'temp_id' => $predecessorTempId,
-        'real_id' => $realPredecessorId,
-    ]);
-}
-
-// 2️⃣ لو رقم صريح (ID قديم)
-elseif (is_numeric($predecessorTempId)) {
-    $realPredecessorId = (int)$predecessorTempId;
-    \Log::debug('Using numeric predecessor ID', ['id' => $realPredecessorId]);
-}
-
-// 3️⃣ لو لقينا ID صالح، نحدث
-if ($realPredecessorId) {
-    $affected = ProjectItem::where('id', $projectItemId)
-        ->update(['predecessor' => $realPredecessorId]);
-
-    \Log::info('✅ Predecessor updated', [
-        'project_item_id' => $projectItemId,
-        'predecessor_id' => $realPredecessorId,
-        'affected_rows' => $affected,
-    ]);
-
-} else {
-    \Log::warning('⚠️ Could not resolve predecessor', [
-        'project_item_id' => $projectItemId,
-        'predecessor_temp_id' => $predecessorTempId,
-    ]);
-}
-
+                        // If numeric, use it directly (existing item ID)
+                        elseif (is_numeric($predecessorKey)) {
+                            $realPredecessorId = (int)$predecessorKey;
+                        }
+                        
+                        // Update the predecessor if we found a valid ID
+                        if ($realPredecessorId) {
+                            ProjectItem::where('id', $projectItemId)
+                                ->update(['predecessor' => $realPredecessorId]);
+                                
+                            \Log::info('✅ Predecessor updated', [
+                                'project_item_id' => $projectItemId,
+                                'predecessor_key' => $predecessorKey,
+                                'predecessor_id' => $realPredecessorId,
+                            ]);
+                        } else {
+                            \Log::warning('⚠️ Could not resolve predecessor', [
+                                'project_item_id' => $projectItemId,
+                                'predecessor_key' => $predecessorKey,
+                                'available_keys' => array_keys($itemMapping)
                             ]);
                         }
                     }
