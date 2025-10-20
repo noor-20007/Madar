@@ -492,7 +492,18 @@
                                     @endphp
                                     <div class="col-md-6 mb-4">
                                         <div class="d-flex justify-content-between align-items-center mb-2">
-                                            <span class="fw-bold text-dark">{{ $item->workItem->name }}</span>
+                                            <div>
+                                                <div class="fw-bold text-dark">{{ $item->workItem->name }}</div>
+                                                @if($item->workItem->category ?? null)
+                                                    <small class="text-muted d-block"><i class="fas fa-folder me-1"></i>{{ $item->workItem->category->name }}</small>
+                                                @endif
+                                                @if($item->workItem->unit ?? null)
+                                                    <small class="text-muted d-block"><i class="fas fa-ruler me-1"></i>{{ $item->workItem->unit }}</small>
+                                                @endif
+                                                @if($item->notes ?? null)
+                                                    <small class="text-muted d-block"><i class="fas fa-sticky-note me-1"></i>{{ Str::limit($item->notes, 30) }}</small>
+                                                @endif
+                                            </div>
                                             <span
                                                 class="fw-bold text-primary">{{ number_format($completionPercentage, 1) }}%</span>
                                         </div>
@@ -546,8 +557,13 @@
                                                 </div>
                                                 <div class="flex-grow-1 ms-3">
                                                     <div class="fw-medium">{{ $progress->employee->name }}</div>
-                                                    <small
-                                                        class="text-muted">{{ $progress->projectItem->workItem->name }}</small>
+                                                    <div class="fw-semibold text-dark">{{ $progress->projectItem->workItem->name }}</div>
+                                                    @if($progress->projectItem->workItem->category ?? null)
+                                                        <small class="text-muted d-block"><i class="fas fa-folder me-1"></i>{{ $progress->projectItem->workItem->category->name }}</small>
+                                                    @endif
+                                                    @if($progress->projectItem->notes ?? null)
+                                                        <small class="text-muted d-block"><i class="fas fa-sticky-note me-1"></i>{{ Str::limit($progress->projectItem->notes, 25) }}</small>
+                                                    @endif
                                                 </div>
                                                 <div class="text-end">
                                                     <div class="fw-bold text-primary">{{ $progress->quantity }}</div>

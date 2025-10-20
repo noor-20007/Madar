@@ -38,7 +38,7 @@
 
                                 $permissionsByCategory = [
                                     'users' => ['list', 'create', 'edit', 'delete'],
-                                    'projects' => ['list', 'view-all', 'create', 'edit', 'delete', 'view', 'progress','gantt'],
+                                    'projects' => ['list', 'view-all', 'create', 'edit', 'delete', 'view', 'progress','gantt', 'save-as-template', 'copy'],
                                     'project-templates' => ['list', 'create', 'edit', 'delete', 'view'],
                                     'employees' => ['list', 'create', 'permissions', 'edit', 'delete'],
                                     'dailyprogress' => ['list', 'create', 'edit', 'delete'],
@@ -54,7 +54,7 @@
                                 $allActions = collect($permissionsByCategory)->flatten()->unique()->values()->toArray();
                             @endphp
                             @foreach ($allActions as $action)
-                                <th>{{ __("general.$action") ?? ucfirst($action) }}</th>
+                                <th>{{ __("general.$action") ?? ucfirst(str_replace('-', ' ', $action)) }}</th>
                             @endforeach
                         </tr>
                     </thead>

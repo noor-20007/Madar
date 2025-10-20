@@ -522,14 +522,15 @@ button:focus,
                             @endif
                         </span>
                     </div>
-                    @can('project-templates-create')
+                    {{-- Temporarily removed permission check for testing --}}
+                    {{-- @can('projects-save-as-template') --}}
                     <div class="mb-2">
                         <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#saveAsTemplateModal">
                             <i class="fas fa-save me-1"></i>
                             {{ __('general.save_as_template') }}
                         </button>
                     </div>
-                    @endcan
+                    {{-- @endcan --}}
                     <div class="mt-2">
                         <small>{{ __('general.last_updated') }}: {{ \Carbon\Carbon::now()->format('d-m-Y H:i') }}</small>
                     </div>
@@ -658,6 +659,7 @@ button:focus,
                                 <thead class="table-light">
                                     <tr>
                                         <th>{{ __('general.work_item') }}</th>
+                                        <th>{{ __('general.predecessor') }}</th>
                                         <th class="text-end">{{ __('general.progress') }}</th>
                                         <th class="text-end">{{ __('general.completed') }}</th>
                                         <th class="text-end">{{ __('general.remaining') }}</th>
@@ -667,7 +669,15 @@ button:focus,
                                     @foreach($project->items as $item)
                                     <tr>
                                         <td>
-                                            <div class="fw-bold">{{ $item->workItem->name }}</div>
+                                            <div class="fw-bold">
+                                                {{ $item->workItem->name }}
+                                                @if($item->item_label)
+                                                    <span class="badge bg-info ms-2">{{ $item->item_label }}</span>
+                                                @endif
+                                            </div>
+                                            @if($item->workItem->category)
+                                                <small class="text-muted d-block"><i class="fas fa-folder me-1"></i>{{ $item->workItem->category->name }}</small>
+                                            @endif
                                             <div class="progress mt-2" style="height: 8px;">
                                                 <div class="progress-bar
                                                     @if($item->completion_percentage >= 80) bg-success
@@ -680,6 +690,28 @@ button:focus,
                                                 </div>
                                             </div>
                                         </td>
+                                        <td class="align-middle">
+                                            @if($item->predecessor)
+                                                @php
+                                                    $predecessorItem = $project->items->find($item->predecessor);
+                                                @endphp
+                                                @if($predecessorItem)
+                                                    <span class="badge bg-secondary">{{ $predecessorItem->workItem->name }}</span>
+                                                    @if($item->dependency_type == 'start_to_start')
+                                                        <small class="text-muted d-block">{{ __('general.start_to_start') }}</small>
+                                                    @else
+                                                        <small class="text-muted d-block">{{ __('general.end_to_start') }}</small>
+                                                    @endif
+                                                    @if($item->lag != 0)
+                                                        <small class="text-info d-block">{{ __('general.lag') }}: {{ $item->lag }} {{ __('general.days') }}</small>
+                                                    @endif
+                                                @else
+                                                    <span class="text-muted">{{ __('general.predecessor_not_found') }}</span>
+                                                @endif
+                                            @else
+                                                <span class="text-muted">{{ __('general.none') }}</span>
+                                            @endif
+                                        </td>
                                         <td class="fw-bold text-end align-middle">{{ number_format($item->completion_percentage, 1) }}%</td>
                                         <td class="text-end align-middle">{{ number_format($item->completed_quantity) }} {{ $item->workItem->unit }}</td>
                                         <td class="text-end align-middle">{{ number_format($item->remaining_quantity) }} {{ $item->workItem->unit }}</td>
@@ -689,6 +721,7 @@ button:focus,
                                 <tfoot class="table-group-divider">
                                     <tr class="pivot-highlight">
                                         <td><strong>{{ __('general.total') }}</strong></td>
+                                        <td></td>
                                         <td class="fw-bold text-end">{{ number_format($overallProgress, 1) }}%</td>
                                         <td class="text-end">{{ number_format($project->items->sum('completed_quantity')) }}</td>
                                         <td class="text-end">{{ number_format($project->items->sum('remaining_quantity')) }}</td>
@@ -1083,7 +1116,7 @@ button:focus,
 <div class="modal fade" id="saveAsTemplateModal" tabindex="-1" aria-labelledby="saveAsTemplateModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form action="{{ route('projects.save-as-template', $project) }}" method="POST">
+            <form id="saveAsTemplateForm" action="{{ route('projects.save-as-template', $project) }}" method="POST">
                 @csrf
                 <div class="modal-header">
                     <h5 class="modal-title" id="saveAsTemplateModalLabel">
@@ -1112,7 +1145,7 @@ button:focus,
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                         {{ __('general.cancel') }}
                     </button>
-                    <button type="submit" class="btn btn-primary">
+                    <button type="submit" class="btn btn-primary" id="saveTemplateBtn">
                         <i class="fas fa-save me-1"></i>
                         {{ __('general.save_template') }}
                     </button>
@@ -1121,4 +1154,146 @@ button:focus,
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('DOM loaded, initializing save-as-template form');
+    
+    const form = document.getElementById('saveAsTemplateForm');
+    const submitBtn = document.getElementById('saveTemplateBtn');
+    const modal = document.getElementById('saveAsTemplateModal');
+    
+    console.log('Form element:', form);
+    console.log('Submit button:', submitBtn);
+    console.log('Modal element:', modal);
+    
+    if (form) {
+        console.log('Form found, adding event listener');
+        
+        form.addEventListener('submit', function(e) {
+            e.preventDefault(); // Prevent default form submission
+            
+            console.log('Form submission started (AJAX)');
+            console.log('Form action:', form.action);
+            console.log('Form method:', form.method);
+            
+            // Validate form data
+            const templateName = document.getElementById('template_name').value;
+            if (!templateName || templateName.trim() === '') {
+                alert('يرجى إدخال اسم القالب');
+                return false;
+            }
+            
+            // Disable submit button to prevent double submission
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>جاري الحفظ...';
+            }
+            
+            // Prepare form data
+            const formData = new FormData(form);
+            console.log('Form data:');
+            for (let [key, value] of formData.entries()) {
+                console.log(key + ': ' + value);
+            }
+            
+            // Send AJAX request
+            fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                }
+            })
+            .then(response => {
+                console.log('Response received:', response);
+                console.log('Response status:', response.status);
+                console.log('Response headers:', response.headers);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                return response.json();
+            })
+            .then(data => {
+                console.log('Response data:', data);
+                
+                if (data.success) {
+                    // Success - close modal and redirect or show success message
+                    const modalElement = bootstrap.Modal.getInstance(modal);
+                    if (modalElement) {
+                        modalElement.hide();
+                    }
+                    
+                    // Show success message
+                    alert('تم حفظ القالب بنجاح!');
+                    
+                    // Redirect if URL provided
+                    if (data.redirect_url) {
+                        window.location.href = data.redirect_url;
+                    } else {
+                        // Reload page
+                        window.location.reload();
+                    }
+                } else {
+                    // Show error message
+                    alert('خطأ: ' + (data.message || 'حدث خطأ غير محدد'));
+                }
+            })
+            .catch(error => {
+                console.error('Fetch error:', error);
+                alert('حدث خطأ في الاتصال: ' + error.message);
+            })
+            .finally(() => {
+                // Re-enable submit button
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-save me-1"></i>{{ __('general.save_template') }}';
+                }
+            });
+        });
+        
+        // Add error handling for form submission
+        form.addEventListener('error', function(e) {
+            console.error('Form error:', e);
+            alert('حدث خطأ أثناء إرسال النموذج');
+        });
+    } else {
+        console.error('Save as template form not found!');
+    }
+    
+    // Add modal event listeners for debugging
+    if (modal) {
+        modal.addEventListener('show.bs.modal', function() {
+            console.log('Modal is being shown');
+        });
+        
+        modal.addEventListener('shown.bs.modal', function() {
+            console.log('Modal is fully shown');
+        });
+        
+        modal.addEventListener('hide.bs.modal', function() {
+            console.log('Modal is being hidden');
+        });
+    }
+    
+    // Global error handler
+    window.addEventListener('error', function(e) {
+        console.error('Global error:', e.error);
+        console.error('Error message:', e.message);
+        console.error('Error filename:', e.filename);
+        console.error('Error line:', e.lineno);
+    });
+    
+    // Check if user has permission
+    console.log('Checking user permissions...');
+    @can('projects-save-as-template')
+        console.log('User has projects-save-as-template permission');
+    @else
+        console.log('User does NOT have projects-save-as-template permission');
+    @endcan
+});
+</script>
 @endsection

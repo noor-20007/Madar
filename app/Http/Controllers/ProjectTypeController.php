@@ -35,6 +35,11 @@ class ProjectTypeController extends Controller
         return redirect()->route('project_types.index')->with('success', 'تم إضافة النوع بنجاح');
     }
 
+    public function show(ProjectType $projectType)
+    {
+        return view('project_types.show', compact('projectType'));
+    }
+
     public function edit(ProjectType $projectType)
     {
         return view('project_types.edit', compact('projectType'));

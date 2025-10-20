@@ -52,20 +52,32 @@
                 </div>
 
                 <!-- جدول البنود -->
-                <div class="table-responsive mb-4" id="items_table_wrapper" style="display:none;">
-                    <table class="table table-hover table-striped align-middle border shadow-sm">
-                        <thead class="table-primary">
-                            <tr>
-                                <th>{{ __('general.work_item') }}</th>
-           
-
-                                <th width="200">{{ __('general.enter_quantity') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody id="items_table_body">
-                            <!-- الصفوف تتولد هنا -->
-                        </tbody>
-                    </table>
+                <div class="mb-4" id="items_table_wrapper" style="display:none;">
+                    <!-- مربع البحث -->
+                    <div class="mb-3">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="fas fa-search"></i></span>
+                            <input type="text" id="items_search" class="form-control" placeholder="ابحث في البنود (الاسم، الوحدة، الفئة، الملاحظات)...">
+                            <button type="button" id="clear_search" class="btn btn-outline-secondary">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <small class="text-muted mt-1 d-block" id="search_counter" style="display:none;"></small>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped align-middle border shadow-sm">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th>{{ __('general.work_item') }}</th>
+                                    <th width="200">{{ __('general.enter_quantity') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody id="items_table_body">
+                                <!-- الصفوف تتولد هنا -->
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <div class="mb-4">
@@ -102,9 +114,18 @@
                             var completedQty = parseFloat(item.completed_quantity) || 0;
                             var remainingQty = totalQty - completedQty;
 
+                            var categoryHtml = item.work_item.category ? `<small class="text-muted d-block"><i class="fas fa-folder me-1"></i>${item.work_item.category.name}</small>` : '';
+                            var unitHtml = item.work_item.unit ? `<small class="text-muted d-block"><i class="fas fa-ruler me-1"></i>${item.work_item.unit}</small>` : '';
+                            var notesHtml = item.notes ? `<small class="text-muted d-block"><i class="fas fa-sticky-note me-1"></i>${item.notes.substring(0, 50)}${item.notes.length > 50 ? '...' : ''}</small>` : '';
+                            
                             var row = `
                                 <tr>
-                                    <td class="fw-bold text-dark">${item.work_item.name}</td>
+                                    <td>
+                                        <div class="fw-bold text-dark">${item.work_item.name}</div>
+                                        ${categoryHtml}
+                                        ${unitHtml}
+                                        ${notesHtml}
+                                    </td>
 
                                     <td>
                                         <input type="number"
@@ -160,6 +181,9 @@
                         $('.quantity-input').on('focus', function() {
                             $(this).select();
                         });
+                        
+                        // وظائف البحث
+                        setupItemsSearch();
                     } else {
                         $('#items_table_wrapper').hide();
                     }
@@ -168,6 +192,50 @@
                 $('#items_table_wrapper').hide();
             }
         });
+        
+        // دالة إعداد البحث
+        function setupItemsSearch() {
+            $('#items_search').on('input', function() {
+                const searchTerm = $(this).val().toLowerCase().trim();
+                const rows = $('#items_table_body tr');
+                let visibleCount = 0;
+                
+                rows.each(function() {
+                    const row = $(this);
+                    const itemName = row.find('.fw-bold').text().toLowerCase();
+                    const categoryText = row.find('.fa-folder').parent().text().toLowerCase();
+                    const unitText = row.find('.fa-ruler').parent().text().toLowerCase();
+                    const notesText = row.find('.fa-sticky-note').parent().text().toLowerCase();
+                    
+                    const matchesSearch = itemName.includes(searchTerm) || 
+                                        categoryText.includes(searchTerm) || 
+                                        unitText.includes(searchTerm) || 
+                                        notesText.includes(searchTerm);
+                    
+                    if (matchesSearch || searchTerm === '') {
+                        row.show();
+                        visibleCount++;
+                    } else {
+                        row.hide();
+                    }
+                });
+                
+                // تحديث عداد النتائج
+                if (searchTerm) {
+                    $('#search_counter').show().text(`تم العثور على ${visibleCount} بند`);
+                } else {
+                    $('#search_counter').hide();
+                }
+            });
+            
+            // مسح البحث
+            $('#clear_search').on('click', function() {
+                $('#items_search').val('');
+                $('#items_table_body tr').show();
+                $('#search_counter').hide();
+                $('#items_search').focus();
+            });
+        }
     });
 </script>
 @endpush

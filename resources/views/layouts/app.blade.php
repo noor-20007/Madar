@@ -58,16 +58,6 @@
     background: #fff;
     box-shadow: 0 2px 6px rgba(0,0,0,0.05);
 }
-/* .navbar .btn {
-    background: #0d6efd;
-    color: #fff;
-    border-radius: 8px;
-    /* padding: 6px 14px; */
-}
-
-.navbar .btn:hover {
-    background: #0b5ed7;
-} */
 
         /* RTL Support for Navbar */
         [dir="rtl"] .navbar-nav .dropdown-menu {
@@ -126,17 +116,189 @@
             text-align: center;
         }
 
+        /* Sidebar Toggle Button (Floating) */
+        .sidebar-toggle-btn {
+            position: fixed;
+            top: 80px;
+            left: 20px;
+            z-index: 1040;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+        }
+
+        [dir="rtl"] .sidebar-toggle-btn {
+            left: auto;
+            right: 20px;
+        }
+
+        .sidebar-toggle-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Sidebar Close Button */
+        .sidebar-close-btn {
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-close-btn:hover {
+            background-color: #dc3545 !important;
+            color: white !important;
+            border-color: #dc3545 !important;
+            transform: rotate(90deg);
+        }
+
+        .sidebar-header {
+            position: sticky;
+            top: 0;
+            background: #f8f9fa;
+            z-index: 10;
+        }
+
+        /* Sidebar transition */
+        .sidebar {
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+
+        .sidebar.collapsed {
+            width: 60px !important;
+            min-width: 60px !important;
+        }
+
+        .sidebar.collapsed .nav-link span,
+        .sidebar.collapsed .sidebar-header h6,
+        .sidebar.collapsed .sidebar-close-btn {
+            display: none;
+        }
+        
+        .sidebar.collapsed .sidebar-expand-btn {
+            display: block !important;
+        }
+
+        .sidebar.collapsed .nav-link {
+            justify-content: center;
+            padding: 12px 0;
+            margin: 5px;
+            border-radius: 8px;
+            position: relative;
+        }
+
+        .sidebar.collapsed .nav-link i {
+            margin-right: 0;
+            font-size: 20px;
+        }
+
+        /* Tooltip for collapsed sidebar */
+        .sidebar.collapsed .nav-link:hover::after {
+            content: attr(data-title);
+            position: absolute;
+            left: 70px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #333;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 14px;
+            white-space: nowrap;
+            z-index: 1000;
+            opacity: 0.9;
+        }
+
+        [dir="rtl"] .sidebar.collapsed .nav-link:hover::after {
+            left: auto;
+            right: 70px;
+        }
+        
+        .sidebar-expand-btn {
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        /* Main content expansion when sidebar is collapsed */
+        .main-content {
+            transition: all 0.3s ease;
+        }
+        
+        .main-content.expanded {
+            flex: 0 0 calc(100% - 60px) !important;
+            max-width: calc(100% - 60px) !important;
+        }
+        
+        [dir="rtl"] .main-content.expanded {
+            flex: 0 0 calc(100% - 60px) !important;
+            max-width: calc(100% - 60px) !important;
+        }
+        
+        /* Container adjustments when sidebar is closed */
+        .container-fluid.sidebar-closed .row {
+            margin-left: 0;
+            margin-right: 0;
+        }
+        
+        .container-fluid.sidebar-closed .main-content {
+            padding-left: 2rem;
+            padding-right: 2rem;
+        }
+        
+        @media (max-width: 768px) {
+            .container-fluid.sidebar-closed .main-content {
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+        }
+
+        /* Sidebar responsive behavior */
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                width: 280px;
+                z-index: 1050;
+                transition: left 0.3s ease;
+                height: 100vh;
+            }
+            
+            .sidebar.show {
+                left: 0;
+            }
+            
+            .sidebar.collapsed {
+                left: -100% !important;
+                width: 280px !important;
+            }
+            
+            #mainContent {
+                margin-left: 0 !important;
+                width: 100% !important;
+            }
+            
+            .main-content.expanded {
+                flex: 0 0 100% !important;
+                max-width: 100% !important;
+            }
+        }
 
     </style>
 </head>
 <body >
     @include('layouts.navbar')
 
-    <div class="container-fluid">
+
+
+    <div class="container-fluid" id="mainContainer">
         <div class="row">
             @include('layouts.sidebar')
 
-            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4 main-content" id="mainContent">
                 @include('partials.alerts')
                     @include('layouts.breadcrumb')
                 @yield('content')
@@ -173,9 +335,51 @@
 
         window.currentLocale = '{{ session("locale", app()->getLocale()) }}';
 
+        // Toggle Sidebar Function
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebarMenu');
+            const mainContent = document.getElementById('mainContent');
+            const isMobile = window.innerWidth <= 768;
+            
+            if (isMobile) {
+                // Mobile behavior
+                if (sidebar.classList.contains('show')) {
+                    sidebar.classList.remove('show');
+                } else {
+                    sidebar.classList.add('show');
+                }
+            } else {
+                // Desktop behavior
+                if (sidebar.classList.contains('collapsed')) {
+                    sidebar.classList.remove('collapsed');
+                    mainContent.classList.remove('expanded');
+                    localStorage.setItem('sidebarState', 'open');
+                } else {
+                    sidebar.classList.add('collapsed');
+                    mainContent.classList.add('expanded');
+                    localStorage.setItem('sidebarState', 'closed');
+                }
+            }
+        }
 
-
- <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        // Restore sidebar state on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const sidebar = document.getElementById('sidebarMenu');
+            const mainContent = document.getElementById('mainContent');
+            const savedState = localStorage.getItem('sidebarState');
+            const isMobile = window.innerWidth <= 768;
+            
+            if (isMobile) {
+                // Mobile: sidebar hidden by default
+                sidebar.classList.remove('show');
+            } else {
+                // Desktop: restore saved state
+                if (savedState === 'closed') {
+                    sidebar.classList.add('collapsed');
+                    mainContent.classList.add('expanded');
+                }
+            }
+        });
     </script>
 </body>
 </html>

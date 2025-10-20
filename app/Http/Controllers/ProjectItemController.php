@@ -70,7 +70,7 @@ class ProjectItemController extends Controller
 
     public function getByProject($projectId)
     {
-        $items = ProjectItem::with('workItem')
+        $items = ProjectItem::with('workItem.category')
             ->where('project_id', $projectId)
             ->get();
         return response()->json($items);

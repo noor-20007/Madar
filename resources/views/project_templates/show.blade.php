@@ -195,25 +195,29 @@
                                                 </span>
                                             </td>
                                             <td class="text-center">
-                                                @if($item->predecessor && !empty($item->predecessor) && $item->predecessor !== 'null')
+                                                @if($item->predecessor)
                                                     @php
-                                                        // إذا كان predecessor رقم، ابحث عن العنصر بهذا الترتيب
-                                                        if(is_numeric($item->predecessor)) {
-                                                            $predecessorItem = $project_template->items->firstWhere('item_order', (int)$item->predecessor - 1);
-                                                        } else {
-                                                            // إذا كان ID، ابحث بالـ ID
-                                                            $predecessorItem = $project_template->items->firstWhere('id', $item->predecessor);
+                                                        // البحث عن الـ predecessor في نفس الـ template
+                                                        $predecessorItem = $project_template->items->where('work_item_id', $item->predecessor)->first();
+                                                        $predecessorWorkItem = $predecessorItem ? $predecessorItem->workItem : null;
+                                                        
+                                                        // إذا لم نجد في الـ template، ابحث مباشرة في WorkItem
+                                                        if (!$predecessorWorkItem) {
+                                                            $predecessorWorkItem = \App\Models\WorkItem::find($item->predecessor);
                                                         }
                                                     @endphp
-                                                    @if($predecessorItem)
+                                                    
+                                                    @if($predecessorWorkItem)
                                                         <span class="badge bg-info text-white px-3 py-2"
                                                               data-bs-toggle="tooltip"
-                                                              title="{{ $predecessorItem->workItem->name ?? 'N/A' }}">
-                                                            <i class="fas fa-link me-1"></i>{{ is_numeric($item->predecessor) ? '#' . $item->predecessor : 'ID: ' . $item->predecessor }}
+                                                              title="{{ $predecessorWorkItem->name }}">
+                                                            <i class="fas fa-link me-1"></i>{{ $predecessorWorkItem->name }}
                                                         </span>
                                                     @else
-                                                        <span class="badge bg-warning text-dark px-3 py-2">
-                                                            <i class="fas fa-exclamation-triangle me-1"></i>{{ $item->predecessor }}
+                                                        <span class="badge bg-warning text-dark px-3 py-2"
+                                                              data-bs-toggle="tooltip"
+                                                              title="Work Item ID: {{ $item->predecessor }}">
+                                                            <i class="fas fa-exclamation-triangle me-1"></i>ID: {{ $item->predecessor }}
                                                         </span>
                                                     @endif
                                                 @else

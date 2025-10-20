@@ -39,8 +39,15 @@ class TemplateItem extends Model
     {
         return $this->belongsTo(ProjectTemplate::class);
     }
-      public function predecessorItem()
+    public function predecessorItem()
     {
-        return $this->belongsTo(TemplateItem::class, 'predecessor');
+        // Since predecessor is stored as work_item_id, we need to find the template item with that work_item_id within the same template
+        return $this->hasOne(TemplateItem::class, 'work_item_id', 'predecessor')
+                    ->where('project_template_id', $this->project_template_id);
+    }
+    
+    public function predecessorWorkItem()
+    {
+        return $this->belongsTo(WorkItem::class, 'predecessor');
     }
 }

@@ -116,12 +116,17 @@
                         </table>
                     </div>
 
+                    <!-- Pagination -->
+                    <div class="d-flex justify-content-center">
+                        {{ $activities->links() }}
+                    </div>
+
                     <!-- Summary -->
                     <div class="row mt-3">
                         <div class="col-md-12">
                             <div class="alert alert-light">
                                 <strong>{{ __('activity-logs.summary') }}:</strong> 
-                                {{ $activities->count() }} {{ __('activity-logs.activities_found') }} {{ __('activity-logs.for') }} {{ $user->name }}
+                                {{ $activities->total() }} {{ __('activity-logs.activities_found') }} {{ __('activity-logs.for') }} {{ $user->name }}
                                 @if(request('log_name'))
                                     {{ __('activity-logs.in_log') }} "{{ request('log_name') }}"
                                 @endif
