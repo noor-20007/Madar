@@ -271,19 +271,41 @@ public function create()
         ->get();
     
     // Load only basic template info - items will be loaded via AJAX when needed
-    $templates = ProjectTemplate::select('id', 'name', 'description', 'status', 'project_type_id')
+    $projectTemplates = ProjectTemplate::select('id', 'name', 'description', 'status', 'project_type_id')
         ->withCount('items')
         ->where('status', 'active')
         ->orderBy('name')
-        ->get()
-        ->map(function ($template) {
-            return [
-                'id' => $template->id,
-                'name' => $template->name,
-                'description' => $template->description,
-                'items_count' => $template->items_count,
-            ];
-        });
+        ->get();
+
+    // Load drafts as templates
+    $projectDrafts = Project::select('id', 'name', 'description')
+        ->where('is_draft', true)
+        ->withCount('items')
+        ->orderBy('name')
+        ->get();
+
+    // Combine both into array for the view
+    $templates = [];
+    
+    foreach ($projectTemplates as $template) {
+        $templates[] = [
+            'id' => $template->id,
+            'name' => $template->name,
+            'description' => $template->description,
+            'items_count' => $template->items_count,
+            'type' => 'template'
+        ];
+    }
+    
+    foreach ($projectDrafts as $draft) {
+        $templates[] = [
+            'id' => $draft->id,
+            'name' => $draft->name . ' (مسودة)',
+            'description' => $draft->description,
+            'items_count' => $draft->items_count,
+            'type' => 'draft'
+        ];
+    }
 
     // Set null project and empty projectItems for create mode
     $project = null;
@@ -401,19 +423,42 @@ public function edit(Project $project)
         ->get();
     
     // Load only basic template info - items will be loaded via AJAX when needed
-    $templates = ProjectTemplate::select('id', 'name', 'description', 'status', 'project_type_id')
+    $projectTemplates = ProjectTemplate::select('id', 'name', 'description', 'status', 'project_type_id')
         ->withCount('items')
         ->where('status', 'active')
         ->orderBy('name')
-        ->get()
-        ->map(function ($template) {
-            return [
-                'id' => $template->id,
-                'name' => $template->name,
-                'description' => $template->description,
-                'items_count' => $template->items_count,
-            ];
-        });
+        ->get();
+
+    // Load drafts as templates (excluding current project if it's a draft)
+    $projectDrafts = Project::select('id', 'name', 'description')
+        ->where('is_draft', true)
+        ->where('id', '!=', $project->id)
+        ->withCount('items')
+        ->orderBy('name')
+        ->get();
+
+    // Combine both into array for the view
+    $templates = [];
+    
+    foreach ($projectTemplates as $template) {
+        $templates[] = [
+            'id' => $template->id,
+            'name' => $template->name,
+            'description' => $template->description,
+            'items_count' => $template->items_count,
+            'type' => 'template'
+        ];
+    }
+    
+    foreach ($projectDrafts as $draft) {
+        $templates[] = [
+            'id' => $draft->id,
+            'name' => $draft->name . ' (مسودة)',
+            'description' => $draft->description,
+            'items_count' => $draft->items_count,
+            'type' => 'draft'
+        ];
+    }
 
     return view('projects.edit', compact(
         'project',
@@ -955,6 +1000,41 @@ public function store(Request $request)
             ->get();
 
         return view('projects.gantt', compact('project', 'projectItems'));
+    }
+
+    /**
+     * Get project items data for loading in forms (AJAX)
+     */
+    public function getItemsData(Project $project)
+    {
+        $project->load(['items.workItem.category']);
+        
+        $items = $project->items->map(function($item) {
+            return [
+                'id' => $item->id,
+                'work_item_id' => $item->work_item_id,
+                'total_quantity' => $item->total_quantity,
+                'estimated_daily_qty' => $item->estimated_daily_qty,
+                'duration' => $item->duration,
+                'notes' => $item->notes,
+                'subproject_name' => $item->subproject_name,
+                'lag' => $item->lag,
+                'dependency_type' => $item->dependency_type,
+                'start_date' => $item->start_date,
+                'end_date' => $item->end_date,
+                'work_item' => [
+                    'id' => $item->workItem->id,
+                    'name' => $item->workItem->name,
+                    'unit' => $item->workItem->unit,
+                    'category' => $item->workItem->category ? $item->workItem->category->name : ''
+                ]
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'items' => $items
+        ]);
     }
 
     public function ganttData(Project $project)

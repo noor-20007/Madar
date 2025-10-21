@@ -105,6 +105,9 @@
             elements.selectAllItems.addEventListener('change', toggleSelectAll);
         }
 
+        // Bulk execute button
+        document.getElementById('bulk-execute-btn')?.addEventListener('click', executeBulkAction);
+
         // Date changes
         if (elements.startDate) {
             elements.startDate.addEventListener('change', calculateAllDates);
@@ -123,7 +126,13 @@
             checkbox.addEventListener('change', function() {
                 if (this.checked) {
                     const templateData = JSON.parse(this.getAttribute('data-template'));
-                    loadTemplateItems(templateData.id);
+                    
+                    // Check if it's a draft or a template
+                    if (templateData.type === 'draft') {
+                        loadDraftItems(templateData.id);
+                    } else {
+                        loadTemplateItems(templateData.id);
+                    }
                 }
             });
         });
@@ -233,15 +242,22 @@
                     <div>
                         <strong>${escapeHtml(item.name)}</strong>
                         <span class="badge bg-secondary ms-2">${escapeHtml(item.unit)}</span>
-                        ${item.category ? `<br><small class="text-muted">${escapeHtml(item.category)}</small>` : ''}
+                        ${item.category ? `<br><small class="text-muted"><i class="fas fa-folder me-1"></i>${escapeHtml(item.category)}</small>` : ''}
+                        ${item.description ? `<br><small class="text-muted fst-italic">${escapeHtml(item.description)}</small>` : ''}
                     </div>
-                    <button type="button" class="btn btn-sm btn-primary">
-                        <i class="fas fa-plus"></i>
+                    <button type="button" class="btn btn-sm btn-primary add-item-btn">
+                        <i class="fas fa-plus me-1"></i>
+                        إضافة
                     </button>
                 </div>
             `;
             
-            div.querySelector('button').addEventListener('click', () => addWorkItem(item));
+            const addBtn = div.querySelector('.add-item-btn');
+            addBtn.addEventListener('click', function() {
+                console.log('🔵 Add button clicked for item:', item);
+                addWorkItem(item);
+            });
+            
             elements.searchResultsList.appendChild(div);
         });
 
@@ -279,6 +295,14 @@
     // Add Work Item
     // ========================================
     function addWorkItem(item) {
+        console.log('🔵 Adding work item:', item);
+        
+        // Add to workItems array if not exists
+        if (!state.workItems.find(i => i.id == item.id)) {
+            state.workItems.push(item);
+            console.log('✅ Item added to state.workItems');
+        }
+
         state.itemCounter++;
         const rowId = `item_${state.itemCounter}_${Date.now()}`;
 
@@ -292,6 +316,7 @@
         updateEmptyState();
 
         showNotification('success', `تم إضافة: ${item.name}`);
+        console.log('✅ Work item added successfully');
     }
 
     // ========================================
@@ -398,6 +423,8 @@
     // Row Event Listeners
     // ========================================
     function attachRowEventListeners(row, item, rowId) {
+        // Checkbox change (removed bulk actions bar update since we removed that feature)
+        const checkbox = row.querySelector('.item-checkbox');
         // Auto calculate duration
         const totalQty = row.querySelector('.total-quantity');
         const dailyQty = row.querySelector('.estimated-daily-qty');
@@ -597,6 +624,221 @@
     }
 
     // ========================================
+    // Bulk Actions Execute
+    // ========================================
+    function executeBulkAction() {
+        const actionSelect = document.getElementById('bulk-action-select');
+        const action = actionSelect?.value;
+        
+        if (!action) {
+            showNotification('warning', 'الرجاء اختيار عملية أولاً');
+            return;
+        }
+
+        const selectedRows = getSelectedRows();
+        
+        if (selectedRows.length === 0) {
+            showNotification('warning', 'الرجاء تحديد بنود أولاً');
+            return;
+        }
+        
+        // Execute the selected action
+        switch(action) {
+            case 'delete':
+                bulkDelete(selectedRows);
+                break;
+            case 'duplicate':
+                bulkDuplicate(selectedRows);
+                break;
+            case 'move':
+                bulkMove(selectedRows);
+                break;
+            case 'export':
+                bulkExport(selectedRows);
+                break;
+            default:
+                showNotification('warning', 'عملية غير معروفة');
+        }
+        
+        // Reset select
+        if (actionSelect) {
+            actionSelect.value = '';
+        }
+    }
+
+    function getSelectedRows() {
+        const selected = [];
+        
+        // Get from flat view
+        const flatCheckboxes = elements.container.querySelectorAll('.item-checkbox:checked');
+        flatCheckboxes.forEach(checkbox => {
+            const row = checkbox.closest('tr[data-item-id]');
+            if (row) selected.push(row);
+        });
+        
+        // Get from grouped view
+        const groupedCheckboxes = document.querySelectorAll('.sortable-category-items .item-checkbox:checked');
+        groupedCheckboxes.forEach(checkbox => {
+            const row = checkbox.closest('tr[data-item-id]');
+            if (row && !selected.includes(row)) {
+                selected.push(row);
+            }
+        });
+        
+        return selected;
+    }
+
+    function bulkDelete(selectedRows) {
+        if (!confirm(`هل أنت متأكد من حذف ${selectedRows.length} بند؟`)) {
+            return;
+        }
+
+        selectedRows.forEach(row => row.remove());
+        
+        updateItemOrders();
+        calculateAllDates();
+        updateEmptyState();
+        
+        if (elements.selectAllItems) {
+            elements.selectAllItems.checked = false;
+        }
+        
+        showNotification('success', `تم حذف ${selectedRows.length} بند بنجاح`);
+    }
+
+    function bulkDuplicate(selectedRows) {
+        let duplicatedCount = 0;
+        
+        selectedRows.forEach(row => {
+            const workItemId = row.dataset.workItemId;
+            const workItem = state.workItems.find(item => item.id == workItemId);
+            
+            if (workItem) {
+                const originalData = {
+                    total_quantity: row.querySelector('.total-quantity')?.value || 0,
+                    estimated_daily_qty: row.querySelector('.estimated-daily-qty')?.value || 0,
+                    duration: row.querySelector('.duration-input')?.value || 1,
+                    notes: row.querySelector('textarea[name*="notes"]')?.value || '',
+                    subproject_name: row.querySelector('.subproject-input')?.value || ''
+                };
+
+                state.itemCounter++;
+                const newRowId = `item_${state.itemCounter}_${Date.now()}_${duplicatedCount}`;
+                const newRow = createItemRow(newRowId, workItem, originalData);
+                
+                row.insertAdjacentElement('afterend', newRow);
+                duplicatedCount++;
+            }
+        });
+        
+        updateItemOrders();
+        updatePredecessors();
+        calculateAllDates();
+        
+        if (elements.selectAllItems) {
+            elements.selectAllItems.checked = false;
+        }
+        
+        showNotification('success', `تم نسخ ${duplicatedCount} بند بنجاح`);
+    }
+
+    function bulkMove(selectedRows) {
+        // Get unique subprojects
+        const subprojects = getUniqueSubprojects();
+        
+        let subprojectsList = '';
+        if (subprojects.length > 0) {
+            subprojectsList = `\n\nالمشاريع الفرعية الموجودة:\n• ${subprojects.join('\n• ')}`;
+        }
+        
+        const subprojectName = prompt(
+            `نقل ${selectedRows.length} بند إلى مشروع فرعي:${subprojectsList}\n\nأدخل اسم المشروع الفرعي:`
+        );
+
+        if (subprojectName === null) return;
+        
+        const trimmedName = subprojectName.trim();
+        
+        selectedRows.forEach(row => {
+            const subprojectInput = row.querySelector('.subproject-input');
+            if (subprojectInput) {
+                subprojectInput.value = trimmedName;
+            }
+        });
+        
+        if (elements.selectAllItems) {
+            elements.selectAllItems.checked = false;
+        }
+        
+        showNotification('success', `تم نقل ${selectedRows.length} بند إلى "${trimmedName}"`);
+    }
+
+    function bulkExport(selectedRows) {
+        const exportData = [];
+        
+        selectedRows.forEach((row, index) => {
+            const workItemId = row.dataset.workItemId;
+            const workItem = state.workItems.find(item => item.id == workItemId);
+            
+            exportData.push({
+                '#': index + 1,
+                'اسم الصنف': workItem?.name || '',
+                'الوحدة': workItem?.unit || '',
+                'المشروع الفرعي': row.querySelector('.subproject-input')?.value || '',
+                'الملاحظات': row.querySelector('textarea[name*="notes"]')?.value || '',
+                'الكمية الإجمالية': row.querySelector('.total-quantity')?.value || '',
+                'الكمية اليومية': row.querySelector('.estimated-daily-qty')?.value || '',
+                'المدة': row.querySelector('.duration-input')?.value || '',
+                'تاريخ البداية': row.querySelector('.item-start-date')?.value || '',
+                'تاريخ النهاية': row.querySelector('.item-end-date')?.value || ''
+            });
+        });
+        
+        const csv = convertToCSV(exportData);
+        downloadCSV(csv, `selected_items_${Date.now()}.csv`);
+        
+        if (elements.selectAllItems) {
+            elements.selectAllItems.checked = false;
+        }
+        
+        showNotification('success', `تم تصدير ${selectedRows.length} بند`);
+    }
+
+    function convertToCSV(data) {
+        if (data.length === 0) return '';
+        
+        const headers = Object.keys(data[0]);
+        const csvRows = [];
+        
+        csvRows.push(headers.join(','));
+        
+        data.forEach(row => {
+            const values = headers.map(header => {
+                const value = row[header] || '';
+                return `"${value}"`;
+            });
+            csvRows.push(values.join(','));
+        });
+        
+        return csvRows.join('\n');
+    }
+
+    function downloadCSV(csv, filename) {
+        const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        
+        link.setAttribute('href', url);
+        link.setAttribute('download', filename);
+        link.style.visibility = 'hidden';
+        
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+
+    // ========================================
     // Calculate Dates
     // ========================================
     function calculateAllDates() {
@@ -781,7 +1023,7 @@
     }
 
     // ========================================
-    // Template Loading
+    // Template & Draft Loading
     // ========================================
     async function loadTemplateItems(templateId) {
         try {
@@ -800,6 +1042,51 @@
         } catch (error) {
             console.error('Template loading error:', error);
             showNotification('error', 'حدث خطأ في تحميل القالب');
+        }
+    }
+
+    async function loadDraftItems(draftId) {
+        try {
+            const response = await fetch(`/projects/${draftId}/items-data`);
+            
+            if (!response.ok) {
+                throw new Error('Failed to load draft items');
+            }
+            
+            const data = await response.json();
+            
+            if (data.items && Array.isArray(data.items)) {
+                data.items.forEach(projectItem => {
+                    if (projectItem.work_item) {
+                        // Add item with existing data
+                        const item = projectItem.work_item;
+                        state.itemCounter++;
+                        const rowId = `item_${state.itemCounter}_${Date.now()}`;
+
+                        const row = createItemRow(rowId, item, {
+                            total_quantity: projectItem.total_quantity,
+                            estimated_daily_qty: projectItem.estimated_daily_qty,
+                            duration: projectItem.duration,
+                            notes: projectItem.notes,
+                            subproject_name: projectItem.subproject_name,
+                            lag: projectItem.lag,
+                            dependency_type: projectItem.dependency_type
+                        });
+                        
+                        elements.container.appendChild(row);
+                    }
+                });
+                
+                updateItemOrders();
+                updatePredecessors();
+                calculateAllDates();
+                updateEmptyState();
+                
+                showNotification('success', `تم تحميل ${data.items.length} بند من المسودة`);
+            }
+        } catch (error) {
+            console.error('Draft loading error:', error);
+            showNotification('error', 'حدث خطأ في تحميل المسودة');
         }
     }
 

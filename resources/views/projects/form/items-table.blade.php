@@ -11,9 +11,10 @@
         </small>
     </div>
     <div class="card-body">
-        {{-- Filter Bar & View Toggle --}}
+        {{-- Toolbar: Filter, View Toggle & Bulk Actions --}}
         <div class="row mb-3">
-            <div class="col-md-6">
+            {{-- Filter --}}
+            <div class="col-md-4">
                 <div class="input-group">
                     <span class="input-group-text">
                         <i class="fas fa-filter"></i>
@@ -30,21 +31,49 @@
                 </div>
             </div>
             
-            <div class="col-md-6 text-end">
+            {{-- View Toggle --}}
+            <div class="col-md-3 text-center">
                 <div class="btn-group" role="group" aria-label="View mode">
                     <button type="button" 
                             class="btn btn-outline-primary active" 
                             id="flat-view-btn"
                             title="عرض عادي">
-                        <i class="fas fa-list"></i> عرض عادي
+                        <i class="fas fa-list"></i> عادي
                     </button>
                     <button type="button" 
                             class="btn btn-outline-primary" 
                             id="grouped-view-btn"
                             title="عرض حسب الفئات">
-                        <i class="fas fa-layer-group"></i> حسب الفئات
+                        <i class="fas fa-layer-group"></i> مجمع
                     </button>
                 </div>
+            </div>
+
+            {{-- Bulk Actions --}}
+            <div class="col-md-5">
+                <div class="input-group">
+                    <span class="input-group-text">
+                        <i class="fas fa-tasks"></i>
+                    </span>
+                    <select class="form-select" id="bulk-action-select">
+                        <option value="">-- عمليات جماعية --</option>
+                        <option value="delete">🗑️ حذف المحدد</option>
+                        <option value="duplicate">📋 نسخ المحدد</option>
+                        <option value="move">📁 نقل لمشروع فرعي</option>
+                        <option value="export">📊 تصدير المحدد (CSV)</option>
+                    </select>
+                    <button type="button" 
+                            class="btn btn-primary" 
+                            id="bulk-execute-btn"
+                            title="تنفيذ العملية المحددة">
+                        <i class="fas fa-play"></i>
+                        تنفيذ
+                    </button>
+                </div>
+                <small class="text-muted d-block mt-1">
+                    <i class="fas fa-info-circle me-1"></i>
+                    حدد البنود أولاً ثم اختر العملية
+                </small>
             </div>
         </div>
 
