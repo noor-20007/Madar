@@ -285,7 +285,11 @@ public function create()
             ];
         });
 
-    return view('projects.create', compact('clients', 'workItems', 'employees', 'templates', 'projectTypes', 'categories', 'totalWorkItems'));
+    // Set null project and empty projectItems for create mode
+    $project = null;
+    $projectItems = [];
+    
+    return view('projects.create', compact('clients', 'workItems', 'employees', 'templates', 'projectTypes', 'categories', 'totalWorkItems', 'project', 'projectItems'));
 }
 
 public function edit(Project $project)
@@ -330,6 +334,7 @@ public function edit(Project $project)
             'dependency_type' => $item->dependency_type,
             'lag' => $item->lag,
             'notes' => $item->notes,
+            'subproject_name' => $item->subproject_name,
             'item_label' => $item->item_label,
             'start_date' => $item->start_date,
             'end_date' => $item->end_date,
@@ -454,6 +459,7 @@ public function store(Request $request)
             'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
             'items.*.lag' => 'nullable|integer',
             'items.*.notes' => 'nullable|string',
+            'items.*.subproject_name' => 'nullable|string|max:255',
             'employees' => 'nullable|array',
             'employees.*' => 'nullable|exists:employees,id',
         ]);
@@ -481,6 +487,7 @@ public function store(Request $request)
             'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
             'items.*.lag' => 'nullable|integer',
             'items.*.notes' => 'nullable|string',
+            'items.*.subproject_name' => 'nullable|string|max:255',
             'employees' => 'required|array|min:1',
             'employees.*' => 'exists:employees,id',
         ]);
@@ -540,6 +547,7 @@ public function store(Request $request)
                 'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
                 'lag' => $lag,
                 'notes' => $item['notes'] ?? null,
+                'subproject_name' => $item['subproject_name'] ?? null,
                 'item_order' => $order++,
             ]);
             
@@ -706,6 +714,7 @@ public function store(Request $request)
                 'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
                 'items.*.lag' => 'nullable|integer',
                 'items.*.notes' => 'nullable|string',
+                'items.*.subproject_name' => 'nullable|string|max:255',
                 'items.*.start_date' => 'nullable|date',
                 'items.*.end_date' => 'nullable|date|after_or_equal:items.*.start_date',
             ]);
@@ -733,6 +742,7 @@ public function store(Request $request)
                 'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
                 'items.*.lag' => 'nullable|integer',
                 'items.*.notes' => 'nullable|string',
+                'items.*.subproject_name' => 'nullable|string|max:255',
                 'items.*.start_date' => 'required|date',
                 'items.*.end_date' => 'required|date|after_or_equal:items.*.start_date',
             ]);
@@ -795,6 +805,7 @@ public function store(Request $request)
                         'dependency_type' => $itemData['dependency_type'] ?? 'end_to_start',
                         'lag' => $itemData['lag'] ?? 0,
                         'notes' => $itemData['notes'] ?? null,
+                        'subproject_name' => $itemData['subproject_name'] ?? null,
                         'item_order' => $order,
                         'start_date' => $itemData['start_date'] ?? null,
                         'end_date' => $itemData['end_date'] ?? null,
@@ -1036,10 +1047,16 @@ public function store(Request $request)
 
     public function dashboard(Project $project, Request $request)
     {
+        // التحقق من وجود المشروع
+        if (!$project || !$project->exists) {
+            return redirect()->route('projects.index')
+                ->with('error', __('general.project_not_found'));
+        }
+
         // تحميل العلاقات المطلوبة مع البيانات الإضافية
         $project->load([
             'client',
-            'items.workItem',
+            'items.workItem.category',
             'items.dailyProgress' => function($query) {
                 $query->orderBy('progress_date', 'desc');
             },
@@ -1099,7 +1116,7 @@ public function store(Request $request)
     private function prepareChartData(Project $project)
     {
         $workItems = $project->items->map(function($item) {
-            return $item->workItem->name;
+            return $item->workItem ? $item->workItem->name : __('general.item') . ' #' . $item->id;
         });
 
         $completionPercentages = $project->items->map(function($item) {
@@ -1136,10 +1153,14 @@ public function store(Request $request)
         return DailyProgress::whereHas('projectItem', function($query) use ($project) {
                 $query->where('project_id', $project->id);
             })
-            ->with(['employee', 'projectItem.workItem'])
+            ->with(['employee', 'projectItem.workItem.category'])
             ->orderBy('progress_date', 'desc')
             ->take(10)
             ->get()
+            ->filter(function($progress) {
+                // تصفية السجلات التي ليس لها employee أو projectItem
+                return $progress->employee && $progress->projectItem && $progress->projectItem->workItem;
+            })
             ->groupBy('progress_date')
             ->take(5);
     }

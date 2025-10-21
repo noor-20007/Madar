@@ -6,13 +6,12 @@
         <div class="col-md-6 col-lg-5">
             <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
                 <!-- Header with gradient background -->
-                <div class="card-header text-center text-white rounded-0 border-0 py-4"
-                     style="background: linear-gradient(135deg,rgb(255, 0, 149) 0%,rgb(190, 0, 73) 100%);">
+                <div class="card-header text-center rounded-0 border-0 py-4 bg-primary">
                     <div class="mb-3">
-                        <i class="fas fa-user-circle fa-3x text-white-50"></i>
+                        <i class="fas fa-user-circle fa-3x"></i>
                     </div>
                     <h4 class="mb-0 fw-bold text-white">{{ __('تسجيل الدخول إلى حسابك') }}</h4>
-                    <p class="mb-0 mt-2 text-white-50">{{ __('أدخل بياناتك للوصول إلى النظام') }}</p>
+                    <p class="mb-0 mt-2">{{ __('أدخل بياناتك للوصول إلى النظام') }}</p>
                 </div>
 
                 <div class="card-body p-4 p-md-5">
@@ -21,12 +20,12 @@
 
                         <!-- Email Field -->
                         <div class="mb-4">
-                            <label for="email" class="form-label fw-semibold text-dark">
+                            <label for="email" class="form-label fw-semibold">
                                 <i class="fas fa-envelope me-2 text-primary"></i>{{ __('البريد الإلكتروني') }}
                             </label>
                             <div class="input-group input-group-lg">
-                                <span class="input-group-text bg-light border-end-0">
-                                    <i class="fas fa-envelope text-muted"></i>
+                                <span class="input-group-text border-end-0">
+                                    <i class="fas fa-envelope"></i>
                                 </span>
                                 <input id="email" type="email"
                                        class="form-control border-start-0 @error('email') is-invalid @enderror"
@@ -41,12 +40,12 @@
 
                         <!-- Password Field -->
                         <div class="mb-4">
-                            <label for="password" class="form-label fw-semibold text-dark">
+                            <label for="password" class="form-label fw-semibold">
                                 <i class="fas fa-lock me-2 text-primary"></i>{{ __('كلمة المرور') }}
                             </label>
                             <div class="input-group input-group-lg">
-                                <span class="input-group-text bg-light border-end-0">
-                                    <i class="fas fa-lock text-muted"></i>
+                                <span class="input-group-text border-end-0">
+                                    <i class="fas fa-lock"></i>
                                 </span>
                                 <input id="password" type="password"
                                        class="form-control border-start-0 @error('password') is-invalid @enderror"
@@ -80,8 +79,7 @@
 
                         <!-- Login Button -->
                         <div class="d-grid mb-4">
-                            <button type="submit" class="btn btn-lg text-white fw-bold py-3"
-                                    style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; transition: all 0.3s ease;">
+                            <button type="submit" class="btn btn-primary btn-lg fw-bold py-3">
                                 <i class="fas fa-sign-in-alt me-2"></i>{{ __('تسجيل الدخول') }}
                             </button>
                         </div>

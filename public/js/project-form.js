@@ -1,0 +1,1134 @@
+/**
+ * Project Form Manager
+ * Clean and Simple Implementation with Bootstrap
+ */
+
+(function() {
+    'use strict';
+
+    // ========================================
+    // Configuration
+    // ========================================
+    const config = {
+        searchDebounceMs: 300,
+        maxSearchResults: 20
+    };
+
+    // ========================================
+    // State Management
+    // ========================================
+    let state = {
+        workItems: [],
+        project: null,
+        projectItems: [],
+        itemCounter: 0,
+        searchTimeout: null,
+        viewMode: 'flat' // 'flat' or 'grouped'
+    };
+
+    // ========================================
+    // DOM Elements
+    // ========================================
+    const elements = {
+        form: document.getElementById('projectForm'),
+        searchInput: document.getElementById('work-item-search'),
+        searchResults: document.getElementById('search-results'),
+        searchResultsList: document.getElementById('search-results-list'),
+        searchLoading: document.getElementById('search-loading'),
+        closeSearch: document.getElementById('close-search'),
+        resultsCount: document.getElementById('results-count'),
+        itemsFilter: document.getElementById('items-filter'),
+        resetFilter: document.getElementById('reset-filter'),
+        selectAllItems: document.getElementById('selectAllItems'),
+        container: document.getElementById('selected-items-container'),
+        startDate: document.getElementById('start_date'),
+        endDate: document.getElementById('end_date'),
+        weeklyHolidaysInput: document.getElementById('weekly-holidays-input'),
+        description: document.getElementById('description'),
+        charCount: document.getElementById('char-count'),
+        emptyState: document.getElementById('empty-state')
+    };
+
+    // ========================================
+    // Initialize
+    // ========================================
+    function init() {
+        console.log('🚀 Initializing Project Form...');
+        
+        // Load data from server if available
+        if (typeof window.projectFormData !== 'undefined') {
+            state.workItems = window.projectFormData.workItems || [];
+            state.project = window.projectFormData.project || null;
+            state.projectItems = window.projectFormData.projectItems || [];
+        }
+
+        initEventListeners();
+        initWeeklyHolidays();
+        initCharCounter();
+        initSortable();
+        loadExistingItems();
+        updateEmptyState();
+
+        console.log('✅ Project Form initialized');
+    }
+
+    // ========================================
+    // Event Listeners
+    // ========================================
+    function initEventListeners() {
+        // Prevent Enter key from submitting form and move to next input instead
+        if (elements.form) {
+            elements.form.addEventListener('keydown', handleEnterKey);
+        }
+
+        // Search
+        if (elements.searchInput) {
+            elements.searchInput.addEventListener('input', debounce(handleSearch, config.searchDebounceMs));
+        }
+
+        // Close search
+        if (elements.closeSearch) {
+            elements.closeSearch.addEventListener('click', hideSearchResults);
+        }
+
+        // Filter
+        if (elements.itemsFilter) {
+            elements.itemsFilter.addEventListener('input', filterItems);
+        }
+
+        if (elements.resetFilter) {
+            elements.resetFilter.addEventListener('click', resetFilter);
+        }
+
+        // Select all
+        if (elements.selectAllItems) {
+            elements.selectAllItems.addEventListener('change', toggleSelectAll);
+        }
+
+        // Date changes
+        if (elements.startDate) {
+            elements.startDate.addEventListener('change', calculateAllDates);
+        }
+
+        // Weekly holidays
+        document.querySelectorAll('.holiday-checkbox').forEach(checkbox => {
+            checkbox.addEventListener('change', () => {
+                updateWeeklyHolidays();
+                calculateAllDates();
+            });
+        });
+
+        // Template checkboxes
+        document.querySelectorAll('.template-checkbox').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                if (this.checked) {
+                    const templateData = JSON.parse(this.getAttribute('data-template'));
+                    loadTemplateItems(templateData.id);
+                }
+            });
+        });
+
+        // View mode toggle buttons
+        const flatViewBtn = document.getElementById('flat-view-btn');
+        const groupedViewBtn = document.getElementById('grouped-view-btn');
+
+        if (flatViewBtn) {
+            flatViewBtn.addEventListener('click', function() {
+                switchToFlatView();
+            });
+        }
+
+        if (groupedViewBtn) {
+            groupedViewBtn.addEventListener('click', function() {
+                switchToGroupedView();
+            });
+        }
+
+        // Click outside to close search
+        document.addEventListener('click', function(e) {
+            if (!elements.searchInput?.contains(e.target) && 
+                !elements.searchResults?.contains(e.target)) {
+                hideSearchResults();
+            }
+        });
+    }
+
+    // ========================================
+    // Weekly Holidays
+    // ========================================
+    function initWeeklyHolidays() {
+        updateWeeklyHolidays();
+    }
+
+    function updateWeeklyHolidays() {
+        const checkboxes = document.querySelectorAll('.holiday-checkbox:checked');
+        const values = Array.from(checkboxes).map(cb => cb.value);
+        
+        if (elements.weeklyHolidaysInput) {
+            elements.weeklyHolidaysInput.value = values.join(',');
+        }
+    }
+
+    // ========================================
+    // Character Counter
+    // ========================================
+    function initCharCounter() {
+        if (elements.description && elements.charCount) {
+            const updateCounter = () => {
+                const length = elements.description.value.length;
+                elements.charCount.textContent = length;
+            };
+            
+            elements.description.addEventListener('input', updateCounter);
+            updateCounter();
+        }
+    }
+
+    // ========================================
+    // Search Functionality
+    // ========================================
+    async function handleSearch() {
+        const query = elements.searchInput.value.trim();
+        
+        if (query.length === 0) {
+            hideSearchResults();
+            return;
+        }
+
+        showLoading(true);
+        showSearchResults();
+
+        try {
+            const response = await fetch(`/work-items/search-ajax?q=${encodeURIComponent(query)}`);
+            const data = await response.json();
+            
+            renderSearchResults(data.results || []);
+        } catch (error) {
+            console.error('Search error:', error);
+            showSearchError();
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    function renderSearchResults(results) {
+        elements.searchResultsList.innerHTML = '';
+        
+        if (results.length === 0) {
+            elements.searchResultsList.innerHTML = `
+                <div class="list-group-item text-center text-muted">
+                    <i class="fas fa-search me-2"></i>
+                    لا توجد نتائج
+                </div>
+            `;
+            elements.resultsCount.textContent = '0 نتائج';
+            return;
+        }
+
+        results.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'list-group-item list-group-item-action';
+            div.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>${escapeHtml(item.name)}</strong>
+                        <span class="badge bg-secondary ms-2">${escapeHtml(item.unit)}</span>
+                        ${item.category ? `<br><small class="text-muted">${escapeHtml(item.category)}</small>` : ''}
+                    </div>
+                    <button type="button" class="btn btn-sm btn-primary">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+            `;
+            
+            div.querySelector('button').addEventListener('click', () => addWorkItem(item));
+            elements.searchResultsList.appendChild(div);
+        });
+
+        elements.resultsCount.textContent = `${results.length} نتائج`;
+    }
+
+    function showSearchResults() {
+        if (elements.searchResults) {
+            elements.searchResults.style.display = 'block';
+        }
+    }
+
+    function hideSearchResults() {
+        if (elements.searchResults) {
+            elements.searchResults.style.display = 'none';
+        }
+    }
+
+    function showLoading(show) {
+        if (elements.searchLoading) {
+            elements.searchLoading.style.display = show ? 'block' : 'none';
+        }
+    }
+
+    function showSearchError() {
+        elements.searchResultsList.innerHTML = `
+            <div class="list-group-item text-center text-danger">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                حدث خطأ في البحث
+            </div>
+        `;
+    }
+
+    // ========================================
+    // Add Work Item
+    // ========================================
+    function addWorkItem(item) {
+        state.itemCounter++;
+        const rowId = `item_${state.itemCounter}_${Date.now()}`;
+
+        const row = createItemRow(rowId, item);
+        elements.container.appendChild(row);
+
+        updateItemOrders();
+        calculateAllDates();
+        hideSearchResults();
+        elements.searchInput.value = '';
+        updateEmptyState();
+
+        showNotification('success', `تم إضافة: ${item.name}`);
+    }
+
+    // ========================================
+    // Create Item Row
+    // ========================================
+    function createItemRow(rowId, item, existingData = null) {
+        const tr = document.createElement('tr');
+        tr.dataset.itemId = rowId;
+        tr.dataset.workItemId = item.id;
+        
+        const rowNumber = elements.container.children.length;
+
+        tr.innerHTML = `
+            <td class="text-center">
+                <input type="checkbox" class="form-check-input item-checkbox">
+            </td>
+            <td class="text-center drag-handle" style="cursor: move;">
+                <i class="fas fa-grip-vertical text-muted"></i>
+                <input type="hidden" name="items[${rowId}][item_order]" value="${rowNumber}">
+            </td>
+            <td class="text-center">
+                <span class="badge bg-primary">${rowNumber + 1}</span>
+            </td>
+            <td>
+                <input type="hidden" name="items[${rowId}][work_item_id]" value="${item.id}">
+                <strong>${escapeHtml(item.name)}</strong>
+                ${item.category ? `<br><small class="text-muted"><i class="fas fa-folder me-1"></i>${escapeHtml(item.category)}</small>` : ''}
+                ${item.unit ? `<br><small class="text-muted"><i class="fas fa-ruler me-1"></i>${escapeHtml(item.unit)}</small>` : ''}
+            </td>
+            <td>
+                <input type="text" 
+                       name="items[${rowId}][subproject_name]" 
+                       class="form-control form-control-sm subproject-input" 
+                       placeholder="اختر أو أدخل مشروع فرعي"
+                       list="subproject-list-${rowId}"
+                       value="${existingData?.subproject_name || ''}">
+                <datalist id="subproject-list-${rowId}">
+                </datalist>
+            </td>
+            <td>
+                <textarea name="items[${rowId}][notes]" class="form-control form-control-sm" rows="2">${existingData?.notes || ''}</textarea>
+            </td>
+            <td>
+                <input type="number" step="0.01" min="0" name="items[${rowId}][total_quantity]" 
+                       class="form-control form-control-sm total-quantity" 
+                       value="${existingData?.total_quantity || 0}">
+            </td>
+            <td>
+                <input type="number" step="0.01" min="0" name="items[${rowId}][estimated_daily_qty]" 
+                       class="form-control form-control-sm estimated-daily-qty" 
+                       value="${existingData?.estimated_daily_qty || 0}">
+            </td>
+            <td>
+                <input type="number" step="1" min="0" name="items[${rowId}][duration]" 
+                       class="form-control form-control-sm duration-input" 
+                       value="${existingData?.duration || 1}">
+            </td>
+            <td>
+                <select name="items[${rowId}][predecessor]" class="form-select form-select-sm predecessor-select">
+                    <option value="">بدون</option>
+                </select>
+            </td>
+            <td>
+                <select name="items[${rowId}][dependency_type]" class="form-select form-select-sm">
+                    <option value="end_to_start" ${(existingData?.dependency_type || 'end_to_start') === 'end_to_start' ? 'selected' : ''}>بعد الانتهاء</option>
+                    <option value="start_to_start" ${existingData?.dependency_type === 'start_to_start' ? 'selected' : ''}>بعد البداية</option>
+                </select>
+            </td>
+            <td>
+                <input type="number" step="1" name="items[${rowId}][lag]" 
+                       class="form-control form-control-sm" 
+                       value="${existingData?.lag || 0}">
+            </td>
+            <td>
+                <input type="date" name="items[${rowId}][start_date]" 
+                       class="form-control form-control-sm item-start-date" 
+                       value="${existingData?.start_date || ''}">
+            </td>
+            <td>
+                <input type="date" name="items[${rowId}][end_date]" 
+                       class="form-control form-control-sm item-end-date" 
+                       value="${existingData?.end_date || ''}" 
+                       readonly>
+            </td>
+            <td class="text-center">
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-success duplicate-btn" title="نسخ">
+                        <i class="fas fa-copy"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-danger remove-btn" title="حذف">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </td>
+        `;
+
+        // Attach event listeners
+        attachRowEventListeners(tr, item, rowId);
+
+        return tr;
+    }
+
+    // ========================================
+    // Row Event Listeners
+    // ========================================
+    function attachRowEventListeners(row, item, rowId) {
+        // Auto calculate duration
+        const totalQty = row.querySelector('.total-quantity');
+        const dailyQty = row.querySelector('.estimated-daily-qty');
+        const duration = row.querySelector('.duration-input');
+
+        const calculateDuration = () => {
+            const total = parseFloat(totalQty.value || 0);
+            const daily = parseFloat(dailyQty.value || 0);
+            if (total > 0 && daily > 0) {
+                duration.value = Math.ceil(total / daily);
+            }
+        };
+
+        totalQty?.addEventListener('input', () => {
+            calculateDuration();
+            calculateAllDates();
+        });
+        
+        dailyQty?.addEventListener('input', () => {
+            calculateDuration();
+            calculateAllDates();
+        });
+
+        duration?.addEventListener('input', calculateAllDates);
+        row.querySelector('.predecessor-select')?.addEventListener('change', calculateAllDates);
+
+        // Subproject input - update datalist on input
+        const subprojectInput = row.querySelector('.subproject-input');
+        if (subprojectInput) {
+            subprojectInput.addEventListener('input', () => {
+                updateSubprojectDatalist(subprojectInput);
+            });
+            
+            subprojectInput.addEventListener('focus', () => {
+                updateSubprojectDatalist(subprojectInput);
+            });
+        }
+
+        // Duplicate button
+        row.querySelector('.duplicate-btn')?.addEventListener('click', () => {
+            duplicateItem(row, item);
+        });
+
+        // Remove button
+        row.querySelector('.remove-btn')?.addEventListener('click', () => {
+            if (confirm('هل أنت متأكد من حذف هذا البند؟')) {
+                row.remove();
+                updateItemOrders();
+                calculateAllDates();
+                updateEmptyState();
+                showNotification('info', 'تم الحذف بنجاح');
+            }
+        });
+    }
+
+    // ========================================
+    // Subproject Management
+    // ========================================
+    function updateSubprojectDatalist(inputElement) {
+        // Get all unique subproject names from all rows
+        const subprojects = new Set();
+        
+        document.querySelectorAll('.subproject-input').forEach(input => {
+            const value = input.value.trim();
+            if (value && value !== inputElement.value.trim()) {
+                subprojects.add(value);
+            }
+        });
+        
+        // Update the datalist
+        const datalistId = inputElement.getAttribute('list');
+        const datalist = document.getElementById(datalistId);
+        
+        if (datalist) {
+            datalist.innerHTML = '';
+            subprojects.forEach(subproject => {
+                const option = document.createElement('option');
+                option.value = subproject;
+                datalist.appendChild(option);
+            });
+        }
+    }
+
+    function getUniqueSubprojects() {
+        const subprojects = new Set();
+        
+        document.querySelectorAll('.subproject-input').forEach(input => {
+            const value = input.value.trim();
+            if (value) {
+                subprojects.add(value);
+            }
+        });
+        
+        return Array.from(subprojects).sort();
+    }
+
+    // ========================================
+    // Duplicate Item
+    // ========================================
+    function duplicateItem(originalRow, item) {
+        const originalData = {
+            total_quantity: originalRow.querySelector('.total-quantity')?.value || 0,
+            estimated_daily_qty: originalRow.querySelector('.estimated-daily-qty')?.value || 0,
+            duration: originalRow.querySelector('.duration-input')?.value || 1,
+            notes: originalRow.querySelector('textarea[name*="notes"]')?.value || '',
+            subproject_name: originalRow.querySelector('.subproject-input')?.value || ''
+        };
+
+        state.itemCounter++;
+        const newRowId = `item_${state.itemCounter}_${Date.now()}`;
+        const newRow = createItemRow(newRowId, item, originalData);
+        
+        originalRow.insertAdjacentElement('afterend', newRow);
+        updateItemOrders();
+        updatePredecessors();
+        calculateAllDates();
+
+        showNotification('success', `تم نسخ: ${item.name}`);
+    }
+
+    // ========================================
+    // Update Functions
+    // ========================================
+    function updateItemOrders() {
+        const rows = elements.container.querySelectorAll('tr[data-item-id]');
+        
+        rows.forEach((row, index) => {
+            const orderInput = row.querySelector('input[name*="item_order"]');
+            const numberBadge = row.querySelector('.badge');
+            
+            if (orderInput) orderInput.value = index;
+            if (numberBadge) numberBadge.textContent = index + 1;
+        });
+
+        updatePredecessors();
+    }
+
+    function updatePredecessors() {
+        const allRows = elements.container.querySelectorAll('tr[data-item-id]');
+        
+        allRows.forEach(currentRow => {
+            const currentRowId = currentRow.dataset.itemId;
+            const predecessorSelect = currentRow.querySelector('.predecessor-select');
+            const currentValue = predecessorSelect?.value;
+
+            if (!predecessorSelect) return;
+
+            predecessorSelect.innerHTML = '<option value="">بدون</option>';
+
+            allRows.forEach((otherRow, index) => {
+                const otherRowId = otherRow.dataset.itemId;
+                
+                if (otherRowId !== currentRowId) {
+                    const itemName = otherRow.querySelector('td:nth-child(4) strong')?.textContent || 'Item';
+                    const option = document.createElement('option');
+                    option.value = otherRowId;
+                    option.textContent = `${index + 1}. ${itemName}`;
+                    predecessorSelect.appendChild(option);
+                }
+            });
+
+            if (currentValue) {
+                predecessorSelect.value = currentValue;
+            }
+        });
+    }
+
+    function updateEmptyState() {
+        if (!elements.emptyState) return;
+        
+        const hasItems = elements.container.children.length > 0;
+        elements.emptyState.classList.toggle('d-none', hasItems);
+    }
+
+    // ========================================
+    // Filter Items
+    // ========================================
+    function filterItems() {
+        const query = elements.itemsFilter.value.toLowerCase().trim();
+        const rows = elements.container.querySelectorAll('tr[data-item-id]');
+
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            row.style.display = text.includes(query) ? '' : 'none';
+        });
+    }
+
+    function resetFilter() {
+        elements.itemsFilter.value = '';
+        const rows = elements.container.querySelectorAll('tr[data-item-id]');
+        rows.forEach(row => row.style.display = '');
+    }
+
+    function toggleSelectAll() {
+        const checkboxes = elements.container.querySelectorAll('.item-checkbox');
+        checkboxes.forEach(cb => cb.checked = elements.selectAllItems.checked);
+    }
+
+    // ========================================
+    // Calculate Dates
+    // ========================================
+    function calculateAllDates() {
+        const startDate = elements.startDate?.value;
+        if (!startDate) return;
+
+        const projectStart = new Date(startDate);
+        const weeklyHolidays = getWeeklyHolidays();
+        const rows = elements.container.querySelectorAll('tr[data-item-id]');
+        const itemsData = new Map();
+
+        // Collect data
+        rows.forEach(row => {
+            const rowId = row.dataset.itemId;
+            const duration = parseInt(row.querySelector('.duration-input')?.value || 1);
+            const predecessorId = row.querySelector('.predecessor-select')?.value || null;
+
+            itemsData.set(rowId, {
+                row,
+                duration,
+                predecessorId,
+                startDate: null,
+                endDate: null,
+                calculated: false
+            });
+        });
+
+        // Calculate dates
+        calculateDatesRecursive(itemsData, projectStart, weeklyHolidays);
+        updateProjectEndDate(itemsData);
+    }
+
+    function calculateDatesRecursive(itemsData, projectStart, weeklyHolidays) {
+        // Calculate independent items
+        itemsData.forEach((data, rowId) => {
+            if (!data.predecessorId && !data.calculated) {
+                data.startDate = new Date(projectStart);
+                data.endDate = calculateWorkingEndDate(data.startDate, data.duration, weeklyHolidays);
+                data.calculated = true;
+                updateRowDates(data);
+            }
+        });
+
+        // Calculate dependent items
+        let changed = true;
+        let iterations = 0;
+
+        while (changed && iterations < 100) {
+            changed = false;
+            iterations++;
+
+            itemsData.forEach((data, rowId) => {
+                if (data.calculated || !data.predecessorId) return;
+
+                const predecessor = itemsData.get(data.predecessorId);
+                if (!predecessor || !predecessor.calculated) return;
+
+                data.startDate = new Date(predecessor.endDate);
+                data.endDate = calculateWorkingEndDate(data.startDate, data.duration, weeklyHolidays);
+                data.calculated = true;
+                
+                updateRowDates(data);
+                changed = true;
+            });
+        }
+    }
+
+    function calculateWorkingEndDate(startDate, durationDays, weeklyHolidays) {
+        if (durationDays <= 0) return new Date(startDate);
+
+        let remainingDays = durationDays - 1;
+        let currentDate = new Date(startDate);
+
+        while (remainingDays > 0) {
+            currentDate.setDate(currentDate.getDate() + 1);
+            if (!weeklyHolidays.includes(currentDate.getDay())) {
+                remainingDays--;
+            }
+        }
+
+        return currentDate;
+    }
+
+    function getWeeklyHolidays() {
+        const value = elements.weeklyHolidaysInput?.value || '';
+        return value.split(',').map(v => parseInt(v)).filter(v => !isNaN(v));
+    }
+
+    function updateRowDates(data) {
+        if (!data.row) return;
+
+        const startInput = data.row.querySelector('.item-start-date');
+        const endInput = data.row.querySelector('.item-end-date');
+
+        if (startInput && data.startDate) {
+            startInput.value = formatDate(data.startDate);
+        }
+
+        if (endInput && data.endDate) {
+            endInput.value = formatDate(data.endDate);
+        }
+    }
+
+    function updateProjectEndDate(itemsData) {
+        let maxEndDate = null;
+
+        itemsData.forEach(data => {
+            if (data.endDate && (!maxEndDate || data.endDate > maxEndDate)) {
+                maxEndDate = data.endDate;
+            }
+        });
+
+        if (maxEndDate && elements.endDate) {
+            elements.endDate.value = formatDate(maxEndDate);
+        }
+    }
+
+    // ========================================
+    // Sortable
+    // ========================================
+    function initSortable() {
+        if (typeof Sortable === 'undefined' || !elements.container) return;
+
+        Sortable.create(elements.container, {
+            handle: '.drag-handle',
+            animation: 150,
+            onEnd: () => {
+                updateItemOrders();
+                calculateAllDates();
+            }
+        });
+    }
+
+    // ========================================
+    // Load Existing Items (Edit Mode)
+    // ========================================
+    function loadExistingItems() {
+        if (!state.projectItems || state.projectItems.length === 0) return;
+
+        state.projectItems.forEach(projectItem => {
+            const workItem = projectItem.work_item;
+            if (!workItem) return;
+
+            const rowId = `project_${projectItem.id}`;
+            const row = createItemRow(rowId, workItem, {
+                total_quantity: projectItem.total_quantity,
+                estimated_daily_qty: projectItem.estimated_daily_qty,
+                duration: projectItem.duration,
+                notes: projectItem.notes,
+                subproject_name: projectItem.subproject_name,
+                lag: projectItem.lag,
+                dependency_type: projectItem.dependency_type,
+                start_date: projectItem.start_date,
+                end_date: projectItem.end_date
+            });
+
+            if (projectItem.predecessor) {
+                row.dataset.pendingPredecessor = `project_${projectItem.predecessor}`;
+            }
+
+            elements.container.appendChild(row);
+        });
+
+        setTimeout(() => {
+            updatePredecessors();
+            
+            const rows = elements.container.querySelectorAll('tr[data-pending-predecessor]');
+            rows.forEach(row => {
+                const predecessorId = row.dataset.pendingPredecessor;
+                const select = row.querySelector('.predecessor-select');
+                
+                if (select && predecessorId) {
+                    select.value = predecessorId;
+                    delete row.dataset.pendingPredecessor;
+                }
+            });
+
+            calculateAllDates();
+        }, 100);
+
+        updateEmptyState();
+    }
+
+    // ========================================
+    // Template Loading
+    // ========================================
+    async function loadTemplateItems(templateId) {
+        try {
+            const response = await fetch(`/project-templates/${templateId}/data`);
+            const data = await response.json();
+            
+            if (data.items && Array.isArray(data.items)) {
+                data.items.forEach(templateItem => {
+                    if (templateItem.work_item) {
+                        addWorkItem(templateItem.work_item);
+                    }
+                });
+                
+                showNotification('success', 'تم تحميل بنود القالب بنجاح');
+            }
+        } catch (error) {
+            console.error('Template loading error:', error);
+            showNotification('error', 'حدث خطأ في تحميل القالب');
+        }
+    }
+
+    // ========================================
+    // View Mode Switching (Safe Implementation)
+    // ========================================
+    function switchToFlatView() {
+        state.viewMode = 'flat';
+        
+        // Update button states
+        document.getElementById('flat-view-btn')?.classList.add('active');
+        document.getElementById('grouped-view-btn')?.classList.remove('active');
+        
+        // Render flat view
+        renderFlatView();
+        
+        // Re-initialize sortable
+        initSortable();
+        
+        showNotification('success', 'العرض العادي مفعّل ✅');
+        console.log('✅ Switched to flat view');
+    }
+
+    function switchToGroupedView() {
+        state.viewMode = 'grouped';
+        
+        // Update button states
+        document.getElementById('grouped-view-btn')?.classList.add('active');
+        document.getElementById('flat-view-btn')?.classList.remove('active');
+        
+        // Render grouped view
+        renderGroupedView();
+        
+        showNotification('success', 'العرض حسب الفئات مفعّل ✅');
+        console.log('✅ Switched to grouped view');
+    }
+
+    // ========================================
+    // Grouped View Rendering
+    // ========================================
+    function renderGroupedView() {
+        if (!elements.container) return;
+
+        // Get all current rows
+        const rows = Array.from(elements.container.querySelectorAll('tr[data-item-id]'));
+        
+        if (rows.length === 0) {
+            return; // Nothing to group
+        }
+
+        // Group items by category
+        const groupedItems = groupItemsByCategory(rows);
+        
+        // Clear container
+        elements.container.innerHTML = '';
+        
+        // Render each category group
+        Object.keys(groupedItems).sort().forEach(categoryName => {
+            const categoryGroup = createCategoryGroup(categoryName, groupedItems[categoryName]);
+            elements.container.appendChild(categoryGroup);
+        });
+        
+        // Re-initialize sortable for grouped view
+        initSortableForGroups();
+    }
+
+    function groupItemsByCategory(rows) {
+        const groups = {};
+        
+        rows.forEach(row => {
+            // Get subproject name from input, or use "غير مصنف"
+            const subprojectInput = row.querySelector('.subproject-input');
+            const subprojectName = subprojectInput?.value.trim() || 'بدون مشروع فرعي';
+            
+            if (!groups[subprojectName]) {
+                groups[subprojectName] = [];
+            }
+            
+            groups[subprojectName].push(row);
+        });
+        
+        return groups;
+    }
+
+    function createCategoryGroup(categoryName, rows) {
+        // Create group container
+        const groupDiv = document.createElement('tr');
+        groupDiv.className = 'category-group-row';
+        groupDiv.innerHTML = `
+            <td colspan="14" class="p-0">
+                <div class="category-group">
+                    <div class="category-header" data-category="${escapeHtml(categoryName)}">
+                        <div class="category-title">
+                            <span class="category-icon">${getCategoryIcon(categoryName)}</span>
+                            <span>${escapeHtml(categoryName)}</span>
+                        </div>
+                        <div class="category-stats">
+                            <span class="category-stat">
+                                <i class="fas fa-list"></i>
+                                <strong>${rows.length}</strong> بند
+                            </span>
+                            <span class="category-toggle">
+                                <i class="fas fa-chevron-down"></i>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="category-body">
+                        <table class="table table-bordered table-hover align-middle category-items-table mb-0">
+                            <tbody class="sortable-category-items" data-category="${escapeHtml(categoryName)}">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </td>
+        `;
+        
+        // Add items to category body
+        const tbody = groupDiv.querySelector('.sortable-category-items');
+        rows.forEach(row => {
+            tbody.appendChild(row.cloneNode(true));
+            // Re-attach event listeners
+            const newRow = tbody.lastChild;
+            const workItemId = newRow.dataset.workItemId;
+            const workItem = state.workItems.find(item => item.id == workItemId);
+            if (workItem) {
+                attachRowEventListeners(newRow, workItem, newRow.dataset.itemId);
+            }
+        });
+        
+        // Add collapse/expand functionality
+        const header = groupDiv.querySelector('.category-header');
+        header.addEventListener('click', function() {
+            toggleCategoryGroup(this);
+        });
+        
+        return groupDiv;
+    }
+
+    function toggleCategoryGroup(headerElement) {
+        const body = headerElement.nextElementSibling;
+        const toggle = headerElement.querySelector('.category-toggle i');
+        
+        body.classList.toggle('collapsed');
+        headerElement.classList.toggle('collapsed');
+        
+        if (body.classList.contains('collapsed')) {
+            toggle.className = 'fas fa-chevron-right';
+        } else {
+            toggle.className = 'fas fa-chevron-down';
+        }
+    }
+
+    function getCategoryIcon(categoryName) {
+        // Default icon for subprojects
+        if (categoryName === 'بدون مشروع فرعي') {
+            return '📋';
+        }
+        
+        // Return folder icon for all subprojects
+        return '📁';
+    }
+
+    function initSortableForGroups() {
+        // Initialize sortable for each category tbody
+        document.querySelectorAll('.sortable-category-items').forEach(tbody => {
+            if (typeof Sortable !== 'undefined') {
+                Sortable.create(tbody, {
+                    group: 'shared', // Allow dragging between categories
+                    handle: '.drag-handle',
+                    animation: 150,
+                    onEnd: () => {
+                        updateItemOrders();
+                        calculateAllDates();
+                    }
+                });
+            }
+        });
+    }
+
+    function renderFlatView() {
+        if (!elements.container) return;
+
+        // Get all rows from all categories
+        const allRows = [];
+        document.querySelectorAll('.sortable-category-items tr').forEach(row => {
+            allRows.push(row);
+        });
+        
+        // Also get any standalone rows
+        document.querySelectorAll('#selected-items-container > tr[data-item-id]').forEach(row => {
+            if (!allRows.includes(row)) {
+                allRows.push(row);
+            }
+        });
+        
+        // Clear container
+        elements.container.innerHTML = '';
+        
+        // Add all rows back in order
+        allRows.forEach(row => {
+            elements.container.appendChild(row.cloneNode(true));
+            // Re-attach event listeners
+            const newRow = elements.container.lastChild;
+            const workItemId = newRow.dataset.workItemId;
+            const workItem = state.workItems.find(item => item.id == workItemId);
+            if (workItem) {
+                attachRowEventListeners(newRow, workItem, newRow.dataset.itemId);
+            }
+        });
+        
+        // Update orders
+        updateItemOrders();
+    }
+
+    // ========================================
+    // Handle Enter Key Navigation
+    // ========================================
+    function handleEnterKey(e) {
+        // Check if Enter key was pressed
+        if (e.key !== 'Enter' && e.keyCode !== 13) {
+            return;
+        }
+
+        const target = e.target;
+        const tagName = target.tagName.toLowerCase();
+
+        // Allow Enter in textareas and for submit buttons
+        if (tagName === 'textarea' || 
+            tagName === 'button' || 
+            target.type === 'submit') {
+            return true;
+        }
+
+        // Prevent form submission
+        e.preventDefault();
+
+        // Move to next input
+        moveToNextInput(target);
+        return false;
+    }
+
+    function moveToNextInput(currentElement) {
+        // Get all focusable elements in the form
+        const focusableElements = Array.from(
+            elements.form.querySelectorAll(
+                'input:not([type="hidden"]):not([disabled]):not([readonly]), ' +
+                'select:not([disabled]), ' +
+                'textarea:not([disabled]), ' +
+                'button:not([disabled])'
+            )
+        );
+
+        // Find current element index
+        const currentIndex = focusableElements.indexOf(currentElement);
+        
+        if (currentIndex === -1 || currentIndex === focusableElements.length - 1) {
+            return;
+        }
+
+        // Get next element
+        const nextElement = focusableElements[currentIndex + 1];
+        
+        if (nextElement) {
+            nextElement.focus();
+            
+            // Select text in input fields
+            if (nextElement.tagName === 'INPUT' && 
+                nextElement.type !== 'checkbox' && 
+                nextElement.type !== 'radio' &&
+                nextElement.type !== 'date') {
+                try {
+                    nextElement.select();
+                } catch (e) {
+                    // Ignore error
+                }
+            }
+        }
+    }
+
+    // ========================================
+    // Utilities
+    // ========================================
+    function debounce(func, wait) {
+        let timeout;
+        return function(...args) {
+            clearTimeout(timeout);
+            timeout = setTimeout(() => func.apply(this, args), wait);
+        };
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function formatDate(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    function showNotification(type, message) {
+        const alertClass = type === 'success' ? 'alert-success' : 
+                          type === 'error' ? 'alert-danger' : 'alert-info';
+        
+        const notification = document.createElement('div');
+        notification.className = `alert ${alertClass} alert-dismissible fade show position-fixed`;
+        notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        notification.innerHTML = `
+            <i class="fas fa-${type === 'success' ? 'check' : 'info'}-circle me-2"></i>
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+
+        document.body.appendChild(notification);
+
+        setTimeout(() => notification.remove(), 3000);
+    }
+
+    // ========================================
+    // Initialize on DOM Ready
+    // ========================================
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+
+})();
+

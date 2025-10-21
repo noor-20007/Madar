@@ -1,8 +1,8 @@
-<div class="sidebar col-md-3 col-lg-2 d-md-block bg-light text-dark collapse" id="sidebarMenu">
+<div class="sidebar col-md-3 col-lg-2 d-md-block collapse" id="sidebarMenu">
     <div class="position-sticky pt-3">
         {{-- زر إغلاق الـ Sidebar --}}
         <div class="sidebar-header d-flex justify-content-between align-items-center px-3 pb-2 mb-2 border-bottom">
-            <h6 class="mb-0 text-muted">{{ __('general.menu') }}</h6>
+            <h6 class="mb-0">{{ __('general.menu') }}</h6>
             <button type="button" class="btn btn-sm btn-outline-secondary sidebar-close-btn" 
                     onclick="toggleSidebar()" 
                     title="{{ __('general.toggle_sidebar') }}">
@@ -24,7 +24,7 @@
             {{-- Dashboard Link --}}
             @can('dashboard-view')
                 <li class="nav-item">
-                    <a class="nav-link text-dark {{ request()->routeIs('dashboard') ? 'active' : '' }}"
+                    <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}"
                         href="{{ route('dashboard') }}" data-title="{{ __('general.dashboard') }}">
                         <i class="fas fa-home me-2"></i> <span>{{ __('general.dashboard') }}</span>
                     </a>
@@ -33,7 +33,7 @@
 
             @can('projects-list')
                 <li class="nav-item">
-                    <a class="nav-link text-dark {{ request()->routeIs('projects.*') ? 'active' : '' }}"
+                    <a class="nav-link {{ request()->routeIs('projects.*') ? 'active' : '' }}"
                         href="{{ route('projects.index') }}" data-title="{{ __('general.projects') }}">
                         <i class="fas fa-project-diagram me-2"></i> <span>{{ __('general.projects') }}</span>
                     </a>
@@ -42,7 +42,7 @@
 
             @can('dailyprogress-create')
                 <li class="nav-item">
-                    <a class="nav-link text-dark {{ request()->routeIs('daily-progress.*') ? 'active' : '' }}"
+                    <a class="nav-link {{ request()->routeIs('daily-progress.*') ? 'active' : '' }}"
                         href="{{ route('daily-progress.create') }}" data-title="{{ __('general.daily_progress') }}">
                         <i class="fas fa-calendar-day me-2"></i> <span>{{ __('general.daily_progress') }}</span>
                     </a>
@@ -50,7 +50,7 @@
             @endcan
             @can('users-list')
                 <li class="nav-item">
-                    <a class="nav-link text-dark {{ request()->routeIs('clients.*') ? 'active' : '' }}"
+                    <a class="nav-link {{ request()->routeIs('clients.*') ? 'active' : '' }}"
                         href="{{ route('clients.index') }}" data-title="{{ __('general.clients') }}">
                         <i class="fas fa-users me-2"></i> <span>{{ __('general.clients') }}</span>
                     </a>
@@ -59,7 +59,7 @@
 
             @can('employees-list')
                 <li class="nav-item">
-                    <a class="nav-link text-dark {{ request()->routeIs('employees.*') ? 'active' : '' }}"
+                    <a class="nav-link {{ request()->routeIs('employees.*') ? 'active' : '' }}"
                         href="{{ route('employees.index') }}" data-title="{{ __('general.employees') }}">
                         <i class="fas fa-user-tie me-2"></i> <span>{{ __('general.employees') }}</span>
                     </a>
@@ -77,7 +77,7 @@
 
             @can('items-list')
                 <li class="nav-item">
-                    <a class="nav-link text-dark {{ request()->routeIs('work-items.*') ? 'active' : '' }}"
+                    <a class="nav-link {{ request()->routeIs('work-items.*') ? 'active' : '' }}"
                         href="{{ route('work-items.index') }}" data-title="{{ __('general.work_items') }}">
                         <i class="fas fa-tasks me-2"></i> <span>{{ __('general.work_items') }}</span>
                     </a>
@@ -86,7 +86,7 @@
 
             @can('project-templates-list')
                 <li class="nav-item">
-                    <a class="nav-link text-dark {{ request()->routeIs('project-templates.*') ? 'active' : '' }}"
+                    <a class="nav-link {{ request()->routeIs('project-templates.*') ? 'active' : '' }}"
                         href="{{ route('project-templates.index') }}" data-title="{{ __('general.project_templates') }}">
                         <i class="fas fa-file-alt  me-2"></i> <span>{{ __('general.project_templates') }}</span>
                     </a>
@@ -94,7 +94,7 @@
             @endcan
             @can('project-types-list')
                 <li class="nav-item">
-                    <a class="nav-link text-dark {{ request()->routeIs('project_types.*') ? 'active' : '' }}"
+                    <a class="nav-link {{ request()->routeIs('project_types.*') ? 'active' : '' }}"
                         href="{{ route('project_types.index') }}" data-title="{{ __('general.project__type') }}">
                         <i class="fa-solid fa-diagram-next  me-2"></i> <span>{{ __('general.project__type') }}</span>
                     </a>
@@ -103,7 +103,7 @@
 
             @can('activity-logs-list')
                 <li class="nav-item">
-                    <a class="nav-link text-dark {{ request()->routeIs('activity-logs.*') ? 'active' : '' }}"
+                    <a class="nav-link {{ request()->routeIs('activity-logs.*') ? 'active' : '' }}"
                         href="{{ route('activity-logs.index') }}" data-title="{{ __('activity-logs.activity_logs_nav') }}">
                         <i class="fas fa-history me-2"></i> <span>{{ __('activity-logs.activity_logs_nav') }}</span>
                     </a>
@@ -111,7 +111,7 @@
             @endcan
             @can('recycle-bin-list')
                 <li class="nav-item">
-                    <a class="nav-link text-dark {{ request()->routeIs('recycle-bin.*') ? 'active' : '' }}"
+                    <a class="nav-link {{ request()->routeIs('recycle-bin.*') ? 'active' : '' }}"
                         href="{{ route('recycle-bin.index') }}" data-title="{{ __('general.recycle_bin_title') }}">
                         <i class="fas fa-trash-alt me-2"></i><span>{{ __('general.recycle_bin_title') }}</span>
                     </a>
@@ -119,7 +119,7 @@
             @endcan
             @can('backup-view')
                 <li class="nav-item">
-                    <a class="nav-link text-dark {{ request()->routeIs('export.page') ? 'active' : '' }}"
+                    <a class="nav-link {{ request()->routeIs('export.page') ? 'active' : '' }}"
                         href="{{ route('export.page') }}" data-title="{{ __('general.backup') }}">
                         <i class="fas fa-database me-2"></i> <span>{{ __('general.backup') }}</span>
                     </a>

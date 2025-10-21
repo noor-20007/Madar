@@ -17,47 +17,39 @@
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
 <!-- في قسم head -->
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    <!-- Dark Mode CSS - GitHub Style -->
+    <link rel="stylesheet" href="{{ asset('css/dark-mode.css') }}">
+    
     @stack('styles')
     <style>
-
-
+    /* Base Sidebar Styles - Dark mode colors are in dark-mode.css */
     .sidebar {
-    background: #fff;
-    min-height: 100vh;
-    box-shadow: 2px 0 8px rgba(0,0,0,0.05);
-    padding: 20px 0;
-}
+        min-height: 100vh;
+        padding: 20px 0;
+    }
 
-.sidebar a {
-    display: flex;
-    align-items: center;
-    padding: 12px 20px;
-    color: #555;
-    font-size: 15px;
-    font-weight: 500;
-    transition: all 0.3s ease;
-    border-radius: 8px;
-    margin: 5px 10px;
-}
+    .sidebar a {
+        display: flex;
+        align-items: center;
+        padding: 12px 20px;
+        font-size: 15px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        border-radius: 8px;
+        margin: 5px 10px;
+        text-decoration: none;
+    }
 
-.sidebar a i {
-    margin-right: 12px;
-    font-size: 18px;
-}
+    .sidebar a i {
+        margin-right: 12px;
+        font-size: 18px;
+    }
 
-.sidebar a:hover {
-    background: #f0f7ff;
-    color: #0d6efd;
-}
-
-.sidebar a.active {
-    background: linear-gradient(90deg, #0d6efd, #3b82f6);
-    color: #fff !important;
-}
-.navbar {
-    background: #fff;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
-}
+    [dir="rtl"] .sidebar a i {
+        margin-right: 0;
+        margin-left: 12px;
+    }
 
         /* RTL Support for Navbar */
         [dir="rtl"] .navbar-nav .dropdown-menu {
@@ -91,18 +83,7 @@
             transition: background-color 0.2s ease;
         }
 
-        .dropdown-item:hover {
-            background-color: #f8f9fa;
-        }
-
-        .dropdown-item.active {
-            background-color: #007bff;
-            color: white;
-        }
-
-        .dropdown-item.active:hover {
-            background-color: #0056b3;
-        }
+        /* Dropdown hover and active states handled in dark-mode.css */
 
         /* RTL support for icons in dropdown */
         [dir="rtl"] .dropdown-item .me-2 {
@@ -158,7 +139,6 @@
         .sidebar-header {
             position: sticky;
             top: 0;
-            background: #f8f9fa;
             z-index: 10;
         }
 
@@ -334,6 +314,115 @@
 
 
         window.currentLocale = '{{ session("locale", app()->getLocale()) }}';
+
+        // ===================================
+        // Dark Mode Toggle Function
+        // ===================================
+        (function() {
+            'use strict';
+            
+            const STORAGE_KEY = 'darkMode';
+            const CLASS_NAME = 'dark-mode';
+            
+            // تحميل الحالة المحفوظة أو استخدام تفضيلات النظام
+            function getInitialMode() {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) return saved === 'enabled';
+                
+                // استخدام تفضيلات النظام كافتراضي
+                return window.matchMedia('(prefers-color-scheme: dark)').matches;
+            }
+            
+            // إصلاح العناصر الديناميكية - إزالة الألوان الثابتة
+            function fixDynamicElements() {
+                const isDark = document.body.classList.contains(CLASS_NAME);
+                if (!isDark) return;
+                
+                // إزالة text-dark من العناصر الديناميكية
+                document.querySelectorAll('.text-dark').forEach(el => {
+                    if (!el.closest('.table-dark')) {
+                        el.classList.remove('text-dark');
+                    }
+                });
+                
+                // إزالة bg-light من العناصر الديناميكية
+                document.querySelectorAll('.bg-light').forEach(el => {
+                    if (!el.closest('.table-dark')) {
+                        el.classList.remove('bg-light');
+                        el.classList.add('bg-dark-mode');
+                    }
+                });
+                
+                // إزالة bg-white من العناصر الديناميكية
+                document.querySelectorAll('.bg-white').forEach(el => {
+                    if (!el.closest('.table-dark')) {
+                        el.classList.remove('bg-white');
+                    }
+                });
+            }
+            
+            // تطبيق Dark Mode
+            function applyDarkMode(enabled) {
+                document.body.classList.toggle(CLASS_NAME, enabled);
+                localStorage.setItem(STORAGE_KEY, enabled ? 'enabled' : 'disabled');
+                
+                // تحديث الأيقونة
+                const icon = document.getElementById('darkModeIcon');
+                if (icon) {
+                    icon.className = enabled ? 'fas fa-sun' : 'fas fa-moon';
+                }
+                
+                // إصلاح العناصر الديناميكية
+                setTimeout(fixDynamicElements, 100);
+            }
+            
+            // مراقبة التغييرات في DOM للعناصر الديناميكية
+            function observeDOMChanges() {
+                const observer = new MutationObserver(function(mutations) {
+                    let needsFix = false;
+                    mutations.forEach(function(mutation) {
+                        if (mutation.addedNodes.length > 0) {
+                            needsFix = true;
+                        }
+                    });
+                    if (needsFix) {
+                        fixDynamicElements();
+                    }
+                });
+                
+                observer.observe(document.body, {
+                    childList: true,
+                    subtree: true
+                });
+            }
+            
+            // تهيئة عند تحميل الصفحة
+            document.addEventListener('DOMContentLoaded', function() {
+                const isDark = getInitialMode();
+                applyDarkMode(isDark);
+                
+                // بدء مراقبة التغييرات
+                observeDOMChanges();
+                
+                // إضافة مستمع للزر
+                const toggle = document.getElementById('darkModeToggle');
+                if (toggle) {
+                    toggle.addEventListener('click', function() {
+                        const newState = !document.body.classList.contains(CLASS_NAME);
+                        applyDarkMode(newState);
+                    });
+                }
+            });
+            
+            // الاستماع لتغييرات تفضيلات النظام (اختياري)
+            const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+            systemPrefersDark.addEventListener('change', (e) => {
+                // فقط إذا لم يكن المستخدم قد اختار يدوياً
+                if (!localStorage.getItem(STORAGE_KEY)) {
+                    applyDarkMode(e.matches);
+                }
+            });
+        })();
 
         // Toggle Sidebar Function
         function toggleSidebar() {

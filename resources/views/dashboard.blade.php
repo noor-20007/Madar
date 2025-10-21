@@ -41,19 +41,15 @@
         }
 
         body {
-            background: #f5f7fa;
             font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-            color: var(--text-main);
             min-height: 100vh;
             line-height: 1.6;
         }
 
         .dashboard-header {
-            background: var(--primary-gradient);
             padding: 2.5rem 0;
             margin-bottom: 2.5rem;
             border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-            color: white;
             box-shadow: var(--shadow-md);
             position: relative;
             overflow: hidden;
@@ -66,7 +62,7 @@
             right: -50%;
             width: 100%;
             height: 200%;
-            background: rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.05);
             transform: rotate(-5deg);
         }
 
@@ -87,7 +83,6 @@
         }
 
         .stats-card {
-            background: var(--card-bg);
             border-radius: var(--radius-md);
             padding: 1.75rem;
             box-shadow: var(--shadow-sm);
@@ -95,7 +90,6 @@
             height: 100%;
             position: relative;
             overflow: hidden;
-            border: none;
             margin-bottom: 1.5rem;
             border-left: 4px solid var(--primary);
         }
@@ -111,7 +105,6 @@
             inset-inline-end: 1.5rem;
             font-size: 2.5rem;
             opacity: 0.15;
-            color: var(--primary);
             transition: var(--transition);
         }
 
@@ -124,13 +117,11 @@
             font-size: 2.5rem;
             font-weight: 800;
             margin: 1rem 0 0.5rem;
-            color: var(--primary);
             letter-spacing: -1px;
         }
 
         .stats-card .label {
             font-size: 0.95rem;
-            color: var(--text-light);
             margin-bottom: 0.5rem;
             font-weight: 600;
             text-transform: uppercase;

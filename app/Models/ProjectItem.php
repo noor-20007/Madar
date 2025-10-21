@@ -22,6 +22,7 @@ class ProjectItem extends Model
         'shift',
         'lag',
         'notes',
+        'subproject_name',
         'item_order',
         'predecessor',
         'dependency_type',
