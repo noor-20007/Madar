@@ -8,29 +8,46 @@
         </h5>
     </div>
     <div class="card-body">
-        @if($templates && $templates->count() > 0)
+        @php
+            $templatesCollection = is_array($templates) ? collect($templates) : $templates;
+        @endphp
+        
+        @if($templatesCollection && $templatesCollection->count() > 0)
             <div class="list-group" style="max-height: 400px; overflow-y: auto;">
-                @foreach ($templates as $template)
+                @foreach ($templatesCollection as $template)
+                    @php
+                        $templateArray = is_array($template) ? $template : $template->toArray();
+                        $templateId = $templateArray['id'] ?? ($template->id ?? '');
+                        $templateName = $templateArray['name'] ?? ($template->name ?? '');
+                        $templateDesc = $templateArray['description'] ?? ($template->description ?? '');
+                        $templateCount = $templateArray['items_count'] ?? 0;
+                        $templateType = $templateArray['type'] ?? 'template';
+                    @endphp
+                    
                     <div class="list-group-item">
                         <div class="form-check">
                             <input class="form-check-input template-checkbox" 
                                    type="checkbox"
-                                   id="template_{{ $template['id'] }}" 
-                                   value="{{ $template['id'] }}"
-                                   data-template='@json($template)'>
-                            <label class="form-check-label w-100" for="template_{{ $template['id'] }}">
+                                   id="template_{{ $templateId }}" 
+                                   value="{{ $templateId }}"
+                                   data-template='@json($templateArray)'>
+                            <label class="form-check-label w-100" for="template_{{ $templateId }}">
                                 <div class="d-flex justify-content-between align-items-start">
                                     <div class="flex-grow-1">
                                         <h6 class="mb-1">
-                                            <i class="fas fa-file-alt me-1"></i>
-                                            {{ $template['name'] }}
+                                            @if($templateType === 'draft')
+                                                <i class="fas fa-file-alt me-1 text-warning"></i>
+                                            @else
+                                                <i class="fas fa-layer-group me-1 text-primary"></i>
+                                            @endif
+                                            {{ $templateName }}
                                         </h6>
-                                        @if ($template['description'])
-                                            <p class="mb-0 text-muted small">{{ $template['description'] }}</p>
+                                        @if ($templateDesc)
+                                            <p class="mb-0 text-muted small">{{ $templateDesc }}</p>
                                         @endif
                                     </div>
-                                    <span class="badge bg-primary rounded-pill">
-                                        {{ $template['items_count'] ?? 0 }} {{ __('general.items') }}
+                                    <span class="badge {{ $templateType === 'draft' ? 'bg-warning' : 'bg-primary' }} rounded-pill">
+                                        {{ $templateCount }} {{ __('general.items') }}
                                     </span>
                                 </div>
                             </label>

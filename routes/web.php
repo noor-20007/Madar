@@ -37,6 +37,10 @@ Route::get('/projects/{project}/gantt', [ProjectController::class, 'ganttChart']
 
 Route::get('/projects/{project}/gantt-data', [ProjectController::class, 'ganttData'])
     ->name('projects.gantt.data');
+
+Route::get('/projects/{project}/items-data', [ProjectController::class, 'getItemsData'])
+    ->name('projects.items.data')
+    ->middleware('auth');
 Route::get('/export', function () {
     return view('export'); // resources/views/export.blade.php
 })->name('export.page');

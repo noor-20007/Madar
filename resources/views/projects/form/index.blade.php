@@ -13,6 +13,10 @@
     $project = $project ?? null;
     $projectItems = $projectItems ?? [];
     $workItems = $workItems ?? [];
+    $templates = $templates ?? collect([]);
+    $clients = $clients ?? collect([]);
+    $employees = $employees ?? collect([]);
+    $projectTypes = $projectTypes ?? collect([]);
 @endphp
 
 <script>

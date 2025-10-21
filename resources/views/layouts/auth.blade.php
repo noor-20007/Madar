@@ -25,9 +25,7 @@
     @stack('styles')
 </head>
 <body class="font-sans antialiased" style="min-height: 100vh;">
-    <div class="min-h-screen d-flex align-items-center justify-content-center py-5">
         @yield('content')
-    </div>
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
