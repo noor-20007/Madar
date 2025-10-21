@@ -1,4 +1,4 @@
-<nav class="main-header navbar navbar-expand-sm navbar-light bg-light">
+<nav class="main-header navbar navbar-expand-sm">
     <div class="container-fluid">
         <button class="btn btn-outline-primary me-3 d-md-none" onclick="toggleSidebar()" title="{{ __('general.toggle_sidebar') }}">
             <i class="fas fa-bars"></i>
@@ -18,7 +18,7 @@
                 class="navbar-nav {{ ($currentLocale ?? session('locale', app()->getLocale())) == 'ar' ? 'me-auto' : 'ms-auto' }}">
                 @can('dailyprogress-create')
                 <li class="nav-item">
-                    <a class="nav-link text-dark" href="{{ route('daily-progress.create') }}">
+                    <a class="nav-link" href="{{ route('daily-progress.create') }}">
                         <i class="fas fa-calendar-day me-2"></i> {{ __('general.daily_progress') }}
                     </a>
                 </li>
@@ -29,7 +29,7 @@
                 @auth
                     <!-- عرض اسم المستخدم اللي عامل تسجيل دخول -->
                     <li class="nav-item">
-                        <a class="nav-link text-dark">
+                        <a class="nav-link">
                             <i class="fas fa-user me-1"></i> {{ Auth::user()->name }}
                         </a>
                     </li>
@@ -44,6 +44,13 @@
                         </form>
                     </li>
                 @endauth
+
+                <!-- Dark Mode Toggle -->
+                <li class="nav-item">
+                    <button id="darkModeToggle" class="btn btn-sm" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
+                        <i class="fas fa-moon" id="darkModeIcon"></i>
+                    </button>
+                </li>
 
                 <!-- اختيار اللغة -->
                 <li class="nav-item dropdown">

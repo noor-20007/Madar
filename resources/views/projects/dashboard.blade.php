@@ -3,6 +3,15 @@
 @section('title', __('general.project_dashboard'))
 
 @section('content')
+
+@if(!$project)
+    <div class="alert alert-danger">
+        <i class="fas fa-exclamation-triangle"></i> {{ __('general.project_not_found') }}
+    </div>
+    @php
+        return;
+    @endphp
+@endif
     <style>
         .project-dashboard {
             /* background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); */
@@ -11,7 +20,6 @@
         }
 
         .dashboard-container {
-            background: rgba(255, 255, 255, 0.95);
             backdrop-filter: blur(10px);
             border-radius: 20px;
             box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
@@ -20,8 +28,6 @@
         }
 
         .dashboard-header {
-            background: linear-gradient(135deg, #4f46e5, #7c3aed);
-            color: white;
             padding: 2rem;
             position: relative;
             overflow: hidden;
@@ -34,17 +40,15 @@
             right: -50%;
             width: 100%;
             height: 200%;
-            background: rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.05);
             transform: rotate(-5deg);
         }
 
         .stat-card {
-            background: white;
             border-radius: 15px;
             padding: 1.5rem;
             margin-bottom: 1.5rem;
             box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
-            border: none;
             transition: transform 0.3s ease, box-shadow 0.3s ease;
             height: 100%;
         }
@@ -96,7 +100,6 @@
             width: 12px;
             height: 12px;
             border-radius: 50%;
-            background: #4f46e5;
         }
 
         .timeline-item::after {
@@ -204,7 +207,7 @@
                 <div class="row align-items-center">
                     <div class="col-md-6">
                         <h1 class="h2 mb-2"><i class="fas fa-chart-line me-2"></i>{{ __('general.project_dashboard') }}</h1>
-                        <p class="mb-0 opacity-75">{{ $project->name }} - {{ $project->client->name }}</p>
+                        <p class="mb-0 opacity-75">{{ $project->name }}@if($project->client) - {{ $project->client->name }}@endif</p>
                     </div>
                     <div class="col-md-6 text-md-end">
                         <span class="status-badge bg-{{ $projectStatus['color'] }}">
@@ -339,6 +342,7 @@
                                 <i class="fas fa-building me-2"></i>{{ __('general.client_information') }}
                             </h4>
 
+                            @if($project->client)
                             <div class="row">
                                 <div class="col-md-4 text-center mb-3">
                                     <div class="client-avatar mx-auto mb-2">
@@ -379,6 +383,12 @@
                                     </div>
                                 </div>
                             </div>
+                            @else
+                            <div class="text-center py-4">
+                                <i class="fas fa-building fa-2x text-muted mb-2"></i>
+                                <p class="text-muted">{{ __('general.no_client_assigned') }}</p>
+                            </div>
+                            @endif
 
                             {{-- <div class="mt-3 pt-3 border-top">
                             <a href="{{ route('clients.show', $project->client->id) }}" class="btn btn-outline-primary btn-sm">
@@ -585,12 +595,14 @@
                             </h4>
 
                             <div class="timeline">
+                                @if($project->start_date)
                                 <div class="timeline-item">
                                     <div class="fw-bold text-primary">{{ __('general.start_date') }}</div>
                                     <div class="text-muted">
                                         {{ \Carbon\Carbon::parse($project->start_date)->format('d/m/Y') }}</div>
                                     <small class="text-success">{{ __('general.project_kickoff') }}</small>
                                 </div>
+                                @endif
 
                                 <div class="timeline-item">
                                     <div class="fw-bold text-primary">{{ __('general.current_date') }}</div>
@@ -614,7 +626,7 @@
                                 <div class="row">
                                     <div class="col-6 mb-2">
                                         <small class="text-muted">{{ __('general.client') }}:</small>
-                                        <div class="fw-medium">{{ $project->client->name }}</div>
+                                        <div class="fw-medium">{{ $project->client->name ?? __('general.not_specified') }}</div>
                                     </div>
                                     <div class="col-6 mb-2">
                                         <small class="text-muted">{{ __('general.working_zone') }}:</small>
