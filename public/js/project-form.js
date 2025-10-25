@@ -60,6 +60,7 @@
             state.workItems = window.projectFormData.workItems || [];
             state.project = window.projectFormData.project || null;
             state.projectItems = window.projectFormData.projectItems || [];
+            state.subprojects = window.projectFormData.subprojects || [];
         }
 
         initEventListeners();
@@ -76,8 +77,9 @@
     // Event Listeners
     // ========================================
     function initEventListeners() {
-        // Prevent Enter key from submitting form and move to next input instead
+        // Form submit validation
         if (elements.form) {
+            elements.form.addEventListener('submit', handleFormSubmit);
             elements.form.addEventListener('keydown', handleEnterKey);
         }
 
@@ -166,7 +168,29 @@
     // Weekly Holidays
     // ========================================
     function initWeeklyHolidays() {
+        // First, sync from hidden input to checkboxes (for edit mode)
+        syncHolidaysFromInput();
+        
+        // Then update the hidden input from checkboxes
         updateWeeklyHolidays();
+    }
+    
+    function syncHolidaysFromInput() {
+        // Get the current value from hidden input
+        const currentValue = elements.weeklyHolidaysInput?.value || '';
+        
+        if (!currentValue) return;
+        
+        // Parse the comma-separated values
+        const selectedDays = currentValue.split(',').map(v => v.trim()).filter(v => v);
+        
+        // Update checkboxes to match
+        document.querySelectorAll('.holiday-checkbox').forEach(checkbox => {
+            const isSelected = selectedDays.includes(checkbox.value);
+            checkbox.checked = isSelected;
+        });
+        
+        console.log('✅ Synced holidays from input:', selectedDays);
     }
 
     function updateWeeklyHolidays() {
@@ -357,7 +381,7 @@
                 </datalist>
             </td>
             <td>
-                <textarea name="items[${rowId}][notes]" class="form-control form-control-sm" rows="2">${existingData?.notes || ''}</textarea>
+                <input type="text" name="items[${rowId}][notes]" class="form-control form-control-sm" value="${existingData?.notes || ''}">
             </td>
             <td>
                 <input type="number" step="0.01" min="0" name="items[${rowId}][total_quantity]" 
@@ -855,11 +879,15 @@
             const rowId = row.dataset.itemId;
             const duration = parseInt(row.querySelector('.duration-input')?.value || 1);
             const predecessorId = row.querySelector('.predecessor-select')?.value || null;
+            const dependencyType = row.querySelector('select[name*="[dependency_type]"]')?.value || 'end_to_start';
+            const lag = parseInt(row.querySelector('input[name*="[lag]"]')?.value || 0);
 
             itemsData.set(rowId, {
                 row,
                 duration,
                 predecessorId,
+                dependencyType,
+                lag,
                 startDate: null,
                 endDate: null,
                 calculated: false
@@ -869,6 +897,11 @@
         // Calculate dates
         calculateDatesRecursive(itemsData, projectStart, weeklyHolidays);
         updateProjectEndDate(itemsData);
+        
+        // Update subproject totals if in grouped view
+        if (state.viewMode === 'grouped') {
+            updateSubprojectTotals();
+        }
     }
 
     function calculateDatesRecursive(itemsData, projectStart, weeklyHolidays) {
@@ -896,7 +929,23 @@
                 const predecessor = itemsData.get(data.predecessorId);
                 if (!predecessor || !predecessor.calculated) return;
 
-                data.startDate = new Date(predecessor.endDate);
+                // Determine start date based on dependency type
+                let baseDate;
+                if (data.dependencyType === 'start_to_start') {
+                    // بعد البداية: يبدأ من بداية السابق
+                    baseDate = new Date(predecessor.startDate);
+                    // Add lag if specified
+                    if (data.lag && data.lag > 0) {
+                        baseDate = calculateWorkingEndDate(baseDate, data.lag, weeklyHolidays);
+                    }
+                } else {
+                    // بعد الانتهاء (end_to_start): يبدأ اليوم التالي لانتهاء السابق
+                    // We add 1 + lag to the predecessor's end date
+                    const lagDays = (data.lag && data.lag > 0) ? data.lag : 0;
+                    baseDate = calculateWorkingEndDate(predecessor.endDate, 1 + lagDays, weeklyHolidays);
+                }
+
+                data.startDate = baseDate;
                 data.endDate = calculateWorkingEndDate(data.startDate, data.duration, weeklyHolidays);
                 data.calculated = true;
                 
@@ -909,7 +958,7 @@
     function calculateWorkingEndDate(startDate, durationDays, weeklyHolidays) {
         if (durationDays <= 0) return new Date(startDate);
 
-        let remainingDays = durationDays - 1;
+        let remainingDays = durationDays;
         let currentDate = new Date(startDate);
 
         while (remainingDays > 0) {
@@ -1027,26 +1076,73 @@
     // ========================================
     async function loadTemplateItems(templateId) {
         try {
+            // Show loading notification
+            showNotification('info', 'جاري تحميل بيانات القالب...');
+            
             const response = await fetch(`/project-templates/${templateId}/data`);
             const data = await response.json();
             
             if (data.items && Array.isArray(data.items)) {
+                const itemCount = data.items.length;
+                const currentItemCount = elements.container.querySelectorAll('tr[data-item-id]').length;
+                
+                // Confirmation message
+                let confirmMessage = `سيتم إضافة ${itemCount} بند من القالب`;
+                
+                if (currentItemCount > 0) {
+                    confirmMessage += `\n\nيوجد حالياً ${currentItemCount} بند في المشروع.`;
+                    confirmMessage += `\nسيتم إضافة البنود الجديدة إلى القائمة الموجودة.`;
+                }
+                
+                confirmMessage += '\n\nهل تريد المتابعة؟';
+                
+                // Ask for confirmation
+                if (!confirm(confirmMessage)) {
+                    // Uncheck the checkbox if user cancels
+                    const checkbox = document.querySelector(`.template-checkbox[value="${templateId}"]`);
+                    if (checkbox) {
+                        checkbox.checked = false;
+                    }
+                    showNotification('info', 'تم إلغاء العملية');
+                    return;
+                }
+                
+                // Load items
+                let addedCount = 0;
                 data.items.forEach(templateItem => {
                     if (templateItem.work_item) {
                         addWorkItem(templateItem.work_item);
+                        addedCount++;
                     }
                 });
                 
-                showNotification('success', 'تم تحميل بنود القالب بنجاح');
+                showNotification('success', `✅ تم إضافة ${addedCount} بند من القالب بنجاح`);
+            } else {
+                showNotification('warning', 'القالب فارغ - لا توجد بنود للإضافة');
+                
+                // Uncheck the checkbox
+                const checkbox = document.querySelector(`.template-checkbox[value="${templateId}"]`);
+                if (checkbox) {
+                    checkbox.checked = false;
+                }
             }
         } catch (error) {
             console.error('Template loading error:', error);
             showNotification('error', 'حدث خطأ في تحميل القالب');
+            
+            // Uncheck the checkbox on error
+            const checkbox = document.querySelector(`.template-checkbox[value="${templateId}"]`);
+            if (checkbox) {
+                checkbox.checked = false;
+            }
         }
     }
 
     async function loadDraftItems(draftId) {
         try {
+            // Show loading notification
+            showNotification('info', 'جاري تحميل بيانات المسودة...');
+            
             const response = await fetch(`/projects/${draftId}/items-data`);
             
             if (!response.ok) {
@@ -1056,6 +1152,32 @@
             const data = await response.json();
             
             if (data.items && Array.isArray(data.items)) {
+                const itemCount = data.items.length;
+                const currentItemCount = elements.container.querySelectorAll('tr[data-item-id]').length;
+                
+                // Confirmation message
+                let confirmMessage = `سيتم إضافة ${itemCount} بند من المسودة`;
+                
+                if (currentItemCount > 0) {
+                    confirmMessage += `\n\nيوجد حالياً ${currentItemCount} بند في المشروع.`;
+                    confirmMessage += `\nسيتم إضافة البنود الجديدة إلى القائمة الموجودة.`;
+                }
+                
+                confirmMessage += '\n\nهل تريد المتابعة؟';
+                
+                // Ask for confirmation
+                if (!confirm(confirmMessage)) {
+                    // Uncheck the checkbox if user cancels
+                    const checkbox = document.querySelector(`.template-checkbox[value="${draftId}"]`);
+                    if (checkbox) {
+                        checkbox.checked = false;
+                    }
+                    showNotification('info', 'تم إلغاء العملية');
+                    return;
+                }
+                
+                // Load items
+                let addedCount = 0;
                 data.items.forEach(projectItem => {
                     if (projectItem.work_item) {
                         // Add item with existing data
@@ -1074,6 +1196,7 @@
                         });
                         
                         elements.container.appendChild(row);
+                        addedCount++;
                     }
                 });
                 
@@ -1082,11 +1205,25 @@
                 calculateAllDates();
                 updateEmptyState();
                 
-                showNotification('success', `تم تحميل ${data.items.length} بند من المسودة`);
+                showNotification('success', `✅ تم تحميل ${addedCount} بند من المسودة بنجاح`);
+            } else {
+                showNotification('warning', 'المسودة فارغة - لا توجد بنود للإضافة');
+                
+                // Uncheck the checkbox
+                const checkbox = document.querySelector(`.template-checkbox[value="${draftId}"]`);
+                if (checkbox) {
+                    checkbox.checked = false;
+                }
             }
         } catch (error) {
             console.error('Draft loading error:', error);
             showNotification('error', 'حدث خطأ في تحميل المسودة');
+            
+            // Uncheck the checkbox on error
+            const checkbox = document.querySelector(`.template-checkbox[value="${draftId}"]`);
+            if (checkbox) {
+                checkbox.checked = false;
+            }
         }
     }
 
@@ -1149,6 +1286,9 @@
             elements.container.appendChild(categoryGroup);
         });
         
+        // Load manual subproject quantities from database
+        loadSubprojectQuantities();
+        
         // Re-initialize sortable for grouped view
         initSortableForGroups();
     }
@@ -1170,30 +1310,228 @@
         
         return groups;
     }
+    
+    function calculateSubprojectTotals(rows) {
+        let totalQty = 0;
+        let startDate = null;
+        let endDate = null;
+        let duration = 0;
+        
+        rows.forEach(row => {
+            // Sum total quantities
+            const qtyInput = row.querySelector('.total-quantity');
+            if (qtyInput) {
+                totalQty += parseFloat(qtyInput.value || 0);
+            }
+            
+            // Get min start date
+            const startInput = row.querySelector('.item-start-date');
+            if (startInput && startInput.value) {
+                if (!startDate || startInput.value < startDate) {
+                    startDate = startInput.value;
+                }
+            }
+            
+            // Get max end date
+            const endInput = row.querySelector('.item-end-date');
+            if (endInput && endInput.value) {
+                if (!endDate || endInput.value > endDate) {
+                    endDate = endInput.value;
+                }
+            }
+        });
+        
+        // Calculate duration in days
+        if (startDate && endDate) {
+            const start = new Date(startDate);
+            const end = new Date(endDate);
+            duration = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
+        }
+        
+        return {
+            totalQty,
+            startDate,
+            endDate,
+            duration
+        };
+    }
+    
+    function updateSubprojectTotals() {
+        // Get all category groups
+        document.querySelectorAll('.category-group-row').forEach(groupRow => {
+            const categoryHeader = groupRow.querySelector('.category-header');
+            if (!categoryHeader) return;
+            
+            const categoryName = categoryHeader.dataset.category;
+            const categoryId = 'cat_' + categoryName.replace(/[^a-zA-Z0-9]/g, '_');
+            const tbody = groupRow.querySelector('.sortable-category-items');
+            
+            if (!tbody) return;
+            
+            const rows = Array.from(tbody.querySelectorAll('tr[data-item-id]'));
+            const totals = calculateSubprojectTotals(rows);
+            
+            // Update UI - Duration
+            const datesSpan = groupRow.querySelector(`.subproject-dates-${categoryId}`);
+            if (datesSpan) {
+                datesSpan.textContent = totals.duration > 0 ? `${totals.duration} يوم` : '-';
+            }
+            
+            // Update UI - Start Date Display
+            const startDisplay = groupRow.querySelector(`.subproject-start-display-${categoryId}`);
+            if (startDisplay) {
+                startDisplay.textContent = totals.startDate || '-';
+            }
+            
+            // Update UI - End Date Display
+            const endDisplay = groupRow.querySelector(`.subproject-end-display-${categoryId}`);
+            if (endDisplay) {
+                endDisplay.textContent = totals.endDate || '-';
+            }
+            
+            // Update hidden inputs for dates
+            const startDateInput = groupRow.querySelector(`.subproject-start-date-${categoryId}`);
+            if (startDateInput) {
+                startDateInput.value = totals.startDate || '';
+            }
+            
+            const endDateInput = groupRow.querySelector(`.subproject-end-date-${categoryId}`);
+            if (endDateInput) {
+                endDateInput.value = totals.endDate || '';
+            }
+            
+            // Update hidden quantity input from manual input field
+            const qtyManualInput = groupRow.querySelector(`.subproject-quantity-input-${categoryId}`);
+            const qtyHiddenInput = groupRow.querySelector(`.subproject-quantity-${categoryId}`);
+            if (qtyManualInput && qtyHiddenInput) {
+                qtyHiddenInput.value = qtyManualInput.value || 0;
+            }
+        });
+    }
+    
+    function loadSubprojectQuantities() {
+        // Load manual quantities from state.subprojects (loaded from database)
+        if (!state.subprojects || state.subprojects.length === 0) {
+            return;
+        }
+        
+        state.subprojects.forEach(subproject => {
+            const categoryId = 'cat_' + subproject.name.replace(/[^a-zA-Z0-9]/g, '_');
+            const qtyInput = document.querySelector(`.subproject-quantity-input-${categoryId}`);
+            const qtyHidden = document.querySelector(`.subproject-quantity-${categoryId}`);
+            
+            if (qtyInput && subproject.total_quantity) {
+                qtyInput.value = parseFloat(subproject.total_quantity).toFixed(2);
+            }
+            
+            if (qtyHidden && subproject.total_quantity) {
+                qtyHidden.value = subproject.total_quantity;
+            }
+        });
+    }
 
     function createCategoryGroup(categoryName, rows) {
         // Create group container
         const groupDiv = document.createElement('tr');
         groupDiv.className = 'category-group-row';
+        const categoryId = 'cat_' + categoryName.replace(/[^a-zA-Z0-9]/g, '_');
+        
+        // Calculate subproject totals
+        const subprojectTotals = calculateSubprojectTotals(rows);
+        
         groupDiv.innerHTML = `
             <td colspan="14" class="p-0">
                 <div class="category-group">
                     <div class="category-header" data-category="${escapeHtml(categoryName)}">
-                        <div class="category-title">
-                            <span class="category-icon">${getCategoryIcon(categoryName)}</span>
-                            <span>${escapeHtml(categoryName)}</span>
+                        <div class="d-flex align-items-center gap-3 flex-grow-1">
+                            <div class="category-title">
+                                <span class="category-icon">${getCategoryIcon(categoryName)}</span>
+                                <span class="fw-bold">${escapeHtml(categoryName)}</span>
+                            </div>
+                            
+                            <div class="category-data-inline d-flex gap-3 align-items-center">
+                                <div class="data-item">
+                                    <i class="fas fa-list text-white-50 me-1"></i>
+                                    <strong>${rows.length}</strong> بند
+                                </div>
+                                <div class="vr bg-white opacity-25"></div>
+                                <div class="data-item">
+                                    <i class="fas fa-boxes text-white-50 me-1"></i>
+                                    <span class="text-white-50 small">الكمية:</span>
+                                    <input type="number" 
+                                           step="0.01" 
+                                           min="0" 
+                                           class="form-control form-control-sm d-inline-block subproject-quantity-input-${categoryId}" 
+                                           style="width: 100px; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: white; font-weight: bold;"
+                                           value="${subprojectTotals.totalQty.toFixed(2)}"
+                                           data-category-id="${categoryId}">
+                                </div>
+                                <div class="vr bg-white opacity-25"></div>
+                                <div class="data-item" title="من ${subprojectTotals.startDate || '-'} إلى ${subprojectTotals.endDate || '-'}">
+                                    <i class="fas fa-calendar-alt text-white-50 me-1"></i>
+                                    <span class="text-white-50 small">المدة:</span>
+                                    <strong class="subproject-dates-${categoryId}">${subprojectTotals.duration > 0 ? subprojectTotals.duration + ' يوم' : '-'}</strong>
+                                </div>
+                                <div class="vr bg-white opacity-25"></div>
+                                <div class="data-item">
+                                    <i class="fas fa-calendar-check text-white-50 me-1"></i>
+                                    <span class="text-white-50 small">من:</span>
+                                    <strong class="subproject-start-display-${categoryId}">${subprojectTotals.startDate || '-'}</strong>
+                                    <span class="text-white-50 small ms-2">إلى:</span>
+                                    <strong class="subproject-end-display-${categoryId}">${subprojectTotals.endDate || '-'}</strong>
+                                </div>
+                            </div>
                         </div>
-                        <div class="category-stats">
-                            <span class="category-stat">
-                                <i class="fas fa-list"></i>
-                                <strong>${rows.length}</strong> بند
-                            </span>
-                            <span class="category-toggle">
-                                <i class="fas fa-chevron-down"></i>
-                            </span>
-                        </div>
+                        
+                        <span class="category-toggle ms-3">
+                            <i class="fas fa-chevron-down"></i>
+                        </span>
                     </div>
+                    
+                    <!-- Hidden inputs for subproject data -->
+                    <input type="hidden" name="subprojects[${categoryId}][name]" value="${escapeHtml(categoryName)}">
+                    <input type="hidden" class="subproject-start-date-${categoryId}" name="subprojects[${categoryId}][start_date]" value="${subprojectTotals.startDate || ''}">
+                    <input type="hidden" class="subproject-end-date-${categoryId}" name="subprojects[${categoryId}][end_date]" value="${subprojectTotals.endDate || ''}">
+                    <input type="hidden" class="subproject-quantity-${categoryId}" name="subprojects[${categoryId}][total_quantity]" value="${subprojectTotals.totalQty}">
+                    
                     <div class="category-body">
+                        <!-- Bulk Actions Toolbar for Subproject -->
+                        <div class="p-2 bg-light border-bottom d-flex align-items-center gap-2 flex-wrap">
+                            <div class="form-check">
+                                <input class="form-check-input subproject-select-all" 
+                                       type="checkbox" 
+                                       id="selectAll_${categoryId}"
+                                       data-category="${escapeHtml(categoryName)}">
+                                <label class="form-check-label small" for="selectAll_${categoryId}">
+                                    <strong>تحديد الكل</strong>
+                                </label>
+                            </div>
+                            
+                            <div class="vr"></div>
+                            
+                            <select class="form-select form-select-sm subproject-bulk-action" style="width: auto; min-width: 180px;" data-category="${escapeHtml(categoryName)}">
+                                <option value="">-- عمليات جماعية --</option>
+                                <option value="delete">🗑️ حذف الكل</option>
+                                <option value="duplicate">📋 نسخ الكل</option>
+                                <option value="move">📁 نقل لمشروع فرعي آخر</option>
+                                <option value="export">📊 تصدير (CSV)</option>
+                                <option value="clear-notes">🧹 مسح الملاحظات</option>
+                                <option value="set-duration">⏱️ تعيين مدة موحدة</option>
+                            </select>
+                            
+                            <button type="button" 
+                                    class="btn btn-sm btn-primary subproject-bulk-execute" 
+                                    data-category="${escapeHtml(categoryName)}"
+                                    title="تنفيذ العملية">
+                                <i class="fas fa-play"></i>
+                                تنفيذ
+                            </button>
+                            
+                            <span class="ms-auto text-muted small">
+                                <span class="selected-count-${categoryId}">0</span> محدد
+                            </span>
+                        </div>
+                        
                         <table class="table table-bordered table-hover align-middle category-items-table mb-0">
                             <tbody class="sortable-category-items" data-category="${escapeHtml(categoryName)}">
                             </tbody>
@@ -1218,16 +1556,204 @@
         
         // Add collapse/expand functionality
         const header = groupDiv.querySelector('.category-header');
-        header.addEventListener('click', function() {
+        header.addEventListener('click', function(e) {
+            // Don't toggle if clicking on inputs or buttons
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' || e.target.closest('input') || e.target.closest('button')) {
+                return;
+            }
             toggleCategoryGroup(this);
         });
         
+        // Attach bulk actions event listeners
+        attachSubprojectBulkActions(groupDiv, categoryName, categoryId);
+        
+        // Add event listener for manual quantity input
+        const quantityInput = groupDiv.querySelector(`.subproject-quantity-input-${categoryId}`);
+        if (quantityInput) {
+            quantityInput.addEventListener('input', function() {
+                const hiddenInput = groupDiv.querySelector(`.subproject-quantity-${categoryId}`);
+                if (hiddenInput) {
+                    hiddenInput.value = this.value;
+                }
+            });
+            
+            // Prevent event propagation to avoid toggling category
+            quantityInput.addEventListener('click', function(e) {
+                e.stopPropagation();
+            });
+        }
+        
         return groupDiv;
+    }
+    
+    // ========================================
+    // Subproject Bulk Actions
+    // ========================================
+    function attachSubprojectBulkActions(groupDiv, categoryName, categoryId) {
+        const selectAllCheckbox = groupDiv.querySelector('.subproject-select-all');
+        const bulkActionSelect = groupDiv.querySelector('.subproject-bulk-action');
+        const executeBtn = groupDiv.querySelector('.subproject-bulk-execute');
+        const tbody = groupDiv.querySelector('.sortable-category-items');
+        
+        // Select All functionality
+        if (selectAllCheckbox) {
+            selectAllCheckbox.addEventListener('change', function() {
+                const checkboxes = tbody.querySelectorAll('.item-checkbox');
+                checkboxes.forEach(cb => cb.checked = this.checked);
+                updateSubprojectSelectedCount(categoryId, tbody);
+            });
+        }
+        
+        // Update count when individual checkboxes change
+        tbody.addEventListener('change', function(e) {
+            if (e.target.classList.contains('item-checkbox')) {
+                updateSubprojectSelectedCount(categoryId, tbody);
+                
+                // Update select all state
+                const allCheckboxes = tbody.querySelectorAll('.item-checkbox');
+                const checkedCheckboxes = tbody.querySelectorAll('.item-checkbox:checked');
+                if (selectAllCheckbox) {
+                    selectAllCheckbox.checked = allCheckboxes.length > 0 && allCheckboxes.length === checkedCheckboxes.length;
+                }
+            }
+        });
+        
+        // Execute bulk action
+        if (executeBtn) {
+            executeBtn.addEventListener('click', function() {
+                const action = bulkActionSelect?.value;
+                
+                if (!action) {
+                    showNotification('warning', 'الرجاء اختيار عملية أولاً');
+                    return;
+                }
+                
+                const selectedRows = Array.from(tbody.querySelectorAll('.item-checkbox:checked'))
+                    .map(cb => cb.closest('tr[data-item-id]'))
+                    .filter(row => row !== null);
+                
+                if (selectedRows.length === 0) {
+                    showNotification('warning', `الرجاء تحديد بنود من "${categoryName}" أولاً`);
+                    return;
+                }
+                
+                executeSubprojectBulkAction(action, selectedRows, categoryName, tbody, selectAllCheckbox, bulkActionSelect);
+            });
+        }
+    }
+    
+    function updateSubprojectSelectedCount(categoryId, tbody) {
+        const countSpan = document.querySelector(`.selected-count-${categoryId}`);
+        if (countSpan) {
+            const checkedCount = tbody.querySelectorAll('.item-checkbox:checked').length;
+            countSpan.textContent = checkedCount;
+        }
+    }
+    
+    function executeSubprojectBulkAction(action, selectedRows, categoryName, tbody, selectAllCheckbox, bulkActionSelect) {
+        switch(action) {
+            case 'delete':
+                if (!confirm(`هل أنت متأكد من حذف ${selectedRows.length} بند من "${categoryName}"؟`)) {
+                    return;
+                }
+                selectedRows.forEach(row => row.remove());
+                updateItemOrders();
+                calculateAllDates();
+                updateEmptyState();
+                showNotification('success', `✅ تم حذف ${selectedRows.length} بند من "${categoryName}"`);
+                break;
+                
+            case 'duplicate':
+                let duplicated = 0;
+                selectedRows.forEach(row => {
+                    const workItemId = row.dataset.workItemId;
+                    const workItem = state.workItems.find(item => item.id == workItemId);
+                    if (workItem) {
+                        duplicateItem(row, workItem);
+                        duplicated++;
+                    }
+                });
+                showNotification('success', `✅ تم نسخ ${duplicated} بند في "${categoryName}"`);
+                break;
+                
+            case 'move':
+                const subprojects = getUniqueSubprojects().filter(sp => sp !== categoryName);
+                let subprojectsList = '';
+                if (subprojects.length > 0) {
+                    subprojectsList = `\n\nالمشاريع الفرعية الموجودة:\n• ${subprojects.join('\n• ')}`;
+                }
+                
+                const newSubproject = prompt(
+                    `نقل ${selectedRows.length} بند من "${categoryName}" إلى مشروع فرعي آخر:${subprojectsList}\n\nأدخل اسم المشروع الفرعي الجديد:`
+                );
+                
+                if (newSubproject !== null && newSubproject.trim() !== '') {
+                    selectedRows.forEach(row => {
+                        const subprojectInput = row.querySelector('.subproject-input');
+                        if (subprojectInput) {
+                            subprojectInput.value = newSubproject.trim();
+                        }
+                    });
+                    showNotification('success', `✅ تم نقل ${selectedRows.length} بند إلى "${newSubproject.trim()}"`);
+                    
+                    // Re-render grouped view to reflect changes
+                    setTimeout(() => renderGroupedView(), 300);
+                }
+                break;
+                
+            case 'export':
+                bulkExport(selectedRows);
+                showNotification('success', `✅ تم تصدير ${selectedRows.length} بند من "${categoryName}"`);
+                break;
+                
+            case 'clear-notes':
+                if (!confirm(`هل تريد مسح الملاحظات من ${selectedRows.length} بند في "${categoryName}"؟`)) {
+                    return;
+                }
+                selectedRows.forEach(row => {
+                    const notesTextarea = row.querySelector('textarea[name*="notes"]');
+                    if (notesTextarea) {
+                        notesTextarea.value = '';
+                    }
+                });
+                showNotification('success', `✅ تم مسح الملاحظات من ${selectedRows.length} بند`);
+                break;
+                
+            case 'set-duration':
+                const duration = prompt(`تعيين مدة موحدة لـ ${selectedRows.length} بند في "${categoryName}":\n\nأدخل المدة بالأيام:`);
+                if (duration !== null && !isNaN(duration) && parseInt(duration) > 0) {
+                    selectedRows.forEach(row => {
+                        const durationInput = row.querySelector('.duration-input');
+                        if (durationInput) {
+                            durationInput.value = parseInt(duration);
+                        }
+                    });
+                    calculateAllDates();
+                    showNotification('success', `✅ تم تعيين المدة ${duration} يوم لـ ${selectedRows.length} بند`);
+                }
+                break;
+        }
+        
+        // Reset selection
+        if (selectAllCheckbox) {
+            selectAllCheckbox.checked = false;
+        }
+        if (bulkActionSelect) {
+            bulkActionSelect.value = '';
+        }
+        
+        // Update selected count
+        const categoryId = 'cat_' + categoryName.replace(/[^a-zA-Z0-9]/g, '_');
+        updateSubprojectSelectedCount(categoryId, tbody);
     }
 
     function toggleCategoryGroup(headerElement) {
-        const body = headerElement.nextElementSibling;
+        // Find the category-body element within the same category-group
+        const categoryGroup = headerElement.closest('.category-group');
+        const body = categoryGroup.querySelector('.category-body');
         const toggle = headerElement.querySelector('.category-toggle i');
+        
+        if (!body) return;
         
         body.classList.toggle('collapsed');
         headerElement.classList.toggle('collapsed');
@@ -1299,6 +1825,131 @@
         
         // Update orders
         updateItemOrders();
+    }
+
+    // ========================================
+    // Form Submit Validation
+    // ========================================
+    function handleFormSubmit(e) {
+        // Get the button that was clicked
+        const submitButton = e.submitter;
+        const isDraft = submitButton?.name === 'save_as_draft';
+        
+        // If saving as draft, allow with minimal validation
+        if (isDraft) {
+            return validateDraftSubmit(e);
+        }
+        
+        // Full validation for normal project
+        return validateFullSubmit(e);
+    }
+    
+    function validateDraftSubmit(e) {
+        const errors = [];
+        
+        // Only check project name
+        const projectName = document.getElementById('project-name-input')?.value?.trim();
+        if (!projectName) {
+            errors.push('• اسم المشروع مطلوب');
+        }
+        
+        if (errors.length > 0) {
+            e.preventDefault();
+            showValidationErrors('لا يمكن حفظ المسودة', errors);
+            return false;
+        }
+        
+        // Show confirmation for draft
+        const itemsCount = elements.container.querySelectorAll('tr[data-item-id]').length;
+        const confirmMsg = `حفظ كمسودة:\n\n` +
+                         `📝 الاسم: ${projectName}\n` +
+                         `📦 عدد البنود: ${itemsCount}\n\n` +
+                         `هل تريد المتابعة؟`;
+        
+        if (!confirm(confirmMsg)) {
+            e.preventDefault();
+            return false;
+        }
+        return true;
+    }
+    function validateFullSubmit(e) {
+        const errors = [];
+        const projectName = document.getElementById('project-name-input')?.value?.trim();
+        if (!projectName) {
+            errors.push('• اسم المشروع مطلوب');
+        }
+        
+        const clientId = document.getElementById('client-id-select')?.value;
+        if (!clientId) {
+            errors.push('• العميل مطلوب');
+        }
+        
+        const startDate = elements.startDate?.value;
+        if (!startDate) {
+            errors.push('• تاريخ البداية مطلوب');
+        }
+        
+        const workingZone = document.getElementById('working_zone')?.value?.trim();
+        if (!workingZone) {
+            errors.push('• منطقة العمل مطلوبة');
+        }
+        
+        const projectTypeId = document.getElementById('project_type_id')?.value;
+        if (!projectTypeId) {
+            errors.push('• نوع المشروع مطلوب');
+        }
+        
+        // Check items
+        const itemsCount = elements.container.querySelectorAll('tr[data-item-id]').length;
+        if (itemsCount === 0) {
+            errors.push('• يجب إضافة بند واحد على الأقل للمشروع');
+        }
+        
+        // Check employees
+        const selectedEmployees = document.querySelectorAll('input[name="employees[]"]:checked').length;
+        if (selectedEmployees === 0) {
+            errors.push('• يجب اختيار موظف واحد على الأقل');
+        }
+        
+        // If there are errors, prevent submission
+        if (errors.length > 0) {
+            e.preventDefault();
+            showValidationErrors('لا يمكن حفظ المشروع', errors);
+            return false;
+        }
+        
+        // Show confirmation with summary
+        const endDate = elements.endDate?.value || 'يحسب تلقائياً';
+        const client = document.querySelector('#client-id-select option:checked')?.text || '';
+        
+        const confirmMsg = `✅ تأكيد حفظ المشروع:\n\n` +
+                         `📝 الاسم: ${projectName}\n` +
+                         `👤 العميل: ${client}\n` +
+                         `📅 من: ${startDate} إلى: ${endDate}\n` +
+                         `📦 عدد البنود: ${itemsCount}\n` +
+                         `👥 عدد الموظفين: ${selectedEmployees}\n` +
+                         `📍 منطقة العمل: ${workingZone}\n\n` +
+                         `هل تريد المتابعة؟`;
+        
+        if (!confirm(confirmMsg)) {
+            e.preventDefault();
+            return false;
+        }
+        
+        // Show loading message
+        showNotification('info', '⏳ جاري حفظ المشروع...');
+        
+        return true;
+    }
+    
+    function showValidationErrors(title, errors) {
+        const errorsList = errors.join('\n');
+        const message = `❌ ${title}\n\nالحقول المطلوبة التي لم يتم ملؤها:\n\n${errorsList}\n\nالرجاء إكمال البيانات المطلوبة.`;
+        
+        alert(message);
+        
+        // Also show as notification
+        showNotification('error', `${title} - يرجى إكمال الحقول المطلوبة`);
     }
 
     // ========================================

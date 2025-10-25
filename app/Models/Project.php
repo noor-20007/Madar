@@ -52,6 +52,11 @@ class Project extends Model
         return $this->hasMany(ProjectItem::class)->orderBy('item_order');
     }
 
+    public function subprojects()
+    {
+        return $this->hasMany(Subproject::class);
+    }
+
     public function dailyProgress()
     {
         return $this->hasManyThrough(DailyProgress::class, ProjectItem::class);
