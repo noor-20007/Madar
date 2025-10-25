@@ -14,6 +14,7 @@ return [
     'planned_vs_actual_comparison' => 'Planned vs Actual Progress Comparison',
     'working_days_per_week' => 'Working Days per Week',
     'working_days_hint' => 'Number of days in a week (1-7)',
+    'working_days_auto_hint' => 'Working days are automatically calculated from selected holidays (7 - holidays)',
     'daily_work_hours' => 'Daily Work Hours',
     'daily_work_hours_hint' => 'Number of hours (1-24)',
     'holidays' => 'Official Holidays',

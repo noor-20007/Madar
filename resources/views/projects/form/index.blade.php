@@ -208,6 +208,7 @@
                     <label for="working_days" class="form-label fw-bold">
                         <i class="fas fa-calendar-week me-1"></i>
                         {{ __('general.working_days_per_week') }}
+                        <span class="badge bg-info ms-2">{{ __('general.auto_calculated') }}</span>
                     </label>
                     <input type="number"
                         name="working_days"
@@ -215,8 +216,10 @@
                         class="form-control @error('working_days') is-invalid @enderror"
                         min="1"
                         max="7"
+                        readonly
+                        style="background-color: #e9ecef; cursor: not-allowed;"
                         value="{{ old('working_days', optional($project)->working_days ?? 5) }}">
-                    <small class="form-text text-muted">{{ __('general.working_days_hint') }}</small>
+                    <small class="form-text text-muted">{{ __('general.working_days_auto_hint') }}</small>
                     @error('working_days')
                     <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
@@ -255,29 +258,30 @@
                 : ($oldHolidays ? explode(',', $oldHolidays) : []);
 
                 $daysOfWeek = [
-                'sunday' => 0,
-                'monday' => 1,
-                'tuesday' => 2,
-                'wednesday' => 3,
-                'thursday' => 4,
-                'friday' => 5,
-                'saturday' => 6,
+                'sunday' => ['value' => 0, 'icon' => '🌞', 'short' => 'Su'],
+                'monday' => ['value' => 1, 'icon' => '🌙', 'short' => 'Mo'],
+                'tuesday' => ['value' => 2, 'icon' => '⚡', 'short' => 'Tu'],
+                'wednesday' => ['value' => 3, 'icon' => '🌟', 'short' => 'We'],
+                'thursday' => ['value' => 4, 'icon' => '⭐', 'short' => 'Th'],
+                'friday' => ['value' => 5, 'icon' => '🕌', 'short' => 'Fr'],
+                'saturday' => ['value' => 6, 'icon' => '🎯', 'short' => 'Sa'],
                 ];
                 @endphp
 
-                <div class="row g-2">
-                    @foreach ($daysOfWeek as $dayName => $dayValue)
-                    <div class="col-6 col-md-4 col-lg-3">
-                        <div class="form-check">
-                            <input class="form-check-input holiday-checkbox"
-                                type="checkbox"
-                                id="holiday-{{ $dayName }}"
-                                value="{{ $dayValue }}"
-                                @checked(in_array((string)$dayValue, $holidaysArray))>
-                            <label class="form-check-label" for="holiday-{{ $dayName }}">
-                                {{ __('general.' . $dayName) }}
-                            </label>
-                        </div>
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach ($daysOfWeek as $dayName => $dayData)
+                    <div class="flex-fill" style="min-width: 80px;">
+                        <input class="btn-check holiday-checkbox"
+                            type="checkbox"
+                            id="holiday-{{ $dayName }}"
+                            value="{{ $dayData['value'] }}"
+                            @checked(in_array((string)$dayData['value'], $holidaysArray))>
+                        <label class="btn btn-outline-danger w-100 d-flex flex-column align-items-center py-2" 
+                               for="holiday-{{ $dayName }}"
+                               style="transition: all 0.3s ease;">
+                            <span style="font-size: 1.5rem;">{{ $dayData['icon'] }}</span>
+                            <small class="mt-1">{{ __('general.' . $dayName) }}</small>
+                        </label>
                     </div>
                     @endforeach
                 </div>
@@ -287,6 +291,7 @@
                        id="weekly-holidays-input" 
                        value="{{ old('weekly_holidays', optional($project)->weekly_holidays ?? '') }}">
                 <small class="form-text text-muted d-block mt-2">
+                    <i class="fas fa-info-circle me-1"></i>
                     {{ __('general.weekly_holidays_hint') }}
                 </small>
             </div>

@@ -620,6 +620,7 @@ return [
     'status_completed' => 'पूर्ण',
     'working_days_per_week' => 'साप्ताहिक कार्य दिवस',
     'working_days_hint' => 'सप्ताह में दिन (1-7)',
+    'working_days_auto_hint' => 'कार्य दिवसों की गणना चयनित छुट्टियों से स्वचालित रूप से की जाती है (7 - छुट्टियाँ)',
     'daily_work_hours' => 'दैनिक कार्य घंटे',
      'project_types' => 'परियोजना प्रकार',
      'project__type'=>'प्रोजेक्ट प्रकार',
