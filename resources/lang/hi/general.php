@@ -814,4 +814,13 @@ return [
     'daily_progress' => 'दैनिक प्रगति',
     'save-as-template' => 'टेम्पलेट के रूप में सहेजें',
     'copy' => 'कॉपी करें',
+    
+    // JavaScript messages
+    'please_enter_template_name' => 'कृपया टेम्पलेट का नाम दर्ज करें',
+    'template_saved_successfully' => 'टेम्पलेट सफलतापूर्वक सहेजा गया!',
+    'error_occurred_with_message' => 'त्रुटि',
+    'unknown_error_occurred' => 'अज्ञात त्रुटि हुई',
+    'connection_error' => 'कनेक्शन त्रुटि हुई',
+    'form_submission_error' => 'फॉर्म सबमिट करते समय त्रुटि हुई',
+    'saving' => 'सहेजा जा रहा है...',
 ];

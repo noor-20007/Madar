@@ -503,6 +503,7 @@ button:focus,
 
 <div class="project-dashboard">
     <!-- Dashboard Header -->
+    
     <div class="dashboard-header">
         <div class="container">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-center">
@@ -522,15 +523,20 @@ button:focus,
                             @endif
                         </span>
                     </div>
-                    {{-- Temporarily removed permission check for testing --}}
-                    {{-- @can('projects-save-as-template') --}}
+                    {{-- Edit Project Button --}}
+                    <div class="mb-2">
+                        <a href="{{ route('projects.edit', $project->id) }}" class="btn btn-warning btn-sm">
+                            <i class="fas fa-edit me-1"></i>
+                            {{ __('general.edit') }}
+                        </a>
+                    </div>
+                    {{-- Save as Template Button --}}
                     <div class="mb-2">
                         <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#saveAsTemplateModal">
                             <i class="fas fa-save me-1"></i>
                             {{ __('general.save_as_template') }}
                         </button>
                     </div>
-                    {{-- @endcan --}}
                     <div class="mt-2">
                         <small>{{ __('general.last_updated') }}: {{ \Carbon\Carbon::now()->format('d-m-Y H:i') }}</small>
                     </div>
@@ -1180,14 +1186,14 @@ document.addEventListener('DOMContentLoaded', function() {
             // Validate form data
             const templateName = document.getElementById('template_name').value;
             if (!templateName || templateName.trim() === '') {
-                alert('يرجى إدخال اسم القالب');
+                alert('{{ __('general.please_enter_template_name') }}');
                 return false;
             }
             
             // Disable submit button to prevent double submission
             if (submitBtn) {
                 submitBtn.disabled = true;
-                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>جاري الحفظ...';
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>{{ __('general.saving') }}';
             }
             
             // Prepare form data
@@ -1228,7 +1234,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                     
                     // Show success message
-                    alert('تم حفظ القالب بنجاح!');
+                    alert('{{ __('general.template_saved_successfully') }}');
                     
                     // Redirect if URL provided
                     if (data.redirect_url) {
@@ -1239,12 +1245,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                 } else {
                     // Show error message
-                    alert('خطأ: ' + (data.message || 'حدث خطأ غير محدد'));
+                    alert('{{ __('general.error_occurred_with_message') }}: ' + (data.message || '{{ __('general.unknown_error_occurred') }}'));
                 }
             })
             .catch(error => {
                 console.error('Fetch error:', error);
-                alert('حدث خطأ في الاتصال: ' + error.message);
+                alert('{{ __('general.connection_error') }}: ' + error.message);
             })
             .finally(() => {
                 // Re-enable submit button
@@ -1258,7 +1264,7 @@ document.addEventListener('DOMContentLoaded', function() {
         // Add error handling for form submission
         form.addEventListener('error', function(e) {
             console.error('Form error:', e);
-            alert('حدث خطأ أثناء إرسال النموذج');
+            alert('{{ __('general.form_submission_error') }}');
         });
     } else {
         console.error('Save as template form not found!');

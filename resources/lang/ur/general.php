@@ -809,4 +809,13 @@ return [
     'daily_progress' => 'یومیہ پیش رفت',
     'save-as-template' => 'ٹیمپلیٹ کے طور پر محفوظ کریں',
     'copy' => 'کاپی کریں',
+    
+    // JavaScript messages
+    'please_enter_template_name' => 'براہ کرم ٹیمپلیٹ کا نام درج کریں',
+    'template_saved_successfully' => 'ٹیمپلیٹ کامیابی سے محفوظ ہو گیا!',
+    'error_occurred_with_message' => 'خرابی',
+    'unknown_error_occurred' => 'نامعلوم خرابی واقع ہوئی',
+    'connection_error' => 'کنکشن میں خرابی واقع ہوئی',
+    'form_submission_error' => 'فارم جمع کرانے میں خرابی واقع ہوئی',
+    'saving' => 'محفوظ ہو رہا ہے...',
 ];

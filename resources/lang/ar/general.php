@@ -889,4 +889,13 @@ return [
     'results' => 'نتائج',
     'save-as-template' => 'حفظ كقالب',
     'copy' => 'نسخ',
+    
+    // JavaScript messages
+    'please_enter_template_name' => 'يرجى إدخال اسم القالب',
+    'template_saved_successfully' => 'تم حفظ القالب بنجاح!',
+    'error_occurred_with_message' => 'خطأ',
+    'unknown_error_occurred' => 'حدث خطأ غير محدد',
+    'connection_error' => 'حدث خطأ في الاتصال',
+    'form_submission_error' => 'حدث خطأ أثناء إرسال النموذج',
+    'saving' => 'جاري الحفظ...',
 ];

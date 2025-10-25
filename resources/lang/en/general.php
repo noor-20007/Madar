@@ -929,4 +929,13 @@ return [
     'search_error' => 'Search Error',
     'save-as-template' => 'Save as Template',
     'copy' => 'Copy',
+    
+    // JavaScript messages
+    'please_enter_template_name' => 'Please enter template name',
+    'template_saved_successfully' => 'Template saved successfully!',
+    'error_occurred_with_message' => 'Error',
+    'unknown_error_occurred' => 'Unknown error occurred',
+    'connection_error' => 'Connection error occurred',
+    'form_submission_error' => 'An error occurred while submitting the form',
+    'saving' => 'Saving...',
 ];

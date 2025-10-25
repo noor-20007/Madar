@@ -74,7 +74,7 @@
     .category-header {
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         color: white;
-        padding: 1rem 1.25rem;
+        padding: 0.75rem 1.25rem;
         cursor: pointer;
         user-select: none;
         display: flex;
@@ -94,14 +94,51 @@
 
     .category-title {
         font-weight: 600;
-        font-size: 1.1rem;
+        font-size: 1.2rem;
         display: flex;
         align-items: center;
         gap: 0.75rem;
+        min-width: 200px;
     }
 
     .category-icon {
-        font-size: 1.3rem;
+        font-size: 1.4rem;
+    }
+    
+    .category-data-inline {
+        font-size: 0.9rem;
+        flex-wrap: wrap;
+    }
+    
+    .category-data-inline .data-item {
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.25rem 0;
+    }
+    
+    .category-data-inline .data-item strong {
+        font-size: 1rem;
+        color: #fff;
+    }
+    
+    .category-data-inline .vr {
+        height: 20px;
+        width: 1px;
+    }
+    
+    /* Subproject quantity input styling */
+    .category-data-inline input[type="number"] {
+        padding: 0.25rem 0.5rem;
+        font-size: 1rem;
+        text-align: center;
+        border-radius: 0.25rem;
+    }
+    
+    .category-data-inline input[type="number"]:focus {
+        background: rgba(255,255,255,0.3) !important;
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(255,255,255,0.5);
     }
 
     .category-stats {
@@ -137,10 +174,93 @@
 
     .category-items-table {
         margin: 0;
+        table-layout: fixed;
+        width: 100%;
     }
 
     .category-items-table tbody tr:last-child td {
         border-bottom: none;
+    }
+    
+    /* Fixed column widths for grouped view */
+    .category-items-table td:nth-child(1),
+    .category-items-table th:nth-child(1) { width: 40px !important; min-width: 40px; max-width: 40px; }   /* Checkbox */
+    
+    .category-items-table td:nth-child(2),
+    .category-items-table th:nth-child(2) { width: 40px !important; min-width: 40px; max-width: 40px; }   /* Drag handle */
+    
+    .category-items-table td:nth-child(3),
+    .category-items-table th:nth-child(3) { width: 50px !important; min-width: 50px; max-width: 50px; }   /* # */
+    
+    .category-items-table td:nth-child(4),
+    .category-items-table th:nth-child(4) { width: 300px !important; min-width: 200px; }  /* Item name */
+    
+    .category-items-table td:nth-child(5),
+    .category-items-table th:nth-child(5) { width: 200px !important; min-width: 150px; }  /* Subproject */
+    
+    .category-items-table td:nth-child(6),
+    .category-items-table th:nth-child(6) { 
+        width: 350px !important; 
+        min-width: 350px !important; 
+        max-width: 350px !important;
+    }  /* Notes */
+    
+    .category-items-table td:nth-child(7),
+    .category-items-table th:nth-child(7) { width: 120px !important; min-width: 100px; max-width: 120px; }  /* Total qty */
+    
+    .category-items-table td:nth-child(8),
+    .category-items-table th:nth-child(8) { width: 120px !important; min-width: 100px; max-width: 120px; }  /* Daily qty */
+    
+    .category-items-table td:nth-child(9),
+    .category-items-table th:nth-child(9) { width: 100px !important; min-width: 80px; max-width: 100px; }  /* Duration */
+    
+    .category-items-table td:nth-child(10),
+    .category-items-table th:nth-child(10) { width: 150px !important; min-width: 120px; max-width: 150px; } /* Predecessor */
+    
+    .category-items-table td:nth-child(11),
+    .category-items-table th:nth-child(11) { width: 150px !important; min-width: 120px; max-width: 150px; } /* Dependency type */
+    
+    .category-items-table td:nth-child(12),
+    .category-items-table th:nth-child(12) { width: 100px !important; min-width: 80px; max-width: 100px; } /* Lag */
+    
+    .category-items-table td:nth-child(13),
+    .category-items-table th:nth-child(13) { width: 140px !important; min-width: 120px; max-width: 140px; } /* Start date */
+    
+    .category-items-table td:nth-child(14),
+    .category-items-table th:nth-child(14) { width: 140px !important; min-width: 120px; max-width: 140px; } /* End date */
+    
+    .category-items-table td:nth-child(15),
+    .category-items-table th:nth-child(15) { width: 100px !important; min-width: 90px; max-width: 100px; } /* Actions */
+    
+    /* Ensure content doesn't overflow */
+    .category-items-table td {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        padding: 0.5rem !important;
+    }
+    
+    /* Allow some cells to wrap */
+    .category-items-table td:nth-child(4) {  /* Item name */
+        white-space: normal;
+        word-wrap: break-word;
+        overflow: visible;
+    }
+    
+    .category-items-table td:nth-child(6) { /* Notes */
+        white-space: normal;
+        word-wrap: break-word;
+        overflow: hidden !important;
+    }
+    
+    /* Ensure inputs and selects fit properly */
+    .category-items-table input[type="text"],
+    .category-items-table input[type="number"],
+    .category-items-table input[type="date"],
+    .category-items-table select {
+        width: 100% !important;
+        max-width: 100%;
+        box-sizing: border-box;
     }
 
     /* Color themes for different categories */
@@ -174,6 +294,23 @@
         text-align: center;
         color: #6c757d;
         font-style: italic;
+    }
+    
+    /* Required field indicators */
+    .form-label .text-danger {
+        font-size: 1.2rem;
+        margin-left: 3px;
+    }
+    
+    /* Validation error highlight */
+    .is-invalid {
+        border-color: #dc3545 !important;
+        box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25) !important;
+    }
+    
+    /* Success highlight on valid fields */
+    .is-valid {
+        border-color: #198754 !important;
     }
 </style>
 @endpush

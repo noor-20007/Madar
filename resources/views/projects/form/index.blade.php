@@ -1,6 +1,6 @@
 {{-- 
-    Project Form - Main Index
-    This file includes all form components in a clean, organized way
+    Project Form - Consolidated Single File
+    All form components are included inline
 --}}
 
 {{-- CSRF Token --}}
@@ -20,35 +20,652 @@
 @endphp
 
 <script>
-    window.projectFormData = {
-        workItems: @json($workItems),
-        project: @json($project),
-        projectItems: @json($projectItems)
-    };
+    window.projectFormData = <?php echo json_encode([
+                                    'workItems' => $workItems ?? [],
+                                    'project' => $project ?? null,
+                                    'projectItems' => $projectItems ?? [],
+                                    'subprojects' => $subprojects ?? []
+                                ]); ?>;
 </script>
 
-{{-- Include Form Components --}}
 <div class="container-fluid">
-    {{-- Basic Information --}}
-    @include('projects.form.basic-info')
 
-    {{-- Work Schedule --}}
-    @include('projects.form.work-schedule')
+    {{-- ============================================ --}}
+    {{-- BASIC INFORMATION SECTION --}}
+    {{-- ============================================ --}}
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-info-circle me-2"></i>
+                {{ __('general.basic_info') }}
+            </h5>
+        </div>
+        <div class="card-body">
+            {{-- Project Name & Client --}}
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label for="project-name-input" class="form-label fw-bold">
+                        <i class="fas fa-folder-open me-1"></i>
+                        {{ __('general.project_name') }}
+                        <span class="text-danger">*</span>
+                    </label>
+                    <input type="text"
+                        name="name"
+                        id="project-name-input"
+                        class="form-control @error('name') is-invalid @enderror"
+                        value="{{ old('name', optional($project)->name) }}"
+                        required>
+                    @error('name')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
 
-    {{-- Templates Selection --}}
-    @include('projects.form.templates')
+                <div class="col-md-6">
+                    <label for="client-id-select" class="form-label fw-bold">
+                        <i class="fas fa-user-tie me-1"></i>
+                        {{ __('general.client') }}
+                        <span class="text-danger">*</span>
+                    </label>
+                    <select name="client_id"
+                        id="client-id-select"
+                        class="form-select @error('client_id') is-invalid @enderror"
+                        required>
+                        <option value="">{{ __('general.select_client') }}</option>
+                        @foreach ($clients as $client)
+                        <option value="{{ $client->id }}"
+                            @selected(old('client_id', optional($project)->client_id) == $client->id)>
+                            {{ $client->name }}
+                        </option>
+                        @endforeach
+                    </select>
+                    @error('client_id')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+            </div>
 
-    {{-- Items Search --}}
-    @include('projects.form.items-search')
+            {{-- Status & Project Type --}}
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label for="status" class="form-label fw-bold">
+                        <i class="fas fa-tasks me-1"></i>
+                        {{ __('general.status') }}
+                    </label>
+                    <select name="status"
+                        id="status"
+                        class="form-select @error('status') is-invalid @enderror">
+                        <option value="pending" @selected(old('status', optional($project)->status ?: 'pending') == 'pending')>
+                            {{ __('general.status_pending') }}
+                        </option>
+                        <option value="active" @selected(old('status', optional($project)->status) == 'active')>
+                            {{ __('general.status_active') }}
+                        </option>
+                        <option value="completed" @selected(old('status', optional($project)->status) == 'completed')>
+                            {{ __('general.status_completed') }}
+                        </option>
+                    </select>
+                    @error('status')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="col-md-6">
+                    <label for="project_type_id" class="form-label fw-bold">
+                        <i class="fas fa-diagram-project me-1"></i>
+                        {{ __('general.project__type') }}
+                    </label>
+                    <select name="project_type_id"
+                        id="project_type_id"
+                        class="form-select @error('project_type_id') is-invalid @enderror">
+                        <option value="">{{ __('general.select_project_type') }}</option>
+                        @foreach ($projectTypes as $type)
+                        <option value="{{ $type->id }}"
+                            @selected(old('project_type_id', optional($project)->project_type_id) == $type->id)>
+                            {{ $type->name }}
+                        </option>
+                        @endforeach
+                    </select>
+                    @error('project_type_id')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+            </div>
+
+            {{-- Start Date & End Date --}}
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label for="start_date" class="form-label fw-bold">
+                        <i class="fas fa-calendar-alt me-1"></i>
+                        {{ __('general.start_date') }}
+                    </label>
+                    <input type="date"
+                        name="start_date"
+                        id="start_date"
+                        class="form-control @error('start_date') is-invalid @enderror"
+                        value="{{ old('start_date', ($project && $project->start_date) ? \Carbon\Carbon::parse($project->start_date)->format('Y-m-d') : '') }}">
+                    @error('start_date')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="col-md-6">
+                    <label for="end_date" class="form-label fw-bold">
+                        <i class="fas fa-calendar-check me-1"></i>
+                        {{ __('general.end_date') }}
+                    </label>
+                    <input type="date"
+                        name="end_date"
+                        id="end_date"
+                        class="form-control @error('end_date') is-invalid @enderror"
+                        value="{{ old('end_date', ($project && $project->end_date) ? \Carbon\Carbon::parse($project->end_date)->format('Y-m-d') : '') }}"
+                        readonly>
+                    <small class="form-text text-muted">
+                        <i class="fas fa-info-circle me-1"></i>
+                        {{ __('general.auto_calculated') }}
+                    </small>
+                    @error('end_date')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+            </div>
+
+            {{-- Description --}}
+            <div class="mb-3">
+                <label for="description" class="form-label fw-bold">
+                    <i class="fas fa-align-left me-1"></i>
+                    {{ __('general.description') }}
+                </label>
+                <textarea name="description"
+                    id="description"
+                    class="form-control @error('description') is-invalid @enderror"
+                    rows="3"
+                    maxlength="1000"
+                    placeholder="{{ __('general.description_placeholder') }}">{{ old('description', optional($project)->description) }}</textarea>
+                <div class="form-text text-end">
+                    <span id="char-count">0</span> / 1000
+                </div>
+                @error('description')
+                <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+            </div>
+        </div>
+    </div>
+
+    {{-- ============================================ --}}
+    {{-- WORK SCHEDULE SECTION --}}
+    {{-- ============================================ --}}
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-clock me-2"></i>
+                {{ __('general.work_schedule') }}
+            </h5>
+        </div>
+        <div class="card-body">
+            {{-- Working Days & Daily Hours --}}
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label for="working_days" class="form-label fw-bold">
+                        <i class="fas fa-calendar-week me-1"></i>
+                        {{ __('general.working_days_per_week') }}
+                    </label>
+                    <input type="number"
+                        name="working_days"
+                        id="working_days"
+                        class="form-control @error('working_days') is-invalid @enderror"
+                        min="1"
+                        max="7"
+                        value="{{ old('working_days', optional($project)->working_days ?? 5) }}">
+                    <small class="form-text text-muted">{{ __('general.working_days_hint') }}</small>
+                    @error('working_days')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="col-md-6">
+                    <label for="daily_work_hours" class="form-label fw-bold">
+                        <i class="fas fa-business-time me-1"></i>
+                        {{ __('general.daily_work_hours') }}
+                    </label>
+                    <input type="number"
+                        name="daily_work_hours"
+                        id="daily_work_hours"
+                        class="form-control @error('daily_work_hours') is-invalid @enderror"
+                        min="1"
+                        max="24"
+                        value="{{ old('daily_work_hours', optional($project)->daily_work_hours ?? 8) }}">
+                    <small class="form-text text-muted">{{ __('general.daily_work_hours_hint') }}</small>
+                    @error('daily_work_hours')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+            </div>
+
+            {{-- Weekly Holidays --}}
+            <div class="mb-3">
+                <label class="form-label fw-bold">
+                    <i class="fas fa-umbrella-beach me-1"></i>
+                    {{ __('general.weekly_holidays') }}
+                </label>
+
+                @php
+                $oldHolidays = old('weekly_holidays', optional($project)->weekly_holidays ?? '');
+                $holidaysArray = is_array($oldHolidays)
+                ? $oldHolidays
+                : ($oldHolidays ? explode(',', $oldHolidays) : []);
+
+                $daysOfWeek = [
+                'sunday' => 0,
+                'monday' => 1,
+                'tuesday' => 2,
+                'wednesday' => 3,
+                'thursday' => 4,
+                'friday' => 5,
+                'saturday' => 6,
+                ];
+                @endphp
+
+                <div class="row g-2">
+                    @foreach ($daysOfWeek as $dayName => $dayValue)
+                    <div class="col-6 col-md-4 col-lg-3">
+                        <div class="form-check">
+                            <input class="form-check-input holiday-checkbox"
+                                type="checkbox"
+                                id="holiday-{{ $dayName }}"
+                                value="{{ $dayValue }}"
+                                @checked(in_array((string)$dayValue, $holidaysArray))>
+                            <label class="form-check-label" for="holiday-{{ $dayName }}">
+                                {{ __('general.' . $dayName) }}
+                            </label>
+                        </div>
+                    </div>
+                    @endforeach
+                </div>
+
+                <input type="hidden" 
+                       name="weekly_holidays" 
+                       id="weekly-holidays-input" 
+                       value="{{ old('weekly_holidays', optional($project)->weekly_holidays ?? '') }}">
+                <small class="form-text text-muted d-block mt-2">
+                    {{ __('general.weekly_holidays_hint') }}
+                </small>
+            </div>
+        </div>
+    </div>
+
+    {{-- ============================================ --}}
+    {{-- TEMPLATES SELECTION SECTION --}}
+    {{-- ============================================ --}}
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-layer-group me-2"></i>
+                {{ __('general.select_templates') }}
+                <span class="badge bg-light text-dark ms-2">{{ __('general.optional') }}</span>
+            </h5>
+        </div>
+        <div class="card-body">
+            @php
+            $templatesCollection = is_array($templates) ? collect($templates) : $templates;
+            @endphp
+
+            @if($templatesCollection && $templatesCollection->count() > 0)
+            <div class="list-group" style="max-height: 400px; overflow-y: auto;">
+                @foreach ($templatesCollection as $template)
+                @php
+                $templateArray = is_array($template) ? $template : $template->toArray();
+                $templateId = $templateArray['id'] ?? ($template->id ?? '');
+                $templateName = $templateArray['name'] ?? ($template->name ?? '');
+                $templateDesc = $templateArray['description'] ?? ($template->description ?? '');
+                $templateCount = $templateArray['items_count'] ?? 0;
+                $templateType = $templateArray['type'] ?? 'template';
+                @endphp
+
+                <div class="list-group-item">
+                    <div class="form-check">
+                        <input class="form-check-input template-checkbox"
+                            type="checkbox"
+                            id="template_{{ $templateId }}"
+                            value="{{ $templateId }}"
+                            data-template='@json($templateArray)'>
+                        <label class="form-check-label w-100" for="template_{{ $templateId }}">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">
+                                        @if($templateType === 'draft')
+                                        <i class="fas fa-file-alt me-1 text-warning"></i>
+                                        @else
+                                        <i class="fas fa-layer-group me-1 text-primary"></i>
+                                        @endif
+                                        {{ $templateName }}
+                                    </h6>
+                                    @if ($templateDesc)
+                                    <p class="mb-0 text-muted small">{{ $templateDesc }}</p>
+                                    @endif
+                                </div>
+                                <span class="badge {{ $templateType === 'draft' ? 'bg-warning' : 'bg-primary' }} rounded-pill">
+                                    {{ $templateCount }} {{ __('general.items') }}
+                                </span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+                @endforeach
+            </div>
+            <small class="form-text text-muted d-block mt-2">
+                <i class="fas fa-info-circle me-1"></i>
+                {{ __('general.multiple_template_selection_hint') }}
+            </small>
+            @else
+            <div class="alert alert-info mb-0">
+                <i class="fas fa-info-circle me-2"></i>
+                {{ __('general.no_templates_available') }}
+            </div>
+            @endif
+        </div>
+    </div>
+
+    {{-- ============================================ --}}
+    {{-- ITEMS SEARCH SECTION --}}
+    {{-- ============================================ --}}
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-search me-2"></i>
+                {{ __('general.select_items_for_project') }}
+            </h5>
+        </div>
+        <div class="card-body">
+            {{-- Search Input --}}
+            <div class="mb-3" style="position: relative;">
+                <div class="input-group">
+                    <span class="input-group-text">
+                        <i class="fas fa-search"></i>
+                    </span>
+                    <input type="text"
+                        id="work-item-search"
+                        class="form-control"
+                        placeholder="{{ __('general.search_work_items') }}"
+                        autocomplete="off">
+                    <span class="input-group-text" id="search-loading" style="display: none;">
+                        <span class="spinner-border spinner-border-sm" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </span>
+                    </span>
+                </div>
+
+                {{-- Search Results Dropdown --}}
+                <div id="search-results"
+                    class="list-group position-absolute w-100 shadow-lg"
+                    style="display: none; z-index: 1000; max-height: 400px; overflow-y: auto;">
+                    <div class="list-group-item bg-light d-flex justify-content-between align-items-center">
+                        <span class="fw-bold" id="results-count">0 {{ __('general.results') }}</span>
+                        <button type="button" class="btn-close btn-sm" id="close-search"></button>
+                    </div>
+                    <div id="search-results-list"></div>
+                    <div class="list-group-item bg-light text-center">
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle me-1"></i>
+                            {{ __('general.click_to_add_item') }}
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <small class="form-text text-muted">
+                <i class="fas fa-keyboard me-1"></i>
+                {{ __('general.type_to_search_items') }}
+            </small>
+        </div>
+    </div>
+
+    {{-- ============================================ --}}
+    {{-- SELECTED ITEMS TABLE SECTION --}}
+    {{-- ============================================ --}}
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="fas fa-list me-2"></i>
+                {{ __('general.selected_items') }}
+            </h5>
+            <small class="text-white-50">
+                <i class="fas fa-grip-vertical me-1"></i>
+                {{ __('general.drag_to_reorder') }}
+            </small>
+        </div>
+        <div class="card-body">
+            {{-- Toolbar: Filter, View Toggle & Bulk Actions --}}
+            <div class="row mb-3">
+                {{-- Filter --}}
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="fas fa-filter"></i>
+                        </span>
+                        <input type="text"
+                            id="items-filter"
+                            class="form-control"
+                            placeholder="{{ __('general.filter_items') }}">
+                        <button type="button"
+                            id="reset-filter"
+                            class="btn btn-outline-secondary">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+
+                {{-- View Toggle --}}
+                <div class="col-md-3 text-center">
+                    <div class="btn-group" role="group" aria-label="View mode">
+                        <button type="button"
+                            class="btn btn-outline-primary active"
+                            id="flat-view-btn"
+                            title="عرض عادي">
+                            <i class="fas fa-list"></i> عادي
+                        </button>
+                        <button type="button"
+                            class="btn btn-outline-primary"
+                            id="grouped-view-btn"
+                            title="عرض حسب الفئات">
+                            <i class="fas fa-layer-group"></i> مجمع
+                        </button>
+                    </div>
+                </div>
+
+                {{-- Bulk Actions --}}
+                <div class="col-md-5">
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="fas fa-tasks"></i>
+                        </span>
+                        <select class="form-select" id="bulk-action-select">
+                            <option value="">-- عمليات جماعية --</option>
+                            <option value="delete">🗑️ حذف المحدد</option>
+                            <option value="duplicate">📋 نسخ المحدد</option>
+                            <option value="move">📁 نقل لمشروع فرعي</option>
+                            <option value="export">📊 تصدير المحدد (CSV)</option>
+                        </select>
+                        <button type="button"
+                            class="btn btn-primary"
+                            id="bulk-execute-btn"
+                            title="تنفيذ العملية المحددة">
+                            <i class="fas fa-play"></i>
+                            تنفيذ
+                        </button>
+                    </div>
+                    <small class="text-muted d-block mt-1">
+                        <i class="fas fa-info-circle me-1"></i>
+                        حدد البنود أولاً ثم اختر العملية
+                    </small>
+                </div>
+            </div>
 
     {{-- Items Table --}}
-    @include('projects.form.items-table')
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle" id="selected-items-table">
+                    <thead class="table-primary">
+                        <tr>
+                            <th style="width: 40px;">
+                                <input type="checkbox" id="selectAllItems" class="form-check-input">
+                            </th>
+                            <th style="width: 40px;" class="text-center">
+                                <i class="fas fa-grip-vertical"></i>
+                            </th>
+                            <th style="width: 50px;" class="text-center">#</th>
+                            <th style="min-width: 300px;">{{ __('general.item_name') }}</th>
+                            <th style="min-width: 200px;">المشروع الفرعي</th>
+                            <th style="min-width: 350px;">{{ __('general.notes') }}</th>
+                            <th style="width: 120px;">{{ __('general.total_quantity') }}</th>
+                            <th style="width: 120px;">{{ __('general.estimated_daily_qty') }}</th>
+                            <th style="width: 100px;">{{ __('general.estimated_duration') }}</th>
+                            <th style="width: 150px;">{{ __('general.predecessor') }}</th>
+                            <th style="width: 150px;">{{ __('general.dependency_type') }}</th>
+                            <th style="width: 100px;">{{ __('general.lag') }}</th>
+                            <th style="width: 140px;">{{ __('general.start_date') }}</th>
+                            <th style="width: 140px;">{{ __('general.end_date') }}</th>
+                            <th style="width: 100px;" class="text-center">{{ __('general.actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody id="selected-items-container" class="sortable-table">
+                        {{-- Items will be inserted here dynamically --}}
+                    </tbody>
+                </table>
+            </div>
 
-    {{-- Location & Employees --}}
-    @include('projects.form.location-employees')
+            {{-- Empty State --}}
+            <div id="empty-state" class="text-center py-5 d-none">
+                <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                <p class="text-muted">{{ __('general.no_items_selected') }}</p>
+                <small class="text-muted">{{ __('general.search_items_to_add') }}</small>
+            </div>
+        </div>
+    </div>
 
-    {{-- Form Actions --}}
-    @include('projects.form.form-actions')
+    {{-- ============================================ --}}
+    {{-- LOCATION AND EMPLOYEES SECTION --}}
+    {{-- ============================================ --}}
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-map-marker-alt me-2"></i>
+                {{ __('general.location_and_team') }}
+            </h5>
+        </div>
+        <div class="card-body">
+            {{-- Working Zone --}}
+            <div class="mb-4">
+                <label for="working_zone" class="form-label fw-bold">
+                    <i class="fas fa-map-marked-alt me-1"></i>
+                    {{ __('general.working_zone') }}
+                </label>
+                <input type="text"
+                    name="working_zone"
+                    id="working_zone"
+                    class="form-control @error('working_zone') is-invalid @enderror"
+                    value="{{ old('working_zone', optional($project)->working_zone) }}"
+                    placeholder="{{ __('general.working_zone_placeholder') }}">
+                @error('working_zone')
+                <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+            </div>
+
+            {{-- Employees Selection --}}
+            <div class="mb-3">
+                <label class="form-label fw-bold">
+                    <i class="fas fa-users me-1"></i>
+                    {{ __('general.employees') }}
+                </label>
+
+                @if($employees && $employees->count() > 0)
+                <div class="row g-3">
+                    @foreach ($employees as $employee)
+                    <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                        <div class="card h-100">
+                            <div class="card-body p-2">
+                                <div class="form-check">
+                                    <input class="form-check-input"
+                                        type="checkbox"
+                                        name="employees[]"
+                                        id="employee-{{ $employee->id }}"
+                                        value="{{ $employee->id }}"
+                                        @checked(in_array($employee->id, old('employees', optional($project)->employees ? $project->employees->pluck('id')->toArray() : [])))>
+                                    <label class="form-check-label w-100" for="employee-{{ $employee->id }}">
+                                        <div class="d-flex align-items-center">
+                                            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-2"
+                                                style="width: 35px; height: 35px; font-size: 0.9rem;">
+                                                {{ strtoupper(substr($employee->name, 0, 2)) }}
+                                            </div>
+                                            <div class="flex-grow-1 small">
+                                                <div class="fw-bold">{{ $employee->name }}</div>
+                                                @if($employee->position)
+                                                <div class="text-muted" style="font-size: 0.75rem;">
+                                                    {{ $employee->position }}
+                                                </div>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    @endforeach
+                </div>
+                <small class="form-text text-muted d-block mt-2">
+                    <i class="fas fa-info-circle me-1"></i>
+                    {{ __('general.select_multiple_by_clicking') }}
+                </small>
+                @else
+                <div class="alert alert-warning mb-0">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    {{ __('general.no_employees_available') }}
+                </div>
+                @endif
+
+                @error('employees')
+                <div class="text-danger small mt-2">{{ $message }}</div>
+                @enderror
+            </div>
+        </div>
+    </div>
+
+    {{-- ============================================ --}}
+    {{-- FORM ACTIONS SECTION --}}
+    {{-- ============================================ --}}
+    <div class="card">
+        <div class="card-body">
+            <div class="d-flex flex-column flex-md-row gap-3 justify-content-between align-items-center">
+                {{-- Primary Actions --}}
+                <div class="d-flex flex-column flex-md-row gap-2">
+                    <button type="submit"
+                        name="save_type"
+                        value="normal"
+                        class="btn btn-primary btn-lg">
+                        <i class="fas fa-save me-2"></i>
+                        {{ __('general.save') }}
+                    </button>
+
+                    <button type="submit"
+                        name="save_as_draft"
+                        value="1"
+                        class="btn btn-warning btn-lg">
+                        <i class="fas fa-file-alt me-2"></i>
+                        {{ __('general.save_as_draft') }}
+                    </button>
+                </div>
+
+                {{-- Secondary Actions --}}
+                <div class="d-flex gap-2">
+                    <a href="{{ route('projects.index') }}"
+                        class="btn btn-outline-secondary btn-lg">
+                        <i class="fas fa-times me-2"></i>
+                        {{ __('general.cancel') }}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </div>
 
 {{-- Include Sortable.js for drag & drop --}}
@@ -56,4 +673,3 @@
 
 {{-- Include Project Form JavaScript --}}
 <script src="{{ asset('js/project-form.js') }}"></script>
-
