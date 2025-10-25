@@ -69,6 +69,61 @@
         initSortable();
         loadExistingItems();
         updateEmptyState();
+        
+        // Calculate working days on page load
+        updateWeeklyHolidays();
+
+        // Debug: Log form data before submit & Clean empty predecessors
+        if (elements.form) {
+            elements.form.addEventListener('submit', function(e) {
+                console.log('🚀 ===== FORM SUBMIT START =====');
+                
+                // Log all predecessor selects BEFORE cleaning
+                const predecessorSelects = elements.form.querySelectorAll('.predecessor-select');
+                console.log(`📊 Found ${predecessorSelects.length} predecessor selects`);
+                
+                predecessorSelects.forEach((select, index) => {
+                    console.log(`  Select ${index + 1}:`, {
+                        name: select.name,
+                        value: select.value,
+                        isEmpty: select.value === '' || select.value === null
+                    });
+                });
+                
+                // Clean empty predecessor values before submit
+                predecessorSelects.forEach(select => {
+                    console.log(`🔍 Checking select:`, {
+                        name: select.name,
+                        value: select.value,
+                        isEmpty: select.value === '' || select.value === null || select.value === undefined
+                    });
+                    
+                    if (select.value === '' || select.value === null || select.value === undefined) {
+                        console.log(`  ❌ Removing empty predecessor: ${select.name}`);
+                        select.removeAttribute('name'); // Don't send empty values
+                    } else {
+                        console.log(`  ✅ Keeping predecessor: ${select.name} = ${select.value}`);
+                    }
+                });
+                
+                const formData = new FormData(elements.form);
+                console.log('📤 Form Data - Predecessor & Duration:');
+                
+                let predecessorCount = 0;
+                for (let [key, value] of formData.entries()) {
+                    if (key.includes('[predecessor]')) {
+                        predecessorCount++;
+                        console.log(`  ${key}: "${value}" (type: ${typeof value})`);
+                    }
+                    if (key.includes('[duration]')) {
+                        console.log(`  ${key}: "${value}"`);
+                    }
+                }
+                
+                console.log(`📊 Total predecessors being sent: ${predecessorCount}`);
+                console.log('🚀 ===== FORM SUBMIT END =====');
+            });
+        }
 
         console.log('✅ Project Form initialized');
     }
@@ -199,6 +254,17 @@
         
         if (elements.weeklyHolidaysInput) {
             elements.weeklyHolidaysInput.value = values.join(',');
+        }
+        
+        // Calculate working days automatically (7 days - holidays)
+        const totalDays = 7;
+        const holidaysCount = checkboxes.length;
+        const workingDays = totalDays - holidaysCount;
+        
+        const workingDaysInput = document.getElementById('working_days');
+        if (workingDaysInput) {
+            workingDaysInput.value = workingDays;
+            console.log(`✅ Working days auto-calculated: ${workingDays} (7 - ${holidaysCount} holidays)`);
         }
     }
 

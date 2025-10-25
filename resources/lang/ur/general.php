@@ -669,6 +669,7 @@ return [
     'status_completed' => 'مکمل',
     'working_days_per_week' => 'ہفتہ وار کام کے دن',
     'working_days_hint' => 'ہفتے میں دنوں کی تعداد (1-7)',
+    'working_days_auto_hint' => 'کام کے دنوں کی گنتی منتخب کردہ چھٹیوں سے خودکار طور پر کی جاتی ہے (7 - چھٹیاں)',
     'daily_work_hours' => 'روزانہ کام کے اوقات',
     'daily_work_hours_hint' => 'گھنٹوں کی تعداد (1-24)',
     'holidays' => 'سرکاری تعطیلات',

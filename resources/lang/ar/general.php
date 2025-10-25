@@ -8,6 +8,7 @@ return [
     'status_completed' => 'مكتمل',
     'working_days_per_week' => 'أيام العمل الأسبوعية',
     'working_days_hint' => 'عدد الأيام في الأسبوع (1-7)',
+    'working_days_auto_hint' => 'يتم حساب أيام العمل تلقائياً من أيام الإجازة المحددة (7 - أيام الإجازة)',
     'daily_work_hours' => 'ساعات العمل اليومية',
     'daily_work_hours_hint' => 'عدد الساعات (1-24)',
     'holidays' => 'أيام الإجازة الرسمية',

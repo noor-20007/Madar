@@ -106,19 +106,47 @@ class ProjectController extends Controller
 
             // Add column headers (two rows like in the HTML table)
             $exportData[] = [
-                'SL', 'Activity Description', 'Total Quantity', 'Unit',
-                'Planned Qty', 'Planned %', 'Actual Qty', 'Actual %', // Previous
-                'Planned Qty', 'Planned %', 'Actual Qty', 'Actual %', // Current
-                'Planned Qty', 'Planned %', 'Actual Qty', 'Actual %', // Completed
-                'Qty Remaining', '% Remaining', 'Target Completion Date'
+                'SL',
+                'Activity Description',
+                'Total Quantity',
+                'Unit',
+                'Planned Qty',
+                'Planned %',
+                'Actual Qty',
+                'Actual %', // Previous
+                'Planned Qty',
+                'Planned %',
+                'Actual Qty',
+                'Actual %', // Current
+                'Planned Qty',
+                'Planned %',
+                'Actual Qty',
+                'Actual %', // Completed
+                'Qty Remaining',
+                '% Remaining',
+                'Target Completion Date'
             ];
 
             $exportData[] = [
-                '', '', '', '',
-                'Previous', 'Previous', 'Previous', 'Previous', // Previous section
-                'Current', 'Current', 'Current', 'Current', // Current section
-                'Completed', 'Completed', 'Completed', 'Completed', // Completed section
-                '', '', '' // Remaining and target date
+                '',
+                '',
+                '',
+                '',
+                'Previous',
+                'Previous',
+                'Previous',
+                'Previous', // Previous section
+                'Current',
+                'Current',
+                'Current',
+                'Current', // Current section
+                'Completed',
+                'Completed',
+                'Completed',
+                'Completed', // Completed section
+                '',
+                '',
+                '' // Remaining and target date
             ];
 
             // Add data rows
@@ -151,7 +179,6 @@ class ProjectController extends Controller
 
             // Export using FastExcel
             return (new FastExcel(collect($exportData)))->download($fileName);
-
         } catch (\Exception $e) {
             return back()->with('error', 'Error exporting project report: ' . $e->getMessage());
         }
@@ -160,7 +187,7 @@ class ProjectController extends Controller
     public function __construct()
     {
         $this->middleware('can:projects-list')->only('index');
-        $this->middleware('can:projects-create')->only(['create','store']);
+        $this->middleware('can:projects-create')->only(['create', 'store']);
         // Temporarily disabled for testing
         // $this->middleware('can:projects-edit')->only(['edit','update']);
         $this->middleware('can:projects-delete')->only('destroy');
@@ -187,8 +214,8 @@ class ProjectController extends Controller
                 $projects = collect();
             } else {
                 $projects = Project::whereHas('employees', function ($query) use ($employee) {
-                        $query->where('employee_id', $employee->id);
-                    })
+                    $query->where('employee_id', $employee->id);
+                })
                     ->where('is_draft', false)
                     ->with('client')
                     ->withCount('items')
@@ -219,8 +246,8 @@ class ProjectController extends Controller
                 $drafts = collect();
             } else {
                 $drafts = Project::whereHas('employees', function ($query) use ($employee) {
-                        $query->where('employee_id', $employee->id);
-                    })
+                    $query->where('employee_id', $employee->id);
+                })
                     ->where('is_draft', true)
                     ->with('client')
                     ->withCount('items')
@@ -233,500 +260,532 @@ class ProjectController extends Controller
 
         return view('projects.drafts', compact('drafts', 'draftsCount'));
     }
-public function create()
-{
-    // Load only essential fields to reduce memory usage
-    $clients = Client::select('id', 'name')->orderBy('name')->get();
-    $employees = Employee::select('id', 'name', 'position')->orderBy('name')->get();
-    $projectTypes = ProjectType::select('id', 'name')->orderBy('name')->get();
-    
-    // Load work items with their categories - using proper eager loading to avoid N+1
-    // PRODUCTION FIX: Limit to 100 items for immediate performance improvement
-    $workItems = WorkItem::select('id', 'name', 'unit', 'order', 'category_id', 'description')
-        ->with(['category:id,name'])
-        ->orderBy('order')
-        ->limit(100)
-        ->get()
-        ->map(function ($item) {
-            return [
-                'id' => $item->id,
-                'name' => $item->name,
-                'unit' => $item->unit,
-                'order' => $item->order,
-                'category_id' => $item->category_id,
-                'category' => $item->category ? $item->category->name : '',
-                'description' => $item->description,
+    public function create()
+    {
+        // Load only essential fields to reduce memory usage
+        $clients = Client::select('id', 'name')->orderBy('name')->get();
+        $employees = Employee::select('id', 'name', 'position')->orderBy('name')->get();
+        $projectTypes = ProjectType::select('id', 'name')->orderBy('name')->get();
+
+        // Load work items with their categories - using proper eager loading to avoid N+1
+        // PRODUCTION FIX: Limit to 100 items for immediate performance improvement
+        $workItems = WorkItem::select('id', 'name', 'unit', 'order', 'category_id', 'description')
+            ->with(['category:id,name'])
+            ->orderBy('order')
+            ->limit(100)
+            ->get()
+            ->map(function ($item) {
+                return [
+                    'id' => $item->id,
+                    'name' => $item->name,
+                    'unit' => $item->unit,
+                    'order' => $item->order,
+                    'category_id' => $item->category_id,
+                    'category' => $item->category ? $item->category->name : '',
+                    'description' => $item->description,
+                ];
+            });
+
+        $totalWorkItems = WorkItem::count();
+
+        // Load categories with work items using proper eager loading (FIX for N+1 problem)
+        $categories = WorkItemCategory::select('id', 'name')
+            ->with(['workItems' => function ($query) {
+                $query->select('id', 'name', 'unit', 'order', 'category_id', 'description')
+                    ->orderBy('order')
+                    ->limit(50); // Limit items per category
+            }])
+            ->orderBy('name')
+            ->get();
+
+        // Load only basic template info - items will be loaded via AJAX when needed
+        $projectTemplates = ProjectTemplate::select('id', 'name', 'description', 'status', 'project_type_id')
+            ->withCount('items')
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get();
+
+        // Load drafts as templates
+        $projectDrafts = Project::select('id', 'name', 'description')
+            ->where('is_draft', true)
+            ->withCount('items')
+            ->orderBy('name')
+            ->get();
+
+        // Combine both into array for the view
+        $templates = [];
+
+        foreach ($projectTemplates as $template) {
+            $templates[] = [
+                'id' => $template->id,
+                'name' => $template->name,
+                'description' => $template->description,
+                'items_count' => $template->items_count,
+                'type' => 'template'
             ];
-        });
-    
-    $totalWorkItems = WorkItem::count();
-    
-    // Load categories with work items using proper eager loading (FIX for N+1 problem)
-    $categories = WorkItemCategory::select('id', 'name')
-        ->with(['workItems' => function($query) {
-            $query->select('id', 'name', 'unit', 'order', 'category_id', 'description')
-                ->orderBy('order')
-                ->limit(50); // Limit items per category
-        }])
-        ->orderBy('name')
-        ->get();
-    
-    // Load only basic template info - items will be loaded via AJAX when needed
-    $projectTemplates = ProjectTemplate::select('id', 'name', 'description', 'status', 'project_type_id')
-        ->withCount('items')
-        ->where('status', 'active')
-        ->orderBy('name')
-        ->get();
+        }
 
-    // Load drafts as templates
-    $projectDrafts = Project::select('id', 'name', 'description')
-        ->where('is_draft', true)
-        ->withCount('items')
-        ->orderBy('name')
-        ->get();
+        foreach ($projectDrafts as $draft) {
+            $templates[] = [
+                'id' => $draft->id,
+                'name' => $draft->name . ' (مسودة)',
+                'description' => $draft->description,
+                'items_count' => $draft->items_count,
+                'type' => 'draft'
+            ];
+        }
 
-    // Combine both into array for the view
-    $templates = [];
-    
-    foreach ($projectTemplates as $template) {
-        $templates[] = [
-            'id' => $template->id,
-            'name' => $template->name,
-            'description' => $template->description,
-            'items_count' => $template->items_count,
-            'type' => 'template'
-        ];
-    }
-    
-    foreach ($projectDrafts as $draft) {
-        $templates[] = [
-            'id' => $draft->id,
-            'name' => $draft->name . ' (مسودة)',
-            'description' => $draft->description,
-            'items_count' => $draft->items_count,
-            'type' => 'draft'
-        ];
+        // Set null project and empty projectItems for create mode
+        $project = null;
+        $projectItems = [];
+
+        return view('projects.create', compact('clients', 'workItems', 'employees', 'templates', 'projectTypes', 'categories', 'totalWorkItems', 'project', 'projectItems'));
     }
 
-    // Set null project and empty projectItems for create mode
-    $project = null;
-    $projectItems = [];
-    
-    return view('projects.create', compact('clients', 'workItems', 'employees', 'templates', 'projectTypes', 'categories', 'totalWorkItems', 'project', 'projectItems'));
-}
+    public function edit(Project $project)
+    {
+        // تحميل البيانات الأساسية فقط مع الفئات
+        $project->load([
+            'items.workItem.category',  // تحميل الفئة لكل work item
+            'employees',
+            'client',
+            'type'
+        ]);
 
-public function edit(Project $project)
-{
-    // تحميل البيانات الأساسية فقط مع الفئات
-    $project->load([
-        'items.workItem.category',  // تحميل الفئة لكل work item
-        'employees',
-        'client',
-        'type'
-    ]);
-    
-    // Clean invalid predecessor data in database first
-    $project->items()->where('predecessor', 'like', 'item_%')->update(['predecessor' => null]);
-    $project->items()->where('predecessor', 'like', '%_%_%')->update(['predecessor' => null]);
-    
-    // Reload items after cleaning
-    $project->load('items.workItem.category');
-    
-    // Debug: Log predecessor data from database
-    \Log::info('=== EDIT: Project Items Predecessors ===', [
-        'project_id' => $project->id,
-        'items' => $project->items->map(function($item) {
+        // Clean invalid predecessor data in database first
+        $project->items()->where('predecessor', 'like', 'item_%')->update(['predecessor' => null]);
+        $project->items()->where('predecessor', 'like', '%_%_%')->update(['predecessor' => null]);
+
+        // Reload items after cleaning
+        $project->load('items.workItem.category');
+
+        // Debug: Log predecessor data from database
+        \Log::info('=== EDIT: Project Items Predecessors ===', [
+            'project_id' => $project->id,
+            'items' => $project->items->map(function ($item) {
+                return [
+                    'id' => $item->id,
+                    'work_item_id' => $item->work_item_id,
+                    'predecessor' => $item->predecessor,
+                    'predecessor_type' => gettype($item->predecessor)
+                ];
+            })->toArray()
+        ]);
+
+        // Prepare project items for JavaScript
+        $projectItems = $project->items->map(function ($item, $index) use ($project) {
             return [
                 'id' => $item->id,
                 'work_item_id' => $item->work_item_id,
-                'predecessor' => $item->predecessor,
-                'predecessor_type' => gettype($item->predecessor)
-            ];
-        })->toArray()
-    ]);
-    
-    // Prepare project items for JavaScript
-    $projectItems = $project->items->map(function($item, $index) use ($project) {
-        return [
-            'id' => $item->id,
-            'work_item_id' => $item->work_item_id,
-            'total_quantity' => $item->total_quantity,
-            'estimated_daily_qty' => $item->estimated_daily_qty,
-            'duration' => $item->duration,
-            'predecessor' => $item->predecessor, // Use actual predecessor from database
-            'dependency_type' => $item->dependency_type,
-            'lag' => $item->lag,
-            'notes' => $item->notes,
-            'subproject_name' => $item->subproject_name,
-            'item_label' => $item->item_label,
-            'start_date' => $item->start_date,
-            'end_date' => $item->end_date,
-            'work_item' => [
-                'id' => $item->workItem->id,
-                'name' => $item->workItem->name,
-                'unit' => $item->workItem->unit,
-                'category' => $item->workItem->category ? $item->workItem->category->name : ''
-            ]
-        ];
-    });
-
-    // Load only essential fields to reduce memory usage
-    $clients = Client::select('id', 'name')->orderBy('name')->get();
-    $employees = Employee::select('id', 'name', 'position')->orderBy('name')->get();
-    $projectTypes = ProjectType::select('id', 'name')->orderBy('name')->get();
-    
-    // Load work items with their categories - using proper eager loading to avoid N+1
-    $workItems = WorkItem::select('id', 'name', 'unit', 'order', 'category_id', 'description')
-        ->with(['category:id,name'])
-        ->orderBy('order')
-        ->limit(100)
-        ->get()
-        ->map(function ($item) {
-            return [
-                'id' => $item->id,
-                'name' => $item->name,
-                'unit' => $item->unit,
-                'order' => $item->order,
-                'category_id' => $item->category_id,
-                'category' => $item->category ? $item->category->name : '',
-                'description' => $item->description,
+                'total_quantity' => $item->total_quantity,
+                'estimated_daily_qty' => $item->estimated_daily_qty,
+                'duration' => $item->duration,
+                'predecessor' => $item->predecessor, // Use actual predecessor from database
+                'dependency_type' => $item->dependency_type,
+                'lag' => $item->lag,
+                'notes' => $item->notes,
+                'subproject_name' => $item->subproject_name,
+                'item_label' => $item->item_label,
+                'start_date' => $item->start_date,
+                'end_date' => $item->end_date,
+                'work_item' => [
+                    'id' => $item->workItem->id,
+                    'name' => $item->workItem->name,
+                    'unit' => $item->workItem->unit,
+                    'category' => $item->workItem->category ? $item->workItem->category->name : ''
+                ]
             ];
         });
-    
-    // Add work items from current project to the list (in case they're not in the limited query)
-    foreach ($project->items as $projectItem) {
-        if ($projectItem->workItem) {
-            $found = $workItems->firstWhere('id', $projectItem->work_item_id);
-            if (!$found) {
-                $workItems->push([
-                    'id' => $projectItem->workItem->id,
-                    'name' => $projectItem->workItem->name,
-                    'unit' => $projectItem->workItem->unit,
-                    'order' => $projectItem->workItem->order ?? 999,
-                    'category_id' => $projectItem->workItem->category_id,
-                    'category' => $projectItem->workItem->category ? $projectItem->workItem->category->name : '',
-                    'description' => $projectItem->workItem->description,
-                ]);
-            }
-        }
-    }
-    
-    $totalWorkItems = WorkItem::count();
-    
-    // Load categories with work items using proper eager loading (FIX for N+1 problem)
-    $categories = WorkItemCategory::select('id', 'name')
-        ->with(['workItems' => function($query) {
-            $query->select('id', 'name', 'unit', 'order', 'category_id', 'description')
-                ->orderBy('order')
-                ->limit(50);
-        }])
-        ->orderBy('name')
-        ->get();
-    
-    // Load only basic template info - items will be loaded via AJAX when needed
-    $projectTemplates = ProjectTemplate::select('id', 'name', 'description', 'status', 'project_type_id')
-        ->withCount('items')
-        ->where('status', 'active')
-        ->orderBy('name')
-        ->get();
 
-    // Load drafts as templates (excluding current project if it's a draft)
-    $projectDrafts = Project::select('id', 'name', 'description')
-        ->where('is_draft', true)
-        ->where('id', '!=', $project->id)
-        ->withCount('items')
-        ->orderBy('name')
-        ->get();
+        // Load only essential fields to reduce memory usage
+        $clients = Client::select('id', 'name')->orderBy('name')->get();
+        $employees = Employee::select('id', 'name', 'position')->orderBy('name')->get();
+        $projectTypes = ProjectType::select('id', 'name')->orderBy('name')->get();
 
-    // Combine both into array for the view
-    $templates = [];
-    
-    foreach ($projectTemplates as $template) {
-        $templates[] = [
-            'id' => $template->id,
-            'name' => $template->name,
-            'description' => $template->description,
-            'items_count' => $template->items_count,
-            'type' => 'template'
-        ];
-    }
-    
-    foreach ($projectDrafts as $draft) {
-        $templates[] = [
-            'id' => $draft->id,
-            'name' => $draft->name . ' (مسودة)',
-            'description' => $draft->description,
-            'items_count' => $draft->items_count,
-            'type' => 'draft'
-        ];
-    }
-
-    // Load subprojects data
-    $subprojects = $project->subprojects()->get()->map(function($subproject) {
-        return [
-            'name' => $subproject->name,
-            'start_date' => $subproject->start_date ? (is_string($subproject->start_date) ? $subproject->start_date : $subproject->start_date->format('Y-m-d')) : null,
-            'end_date' => $subproject->end_date ? (is_string($subproject->end_date) ? $subproject->end_date : $subproject->end_date->format('Y-m-d')) : null,
-            'total_quantity' => $subproject->total_quantity
-        ];
-    });
-
-    return view('projects.edit', compact(
-        'project',
-        'projectItems',
-        'clients',
-        'workItems',
-        'employees',
-        'templates',
-        'projectTypes',
-        'categories',
-        'totalWorkItems',
-        'subprojects'
-    ));
-}
-
-public function store(Request $request)
-{
-    \Log::info('Project Form Data:', $request->all());
-
-    // تحديد إذا كان draft أو مشروع كامل
-    $isDraft = $request->input('save_as_draft') === '1';
-
-    // Validation مخففة للـ draft - كل الحقول اختيارية ما عدا الاسم
-    if ($isDraft) {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'client_id' => 'nullable|exists:clients,id',
-            'status' => 'nullable|in:active,completed,pending',
-            'start_date' => 'nullable|date',
-            'end_date' => 'nullable|date|after_or_equal:start_date',
-            'description' => 'nullable|string',
-            'working_zone' => 'nullable|string|max:255',
-            'project_type_id' => 'nullable|exists:project_types,id',
-            'working_days' => 'nullable|integer|min:1|max:7',
-            'daily_work_hours' => 'nullable|integer|min:1|max:24',
-            'weekly_holidays' => 'nullable|string',
-            'items' => 'nullable|array',
-            'items.*.work_item_id' => 'nullable|exists:work_items,id',
-            'items.*.total_quantity' => 'nullable|numeric|min:0',
-            'items.*.estimated_daily_qty' => 'nullable|numeric|min:0',
-            'items.*.duration' => 'nullable|integer|min:0',
-            'items.*.start_date' => 'nullable|date',
-            'items.*.end_date' => 'nullable|date|after_or_equal:items.*.start_date',
-            'items.*.predecessor' => 'nullable|string',
-            'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
-            'items.*.lag' => 'nullable|integer',
-            'items.*.notes' => 'nullable|string',
-            'items.*.subproject_name' => 'nullable|string|max:255',
-            'employees' => 'nullable|array',
-            'employees.*' => 'nullable|exists:employees,id',
-        ]);
-    } else {
-        // الـ validation الكامل للمشروع العادي
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'client_id' => 'required|exists:clients,id',
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
-            'status' => 'required|in:active,completed,pending',
-            'working_zone' => 'required|string|max:255',
-            'project_type_id' => 'required|exists:project_types,id',
-            'working_days' => 'required|integer|min:1|max:7',
-            'daily_work_hours' => 'required|integer|min:1|max:24',
-            'weekly_holidays' => 'nullable|string',
-            'items' => 'required|array|min:1',
-            'items.*.work_item_id' => 'required|exists:work_items,id',
-            'items.*.total_quantity' => 'required|numeric',
-            'items.*.estimated_daily_qty' => 'required|numeric',
-            'items.*.duration' => 'nullable|integer|min:0',
-            'items.*.start_date' => 'required|date',
-            'items.*.end_date' => 'required|date|after_or_equal:items.*.start_date',
-            'items.*.predecessor' => 'nullable|string',
-            'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
-            'items.*.lag' => 'nullable|integer',
-            'items.*.notes' => 'nullable|string',
-            'items.*.subproject_name' => 'nullable|string|max:255',
-            'employees' => 'required|array|min:1',
-            'employees.*' => 'exists:employees,id',
-        ]);
-    }
-
-    \Log::info('Validated Data:', $validated);
-
-    // إنشاء المشروع
-    $project = Project::create([
-        'name' => $validated['name'],
-        'description' => $validated['description'] ?? null,
-        'client_id' => $validated['client_id'] ?? null,
-        'start_date' => $validated['start_date'] ?? null,
-        'end_date' => $validated['end_date'] ?? null,
-        'status' => $validated['status'] ?? 'pending',
-        'working_zone' => $validated['working_zone'] ?? null,
-        'project_type_id' => $validated['project_type_id'] ?? null,
-        'working_days' => $validated['working_days'] ?? 6,
-        'daily_work_hours' => $validated['daily_work_hours'] ?? 8,
-        'weekly_holidays' => $validated['weekly_holidays'] ?? '',
-        'is_draft' => $isDraft,
-    ]);
-
-    // إضافة البنود (إذا موجودة)
-    if (isset($validated['items']) && is_array($validated['items'])) {
-        $order = 0;
-        $itemMapping = []; // Map temporary IDs to real project_item IDs
-        
-        // First pass: Create all items without predecessors
-        foreach ($validated['items'] as $itemId => $item) {
-            // تخطي البنود الفارغة في حالة المسودة
-            if ($isDraft && empty($item['work_item_id'])) {
-                continue;
-            }
-
-            // الحصول على lag من work_item إذا لم يتم تحديده في الفورم
-            $lag = $item['lag'] ?? 0;
-            if ($lag === '' || $lag === null) {
-                $workItem = WorkItem::find($item['work_item_id']);
-                $lag = $workItem->lag ?? 0;
-            }
-
-            // استخدام تواريخ افتراضية للمسودة إذا كانت null
-            $startDate = $item['start_date'] ?? $validated['start_date'] ?? now()->format('Y-m-d');
-            $endDate = $item['end_date'] ?? $validated['end_date'] ?? now()->addDays(30)->format('Y-m-d');
-
-            $projectItem = $project->items()->create([
-                'work_item_id' => $item['work_item_id'],
-                'total_quantity' => $item['total_quantity'] ?? 0,
-                'estimated_daily_qty' => $item['estimated_daily_qty'] ?? 0,
-                'duration' => $item['duration'] ?? 0,
-                'completed_quantity' => 0,
-                'remaining_quantity' => $item['total_quantity'] ?? 0,
-                'start_date' => $startDate,
-                'end_date' => $endDate,
-                'planned_end_date' => $endDate,
-                'predecessor' => null, // Will be set in second pass
-                'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
-                'lag' => $lag,
-                'notes' => $item['notes'] ?? null,
-                'subproject_name' => $item['subproject_name'] ?? null,
-                'item_order' => $order++,
-            ]);
-            
-            // Store mapping from temporary ID to real project_item_id
-            $itemMapping[$itemId] = $projectItem->id;
-        }
-        
-        // Second pass: Update predecessors with real project_item_ids
-        \Log::info('Store: Item Mapping', ['mapping' => $itemMapping]);
-        \Log::info('Store: Items with predecessors', [
-            'items' => array_map(function($key, $item) {
+        // Load work items with their categories - using proper eager loading to avoid N+1
+        $workItems = WorkItem::select('id', 'name', 'unit', 'order', 'category_id', 'description')
+            ->with(['category:id,name'])
+            ->orderBy('order')
+            ->limit(100)
+            ->get()
+            ->map(function ($item) {
                 return [
-                    'key' => $key,
-                    'predecessor' => $item['predecessor'] ?? null
+                    'id' => $item->id,
+                    'name' => $item->name,
+                    'unit' => $item->unit,
+                    'order' => $item->order,
+                    'category_id' => $item->category_id,
+                    'category' => $item->category ? $item->category->name : '',
+                    'description' => $item->description,
                 ];
-            }, array_keys($validated['items']), $validated['items'])
-        ]);
-        
-        foreach ($validated['items'] as $itemId => $item) {
-            if (!empty($item['predecessor']) && isset($itemMapping[$itemId])) {
-                $projectItemId = $itemMapping[$itemId];
-                $predecessorTempId = $item['predecessor'];
-                
-                \Log::info('Store: Processing predecessor', [
-                    'item_key' => $itemId,
-                    'project_item_id' => $projectItemId,
-                    'predecessor_temp_id' => $predecessorTempId,
-                    'predecessor_exists_in_mapping' => isset($itemMapping[$predecessorTempId])
-                ]);
-                
-                // Check if predecessor is a temporary ID
-                if (isset($itemMapping[$predecessorTempId])) {
-                    // Convert temporary ID to real project_item_id
-                    $realPredecessorId = $itemMapping[$predecessorTempId];
-                    
-                    \Log::info('Store: Converting predecessor', [
-                        'project_item_id' => $projectItemId,
-                        'temp_predecessor_id' => $predecessorTempId,
-                        'real_predecessor_id' => $realPredecessorId
+            });
+
+        // Add work items from current project to the list (in case they're not in the limited query)
+        foreach ($project->items as $projectItem) {
+            if ($projectItem->workItem) {
+                $found = $workItems->firstWhere('id', $projectItem->work_item_id);
+                if (!$found) {
+                    $workItems->push([
+                        'id' => $projectItem->workItem->id,
+                        'name' => $projectItem->workItem->name,
+                        'unit' => $projectItem->workItem->unit,
+                        'order' => $projectItem->workItem->order ?? 999,
+                        'category_id' => $projectItem->workItem->category_id,
+                        'category' => $projectItem->workItem->category ? $projectItem->workItem->category->name : '',
+                        'description' => $projectItem->workItem->description,
                     ]);
+                }
+            }
+        }
+
+        $totalWorkItems = WorkItem::count();
+
+        // Load categories with work items using proper eager loading (FIX for N+1 problem)
+        $categories = WorkItemCategory::select('id', 'name')
+            ->with(['workItems' => function ($query) {
+                $query->select('id', 'name', 'unit', 'order', 'category_id', 'description')
+                    ->orderBy('order')
+                    ->limit(50);
+            }])
+            ->orderBy('name')
+            ->get();
+
+        // Load only basic template info - items will be loaded via AJAX when needed
+        $projectTemplates = ProjectTemplate::select('id', 'name', 'description', 'status', 'project_type_id')
+            ->withCount('items')
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get();
+
+        // Load drafts as templates (excluding current project if it's a draft)
+        $projectDrafts = Project::select('id', 'name', 'description')
+            ->where('is_draft', true)
+            ->where('id', '!=', $project->id)
+            ->withCount('items')
+            ->orderBy('name')
+            ->get();
+
+        // Combine both into array for the view
+        $templates = [];
+
+        foreach ($projectTemplates as $template) {
+            $templates[] = [
+                'id' => $template->id,
+                'name' => $template->name,
+                'description' => $template->description,
+                'items_count' => $template->items_count,
+                'type' => 'template'
+            ];
+        }
+
+        foreach ($projectDrafts as $draft) {
+            $templates[] = [
+                'id' => $draft->id,
+                'name' => $draft->name . ' (مسودة)',
+                'description' => $draft->description,
+                'items_count' => $draft->items_count,
+                'type' => 'draft'
+            ];
+        }
+
+        // Load subprojects data
+        $subprojects = $project->subprojects()->get()->map(function ($subproject) {
+            return [
+                'name' => $subproject->name,
+                'start_date' => $subproject->start_date ? (is_string($subproject->start_date) ? $subproject->start_date : $subproject->start_date->format('Y-m-d')) : null,
+                'end_date' => $subproject->end_date ? (is_string($subproject->end_date) ? $subproject->end_date : $subproject->end_date->format('Y-m-d')) : null,
+                'total_quantity' => $subproject->total_quantity
+            ];
+        });
+
+        return view('projects.edit', compact(
+            'project',
+            'projectItems',
+            'clients',
+            'workItems',
+            'employees',
+            'templates',
+            'projectTypes',
+            'categories',
+            'totalWorkItems',
+            'subprojects'
+        ));
+    }
+
+    public function store(Request $request)
+    {
+        \Log::info('Project Form Data:', $request->all());
+        \Log::info('Raw Request Items:', $request->input('items'));
+
+        // تحديد إذا كان draft أو مشروع كامل
+        $isDraft = $request->input('save_as_draft') === '1';
+
+        // Validation مخففة للـ draft - كل الحقول اختيارية ما عدا الاسم
+        if ($isDraft) {
+            $validated = $request->validate([
+                'name' => 'required|string|max:255',
+                'client_id' => 'nullable|exists:clients,id',
+                'status' => 'nullable|in:active,completed,pending',
+                'start_date' => 'nullable|date',
+                'end_date' => 'nullable|date|after_or_equal:start_date',
+                'description' => 'nullable|string',
+                'working_zone' => 'nullable|string|max:255',
+                'project_type_id' => 'nullable|exists:project_types,id',
+                'working_days' => 'nullable|integer|min:1|max:7',
+                'daily_work_hours' => 'nullable|integer|min:1|max:24',
+                'weekly_holidays' => 'nullable|string',
+                'items' => 'nullable|array',
+                'items.*.work_item_id' => 'nullable|exists:work_items,id',
+                'items.*.total_quantity' => 'nullable|numeric|min:0',
+                'items.*.estimated_daily_qty' => 'nullable|numeric|min:0',
+                'items.*.duration' => 'nullable|integer|min:0',
+                'items.*.predecessor' => 'nullable|string',
+                'items.*.start_date' => 'nullable|date',
+                'items.*.end_date' => 'nullable|date|after_or_equal:items.*.start_date',
+                'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
+                'items.*.lag' => 'nullable|integer',
+                'items.*.notes' => 'nullable|string',
+                'items.*.subproject_name' => 'nullable|string|max:255',
+                'employees' => 'nullable|array',
+                'employees.*' => 'nullable|exists:employees,id',
+            ]);
+        } else {
+            // الـ validation الكامل للمشروع العادي
+            $validated = $request->validate([
+                'name' => 'required|string|max:255',
+                'description' => 'nullable|string',
+                'client_id' => 'required|exists:clients,id',
+                'start_date' => 'required|date',
+                'end_date' => 'required|date|after_or_equal:start_date',
+                'status' => 'required|in:active,completed,pending',
+                'working_zone' => 'required|string|max:255',
+                'project_type_id' => 'required|exists:project_types,id',
+                'working_days' => 'required|integer|min:1|max:7',
+                'daily_work_hours' => 'required|integer|min:1|max:24',
+                'weekly_holidays' => 'nullable|string',
+                'items' => 'required|array|min:1',
+                'items.*.work_item_id' => 'required|exists:work_items,id',
+                'items.*.total_quantity' => 'required|numeric',
+                'items.*.estimated_daily_qty' => 'required|numeric',
+                'items.*.duration' => 'nullable|integer|min:0',
+                'items.*.predecessor' => 'nullable|string',
+                'items.*.start_date' => 'required|date',
+                'items.*.end_date' => 'required|date|after_or_equal:items.*.start_date',
+                'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
+                'items.*.lag' => 'nullable|integer',
+                'items.*.notes' => 'nullable|string',
+                'items.*.subproject_name' => 'nullable|string|max:255',
+                'employees' => 'required|array|min:1',
+                'employees.*' => 'exists:employees,id',
+            ]);
+        }
+
+        \Log::info('Validated Data:', $validated);
+
+        // إنشاء المشروع
+        $project = Project::create([
+            'name' => $validated['name'],
+            'description' => $validated['description'] ?? null,
+            'client_id' => $validated['client_id'] ?? null,
+            'start_date' => $validated['start_date'] ?? null,
+            'end_date' => $validated['end_date'] ?? null,
+            'status' => $validated['status'] ?? 'pending',
+            'working_zone' => $validated['working_zone'] ?? null,
+            'project_type_id' => $validated['project_type_id'] ?? null,
+            'working_days' => $validated['working_days'] ?? 6,
+            'daily_work_hours' => $validated['daily_work_hours'] ?? 8,
+            'weekly_holidays' => $validated['weekly_holidays'] ?? '',
+            'is_draft' => $isDraft,
+        ]);
+
+        // إضافة البنود (إذا موجودة)
+        if (isset($validated['items']) && is_array($validated['items'])) {
+            $order = 0;
+            $itemMapping = []; // Map temporary IDs to real project_item IDs
+
+            // First pass: Create all items without predecessors
+            foreach ($validated['items'] as $itemId => $item) {
+                // تخطي البنود الفارغة في حالة المسودة
+                if ($isDraft && empty($item['work_item_id'])) {
+                    continue;
+                }
+
+                // الحصول على lag من work_item إذا لم يتم تحديده في الفورم
+                $lag = $item['lag'] ?? 0;
+                if ($lag === '' || $lag === null) {
+                    $workItem = WorkItem::find($item['work_item_id']);
+                    $lag = $workItem->lag ?? 0;
+                }
+
+                // استخدام تواريخ افتراضية للمسودة إذا كانت null
+                $startDate = $item['start_date'] ?? $validated['start_date'] ?? now()->format('Y-m-d');
+                $endDate = $item['end_date'] ?? $validated['end_date'] ?? now()->addDays(30)->format('Y-m-d');
+
+                $projectItem = $project->items()->create([
+                    'work_item_id' => $item['work_item_id'],
+                    'total_quantity' => $item['total_quantity'] ?? 0,
+                    'estimated_daily_qty' => $item['estimated_daily_qty'] ?? 0,
+                    'duration' => $item['duration'] ?? 0,
+                    'completed_quantity' => 0,
+                    'remaining_quantity' => $item['total_quantity'] ?? 0,
+                    'start_date' => $startDate,
+                    'end_date' => $endDate,
+                    'planned_end_date' => $endDate,
+                    'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
+                    'lag' => (int)($lag ?? 0),
+                    'notes' => $item['notes'] ?? null,
+                    'subproject_name' => $item['subproject_name'] ?? null,
+                    'item_order' => $order++,
+                ]);
+
+                // Store mapping from temporary ID to real project_item_id
+                $itemMapping[$itemId] = $projectItem->id;
+            }
+
+            // Second pass: Update predecessors with real project_item_ids
+            // Note: predecessor was NOT included in create() to avoid null values
+            // Now we set the actual predecessor IDs after all items are created
+            \Log::info('===== Store: PREDECESSOR PROCESSING START =====');
+            \Log::info('Store: Item Mapping', ['mapping' => $itemMapping]);
+            \Log::info('Store: Raw Request Items', ['items' => $request->input('items')]);
+            \Log::info('Store: All validated items', ['items' => $validated['items']]);
+
+            foreach ($validated['items'] as $itemId => $item) {
+                \Log::info('Store: Checking item', [
+                    'item_key' => $itemId,
+                    'has_predecessor' => !empty($item['predecessor']),
+                    'predecessor_value' => $item['predecessor'] ?? 'NULL',
+                    'exists_in_mapping' => isset($itemMapping[$itemId])
+                ]);
+
+                // Clean predecessor value (remove empty strings and extract numeric part)
+                $predecessorValue = isset($item['predecessor']) && $item['predecessor'] !== '' ? $item['predecessor'] : null;
+                \Log::info('Store: Predecessor value check', [
+                    'item_id' => $itemId,
+                    'has_predecessor_key' => isset($item['predecessor']),
+                    'predecessor_raw_value' => $item['predecessor'] ?? 'NOT_SET',
+                    'predecessor_cleaned_value' => $predecessorValue,
+                    'is_empty' => empty($predecessorValue)
+                ]);
+                if ($predecessorValue && isset($itemMapping[$itemId])) {
+                    $projectItemId = (int)$itemMapping[$itemId];
                     
-                    // Update the project item with real predecessor ID
-                    $affected = ProjectItem::where('id', $projectItemId)
-                        ->update(['predecessor' => $realPredecessorId]);
+                    // Extract numeric ID from string like "project_39" or keep if already numeric
+                    $predecessorTempId = $predecessorValue;
+                    if (is_string($predecessorValue) && strpos($predecessorValue, 'project_') === 0) {
+                        $predecessorTempId = str_replace('project_', '', $predecessorValue);
+                    }
+
+                    \Log::info('Store: Processing predecessor', [
+                        'item_key' => $itemId,
+                        'project_item_id' => $projectItemId,
+                        'predecessor_temp_id' => $predecessorTempId,
+                        'predecessor_type' => gettype($predecessorTempId),
+                        'predecessor_exists_in_mapping' => isset($itemMapping[$predecessorTempId]),
+                        'all_mapping_keys' => array_keys($itemMapping)
+                    ]);
+
+                    // Resolve real predecessor ID
+                    $realPredecessorId = null;
+                    
+                    // Check if predecessorTempId exists directly in mapping
+                    if (isset($itemMapping[$predecessorTempId])) {
+                        $realPredecessorId = (int)$itemMapping[$predecessorTempId];
+                        \Log::info('Store: Found direct mapping', ['key' => $predecessorTempId, 'value' => $realPredecessorId]);
+                    } else {
+                        // Search for the predecessor in all items to find its work_item_id
+                        foreach ($validated['items'] as $searchItemId => $searchItem) {
+                            if ($searchItemId === $predecessorTempId) {
+                                // Found the predecessor item, now find its project_item_id
+                                if (isset($itemMapping[$searchItemId])) {
+                                    $realPredecessorId = (int)$itemMapping[$searchItemId];
+                                    \Log::info('Store: Found predecessor via search', [
+                                        'predecessor_key' => $predecessorTempId,
+                                        'predecessor_work_item_id' => $searchItem['work_item_id'] ?? 'unknown',
+                                        'real_predecessor_id' => $realPredecessorId
+                                    ]);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    if ($realPredecessorId) {
+                        \Log::info('Store: Converting predecessor', [
+                            'project_item_id' => $projectItemId,
+                            'temp_predecessor_id' => $predecessorTempId,
+                            'real_predecessor_id' => $realPredecessorId
+                        ]);
+
+                        // Update the project item with real predecessor ID (ensure integer)
+                        $affected = ProjectItem::where('id', $projectItemId)
+                            ->update(['predecessor' => (int)$realPredecessorId]);
 
                         \Illuminate\Support\Facades\Log::info('Store: Predecessor update result', [
                             'project_item_id' => $projectItemId,
                             'affected_rows' => $affected,
                             'predecessor_set_to' => $realPredecessorId
                         ]);
-                    
-                    // Verify the update
-                    $verifyItem = ProjectItem::find($projectItemId);
-                    \Log::info('Store: Verification after update', [
-                        'project_item_id' => $projectItemId,
-                        'predecessor_in_db' => $verifyItem ? $verifyItem->predecessor : 'not found'
-                    ]);
-                } else if (is_numeric($predecessorTempId)) {
-                    // Already a numeric ID (shouldn't happen in new projects, but just in case)
-                    \Log::info('Store: Using numeric predecessor', [
-                        'project_item_id' => $projectItemId,
-                        'predecessor_id' => $predecessorTempId
-                    ]);
-                    
-                    ProjectItem::where('id', $projectItemId)
-                        ->update(['predecessor' => $predecessorTempId]);
-                } else {
-                    \Log::warning('Store: Predecessor not found', [
-                        'item_key' => $itemId,
-                        'project_item_id' => $projectItemId,
-                        'predecessor_temp_id' => $predecessorTempId,
-                        'is_numeric' => is_numeric($predecessorTempId),
-                        'available_keys' => array_keys($itemMapping)
-                    ]);
+
+                        // Verify the update
+                        $verifyItem = ProjectItem::find($projectItemId);
+                        \Log::info('Store: Verification after update', [
+                            'project_item_id' => $projectItemId,
+                            'predecessor_in_db' => $verifyItem ? $verifyItem->predecessor : 'not found'
+                        ]);
+                    } else {
+                        \Log::warning('Store: Predecessor not found', [
+                            'item_key' => $itemId,
+                            'project_item_id' => $projectItemId,
+                            'predecessor_temp_id' => $predecessorTempId,
+                            'is_numeric' => is_numeric($predecessorTempId),
+                            'available_keys' => array_keys($itemMapping)
+                        ]);
+                    }
                 }
             }
         }
-    }
 
-    // ربط الموظفين (إذا موجودين)
-    if (isset($validated['employees']) && is_array($validated['employees'])) {
-        $project->employees()->sync($validated['employees']);
-    }
+        // ربط الموظفين (إذا موجودين)
+        if (isset($validated['employees']) && is_array($validated['employees'])) {
+            $project->employees()->sync($validated['employees']);
+        }
 
-    // Save subprojects data
-    if ($request->has('subprojects') && is_array($request->input('subprojects'))) {
-        foreach ($request->input('subprojects') as $subprojectData) {
-            if (!empty($subprojectData['name'])) {
-                \App\Models\Subproject::updateOrCreate(
-                    [
-                        'project_id' => $project->id,
-                        'name' => $subprojectData['name']
-                    ],
-                    [
-                        'start_date' => $subprojectData['start_date'] ?? null,
-                        'end_date' => $subprojectData['end_date'] ?? null,
-                        'total_quantity' => $subprojectData['total_quantity'] ?? 0,
-                    ]
-                );
+        // Save subprojects data
+        if ($request->has('subprojects') && is_array($request->input('subprojects'))) {
+            foreach ($request->input('subprojects') as $subprojectData) {
+                if (!empty($subprojectData['name'])) {
+                    \App\Models\Subproject::updateOrCreate(
+                        [
+                            'project_id' => $project->id,
+                            'name' => $subprojectData['name']
+                        ],
+                        [
+                            'start_date' => $subprojectData['start_date'] ?? null,
+                            'end_date' => $subprojectData['end_date'] ?? null,
+                            'total_quantity' => $subprojectData['total_quantity'] ?? 0,
+                        ]
+                    );
+                }
             }
         }
-    }
 
-    if ($isDraft) {
+        if ($isDraft) {
+            return redirect()
+                ->route('projects.drafts')
+                ->with('success', __('general.draft_saved_successfully'));
+        }
+
         return redirect()
-            ->route('projects.drafts')
-            ->with('success', __('general.draft_saved_successfully'));
+            ->route('projects.show', $project->id)
+            ->with('success', __('general.project_created_successfully'));
     }
-
-    return redirect()
-        ->route('projects.show', $project->id)
-        ->with('success', __('general.project_created_successfully'));
-}
     public function show(Project $project)
     {
         if (
             !(Auth::user()->hasRole('admin') ||
-              Auth::user()->hasRole('manager') ||
-              Auth::user()->can('projects-view-all'))
+                Auth::user()->hasRole('manager') ||
+                Auth::user()->can('projects-view-all'))
         ) {
             $employee = Auth::user()->employee;
 
@@ -761,14 +820,14 @@ public function store(Request $request)
 
     public function update(Request $request, Project $project)
     {
-            // تحديد نوع الحفظ
-    $isDraft = $request->has('save_as_draft') && $request->input('save_as_draft') === '1';
+        // تحديد نوع الحفظ
+        $isDraft = $request->has('save_as_draft') && $request->input('save_as_draft') === '1';
 
-    \Log::info('Save type detected:', [
-        'is_draft' => $isDraft,
-        'save_as_draft' => $request->input('save_as_draft'),
-        'save_type' => $request->input('save_type')
-    ]);
+        \Log::info('Save type detected:', [
+            'is_draft' => $isDraft,
+            'save_as_draft' => $request->input('save_as_draft'),
+            'save_type' => $request->input('save_type')
+        ]);
         // Validation مخففة للـ draft - كل الحقول اختيارية ما عدا الاسم
         if ($isDraft) {
             $validated = $request->validate([
@@ -866,7 +925,7 @@ public function store(Request $request)
 
                 // حذف جميع البنود الحالية أولاً لتجنب التداخل
                 $project->items()->delete();
-                
+
                 // First pass: Create all items without predecessors
                 foreach ($validated['items'] as $itemKey => $itemData) {
                     // تخطي البنود الفارغة في حالة المسودة
@@ -883,7 +942,6 @@ public function store(Request $request)
                         'duration' => $itemData['duration'] ?? 0,
                         'completed_quantity' => 0,
                         'remaining_quantity' => $itemData['total_quantity'] ?? 0,
-                        'predecessor' => null, // Will be set in second pass
                         'dependency_type' => $itemData['dependency_type'] ?? 'end_to_start',
                         'lag' => $itemData['lag'] ?? 0,
                         'notes' => $itemData['notes'] ?? null,
@@ -896,44 +954,75 @@ public function store(Request $request)
 
                     $existingItemIds[] = $newItem->id;
                     $itemMapping[$itemKey] = $newItem->id;
-                    
+
                     $order++;
                 }
-                
+
                 // Second pass: Update predecessors with real project_item_ids
-\Log::info('=== PREDECESSOR MAPPING DEBUG ===', [
-    'item_mapping' => $itemMapping,
-    'validated_items' => array_map(function($key, $item) {
-        return [
-            'key' => $key,
-            'work_item_id' => $item['work_item_id'] ?? null,
-            'predecessor' => $item['predecessor'] ?? null,
-        ];
-    }, array_keys($validated['items']), $validated['items'])
-]);
-                
+                \Log::info('===== Update: PREDECESSOR PROCESSING START =====');
+                \Log::info('Update: Item Mapping', ['mapping' => $itemMapping]);
+                \Log::info('Update: All validated items', ['items' => $validated['items']]);
+
                 foreach ($validated['items'] as $itemKey => $itemData) {
-                    if (!empty($itemData['predecessor']) && isset($itemMapping[$itemKey])) {
-                        $projectItemId = $itemMapping[$itemKey];
-                        $predecessorKey = $itemData['predecessor'];
+                    \Log::info('Update: Checking item', [
+                        'item_key' => $itemKey,
+                        'has_predecessor' => !empty($itemData['predecessor']),
+                        'predecessor_value' => $itemData['predecessor'] ?? 'NULL',
+                        'exists_in_mapping' => isset($itemMapping[$itemKey])
+                    ]);
+
+                    // Clean predecessor value (remove empty strings and extract numeric part)
+                    $predecessorValue = isset($itemData['predecessor']) && $itemData['predecessor'] !== '' ? $itemData['predecessor'] : null;
+
+                    if ($predecessorValue && isset($itemMapping[$itemKey])) {
+                        $projectItemId = (int)$itemMapping[$itemKey];
                         
+                        // Extract numeric ID from string like "project_39" or keep if already numeric
+                        $predecessorKey = $predecessorValue;
+                        if (is_string($predecessorValue) && strpos($predecessorValue, 'project_') === 0) {
+                            $predecessorKey = str_replace('project_', '', $predecessorValue);
+                        }
+
                         // Resolve the real predecessor ID from the mapping
                         $realPredecessorId = null;
-                        
-                        // Check if predecessor key exists in mapping
+
+                        \Log::info('Update: Processing predecessor', [
+                            'item_key' => $itemKey,
+                            'project_item_id' => $projectItemId,
+                            'original_predecessor_value' => $predecessorValue,
+                            'predecessor_key' => $predecessorKey,
+                            'predecessor_type' => gettype($predecessorKey),
+                            'predecessor_exists_in_mapping' => isset($itemMapping[$predecessorKey]),
+                            'all_mapping_keys' => array_keys($itemMapping),
+                            'mapping_values' => array_values($itemMapping)
+                        ]);
+
+                        // Try different approaches to find the predecessor
+                        $realPredecessorId = null;
                         if (isset($itemMapping[$predecessorKey])) {
-                            $realPredecessorId = $itemMapping[$predecessorKey];
-                        }
-                        // If numeric, use it directly (existing item ID)
-                        elseif (is_numeric($predecessorKey)) {
+                            // Case 1: Direct mapping match
+                            $realPredecessorId = (int)$itemMapping[$predecessorKey];
+                            \Log::info('Update: Found direct mapping', ['key' => $predecessorKey, 'value' => $realPredecessorId]);
+                        } elseif (is_numeric($predecessorKey)) {
+                            // Case 2: Numeric ID (from edited project)
                             $realPredecessorId = (int)$predecessorKey;
+                            \Log::info('Update: Using numeric ID', ['id' => $realPredecessorId]);
+                        } else {
+                            // Case 3: Try to find by partial match in keys
+                            foreach ($itemMapping as $key => $value) {
+                                if (strpos($key, $predecessorKey) !== false || strpos($predecessorKey, $key) !== false) {
+                                    $realPredecessorId = (int)$value;
+                                    \Log::info('Update: Found partial match', ['search' => $predecessorKey, 'found_key' => $key, 'value' => $realPredecessorId]);
+                                    break;
+                                }
+                            }
                         }
-                        
-                        // Update the predecessor if we found a valid ID
+
+                        // Update the predecessor if we found a valid ID (ensure integer)
                         if ($realPredecessorId) {
                             ProjectItem::where('id', $projectItemId)
-                                ->update(['predecessor' => $realPredecessorId]);
-                                
+                                ->update(['predecessor' => (int)$realPredecessorId]);
+
                             \Log::info('✅ Predecessor updated', [
                                 'project_item_id' => $projectItemId,
                                 'predecessor_key' => $predecessorKey,
@@ -1064,8 +1153,8 @@ public function store(Request $request)
     public function getItemsData(Project $project)
     {
         $project->load(['items.workItem.category']);
-        
-        $items = $project->items->map(function($item) {
+
+        $items = $project->items->map(function ($item) {
             return [
                 'id' => $item->id,
                 'work_item_id' => $item->work_item_id,
@@ -1193,7 +1282,7 @@ public function store(Request $request)
         $project->load([
             'client',
             'items.workItem.category',
-            'items.dailyProgress' => function($query) {
+            'items.dailyProgress' => function ($query) {
                 $query->orderBy('progress_date', 'desc');
             },
             'employees.dailyProgress',
@@ -1251,11 +1340,11 @@ public function store(Request $request)
 
     private function prepareChartData(Project $project)
     {
-        $workItems = $project->items->map(function($item) {
+        $workItems = $project->items->map(function ($item) {
             return $item->workItem ? $item->workItem->name : __('general.item') . ' #' . $item->id;
         });
 
-        $completionPercentages = $project->items->map(function($item) {
+        $completionPercentages = $project->items->map(function ($item) {
             return $item->total_quantity > 0
                 ? ($item->completed_quantity / $item->total_quantity) * 100
                 : 0;
@@ -1265,9 +1354,9 @@ public function store(Request $request)
         $weeklyProgress = [];
         for ($i = 6; $i >= 0; $i--) {
             $date = Carbon::today()->subDays($i);
-            $dailyTotal = DailyProgress::whereHas('projectItem', function($query) use ($project) {
-                    $query->where('project_id', $project->id);
-                })
+            $dailyTotal = DailyProgress::whereHas('projectItem', function ($query) use ($project) {
+                $query->where('project_id', $project->id);
+            })
                 ->whereDate('progress_date', $date)
                 ->sum('quantity');
 
@@ -1286,14 +1375,14 @@ public function store(Request $request)
 
     private function getRecentProgress(Project $project)
     {
-        return DailyProgress::whereHas('projectItem', function($query) use ($project) {
-                $query->where('project_id', $project->id);
-            })
+        return DailyProgress::whereHas('projectItem', function ($query) use ($project) {
+            $query->where('project_id', $project->id);
+        })
             ->with(['employee', 'projectItem.workItem.category'])
             ->orderBy('progress_date', 'desc')
             ->take(10)
             ->get()
-            ->filter(function($progress) {
+            ->filter(function ($progress) {
                 // تصفية السجلات التي ليس لها employee أو projectItem
                 return $progress->employee && $progress->projectItem && $progress->projectItem->workItem;
             })
@@ -1397,10 +1486,10 @@ public function store(Request $request)
             \Log::info('Validation passed', $validated);
 
             $template = null;
-            
+
             DB::transaction(function () use ($validated, $project, &$template) {
                 \Log::info('Starting database transaction');
-                
+
                 // Create template
                 $template = ProjectTemplate::create([
                     'name' => $validated['template_name'],
@@ -1420,10 +1509,10 @@ public function store(Request $request)
 
                 // Load project items with their relationships
                 $projectItems = $project->items()->orderBy('item_order')->get();
-                
+
                 \Log::info('Project items loaded', [
                     'count' => $projectItems->count(),
-                    'items' => $projectItems->map(function($item) {
+                    'items' => $projectItems->map(function ($item) {
                         return [
                             'id' => $item->id,
                             'work_item_id' => $item->work_item_id,
@@ -1431,12 +1520,12 @@ public function store(Request $request)
                         ];
                     })->toArray()
                 ]);
-                
+
                 if ($projectItems->count() === 0) {
                     \Log::warning('No project items found to copy to template');
                     return;
                 }
-                
+
                 // Create a mapping of project_item_id to work_item_id for predecessor conversion
                 $itemMapping = [];
                 foreach ($projectItems as $item) {
@@ -1459,18 +1548,17 @@ public function store(Request $request)
                         'default_quantity' => $projectItem->total_quantity ?? 0,
                         'estimated_daily_qty' => $projectItem->estimated_daily_qty ?? 0,
                         'duration' => $projectItem->duration ?? 0,
-                        'predecessor' => null, // Will be set in second pass
                         'dependency_type' => $projectItem->dependency_type ?? 'end_to_start',
                         'lag' => $projectItem->lag ?? 0,
                         'notes' => $projectItem->notes,
                         'item_order' => $projectItem->item_order ?? $index,
                     ];
-                    
+
                     \Log::info("Creating template item with data", $templateItemData);
-                    
+
                     $templateItem = $template->items()->create($templateItemData);
                     $templateItemMapping[$projectItem->work_item_id] = $templateItem->id;
-                    
+
                     \Log::info("Template item created", [
                         'template_item_id' => $templateItem->id
                     ]);
@@ -1481,13 +1569,13 @@ public function store(Request $request)
                     if ($projectItem->predecessor && isset($itemMapping[$projectItem->predecessor])) {
                         $predecessorWorkItemId = $itemMapping[$projectItem->predecessor];
                         $currentTemplateItemId = $templateItemMapping[$projectItem->work_item_id];
-                        
+
                         \Log::info("Updating predecessor", [
                             'current_template_item_id' => $currentTemplateItemId,
                             'predecessor_work_item_id' => $predecessorWorkItemId,
                             'original_predecessor_project_item_id' => $projectItem->predecessor
                         ]);
-                        
+
                         // Store work_item_id as predecessor (not template_item_id)
                         TemplateItem::where('id', $currentTemplateItemId)
                             ->update(['predecessor' => $predecessorWorkItemId]);
@@ -1514,13 +1602,12 @@ public function store(Request $request)
             return redirect()
                 ->route('project-templates.index')
                 ->with('success', 'تم إنشاء القالب بنجاح');
-
         } catch (\Illuminate\Validation\ValidationException $e) {
             \Log::error('Validation failed in save as template', [
                 'errors' => $e->errors(),
                 'project_id' => $project->id
             ]);
-            
+
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
@@ -1528,12 +1615,11 @@ public function store(Request $request)
                     'errors' => $e->errors()
                 ], 422);
             }
-            
+
             return redirect()
                 ->back()
                 ->withErrors($e->errors())
                 ->withInput();
-                
         } catch (\Exception $e) {
             \Log::error('=== SAVE AS TEMPLATE FAILED ===', [
                 'error_message' => $e->getMessage(),
@@ -1620,7 +1706,6 @@ public function store(Request $request)
                 'project_id' => $newProject->id,
                 'redirect_url' => route('projects.drafts')
             ]);
-
         } catch (\Exception $e) {
             \Log::error('Error copying project: ' . $e->getMessage());
             return response()->json([
