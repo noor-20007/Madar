@@ -178,6 +178,41 @@
             });
         });
 
+        // Event delegation for dynamically added items
+        // This handles all input/select changes in item rows
+        if (elements.container) {
+            elements.container.addEventListener('change', function(e) {
+                const target = e.target;
+                const row = target.closest('tr[data-item-id]');
+                
+                if (row && (
+                    target.matches('.predecessor-select') ||
+                    target.matches('select[name*="[dependency_type]"]') ||
+                    target.matches('input[name*="[lag]"]') ||
+                    target.matches('.duration-input') ||
+                    target.matches('.estimated-daily-qty')
+                )) {
+                    console.log(`🔄 Input changed in row ${row.dataset.itemId}:`, target.name, '=', target.value);
+                    calculateAllDates();
+                }
+            });
+
+            elements.container.addEventListener('input', function(e) {
+                const target = e.target;
+                const row = target.closest('tr[data-item-id]');
+                
+                if (row && (
+                    target.matches('input[name*="[lag]"]') ||
+                    target.matches('.duration-input') ||
+                    target.matches('.total-quantity') ||
+                    target.matches('.estimated-daily-qty')
+                )) {
+                    console.log(`🔄 Input value changed in row ${row.dataset.itemId}:`, target.name, '=', target.value);
+                    calculateAllDates();
+                }
+            });
+        }
+
         // Template checkboxes
         document.querySelectorAll('.template-checkbox').forEach(checkbox => {
             checkbox.addEventListener('change', function() {
@@ -540,6 +575,8 @@
 
         duration?.addEventListener('input', calculateAllDates);
         row.querySelector('.predecessor-select')?.addEventListener('change', calculateAllDates);
+        row.querySelector('select[name*="[dependency_type]"]')?.addEventListener('change', calculateAllDates);
+        row.querySelector('input[name*="[lag]"]')?.addEventListener('input', calculateAllDates);
 
         // Subproject input - update datalist on input
         const subprojectInput = row.querySelector('.subproject-input');
@@ -997,18 +1034,50 @@
 
                 // Determine start date based on dependency type
                 let baseDate;
+                console.log(`📅 Calculating dates for ${rowId}:`, {
+                    dependencyType: data.dependencyType,
+                    lag: data.lag,
+                    predecessorStart: predecessor.startDate,
+                    predecessorEnd: predecessor.endDate
+                });
+                
                 if (data.dependencyType === 'start_to_start') {
-                    // بعد البداية: يبدأ من بداية السابق
+                    // بعد البداية (Start to Start): يبدأ من نفس يوم بداية السابق
                     baseDate = new Date(predecessor.startDate);
+                    console.log(`  ✅ After Start: Base date = ${baseDate.toDateString()}`);
+                    
                     // Add lag if specified
                     if (data.lag && data.lag > 0) {
+                        // Lag: يبدأ بعد X أيام عمل من بداية السابق
                         baseDate = calculateWorkingEndDate(baseDate, data.lag, weeklyHolidays);
+                        console.log(`  ✅ Added lag ${data.lag} days: Base date = ${baseDate.toDateString()}`);
                     }
                 } else {
-                    // بعد الانتهاء (end_to_start): يبدأ اليوم التالي لانتهاء السابق
-                    // We add 1 + lag to the predecessor's end date
+                    // بعد الانتهاء (End to Start): يبدأ يوم بعد نهاية السابق
+                    // Start from the day AFTER predecessor ends, then add lag
                     const lagDays = (data.lag && data.lag > 0) ? data.lag : 0;
-                    baseDate = calculateWorkingEndDate(predecessor.endDate, 1 + lagDays, weeklyHolidays);
+                    
+                    // End date of predecessor is ALREADY calculated with working days
+                    // So we need to add 1 working day to it, then add lag
+                    // Day after end = start from end date
+                    baseDate = new Date(predecessor.endDate);
+                    
+                    // Now add 1 day to get the "next day after end"
+                    baseDate.setDate(baseDate.getDate() + 1);
+                    
+                    // Skip holidays until we find a working day
+                    const holidays = weeklyHolidays;
+                    while (holidays.includes(baseDate.getDay())) {
+                        baseDate.setDate(baseDate.getDate() + 1);
+                    }
+                    
+                    console.log(`  ✅ After End: Day after end = ${baseDate.toDateString()}`);
+                    
+                    // Now add lag days if specified
+                    if (lagDays > 0) {
+                        baseDate = calculateWorkingEndDate(baseDate, lagDays, weeklyHolidays);
+                        console.log(`  ✅ Added lag ${lagDays} days: Base date = ${baseDate.toDateString()}`);
+                    }
                 }
 
                 data.startDate = baseDate;
