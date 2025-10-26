@@ -61,6 +61,15 @@
             state.project = window.projectFormData.project || null;
             state.projectItems = window.projectFormData.projectItems || [];
             state.subprojects = window.projectFormData.subprojects || [];
+            
+            // Debug: Log project items data
+            if (state.projectItems && state.projectItems.length > 0) {
+                console.log('📦 Loaded project items:', state.projectItems.map(item => ({
+                    id: item.id,
+                    predecessor: item.predecessor,
+                    work_item_name: item.work_item?.name
+                })));
+            }
         }
 
         initEventListeners();
@@ -998,8 +1007,10 @@
         });
 
         // Calculate dates
+        console.log('🔄 Recalculating all dates...');
         calculateDatesRecursive(itemsData, projectStart, weeklyHolidays);
         updateProjectEndDate(itemsData);
+        console.log('✅ All dates recalculated');
         
         // Update subproject totals if in grouped view
         if (state.viewMode === 'grouped') {
@@ -1037,14 +1048,15 @@
                 console.log(`📅 Calculating dates for ${rowId}:`, {
                     dependencyType: data.dependencyType,
                     lag: data.lag,
-                    predecessorStart: predecessor.startDate,
-                    predecessorEnd: predecessor.endDate
+                    predecessorStart: predecessor.startDate?.toDateString(),
+                    predecessorEnd: predecessor.endDate?.toDateString(),
+                    predecessorId: data.predecessorId
                 });
                 
                 if (data.dependencyType === 'start_to_start') {
                     // بعد البداية (Start to Start): يبدأ من نفس يوم بداية السابق
                     baseDate = new Date(predecessor.startDate);
-                    console.log(`  ✅ After Start: Base date = ${baseDate.toDateString()}`);
+                    console.log(`  ✅ START TO START: Using predecessor.startDate = ${predecessor.startDate?.toDateString()}`);
                     
                     // Add lag if specified
                     if (data.lag && data.lag > 0) {
@@ -1053,27 +1065,18 @@
                         console.log(`  ✅ Added lag ${data.lag} days: Base date = ${baseDate.toDateString()}`);
                     }
                 } else {
-                    // بعد الانتهاء (End to Start): يبدأ يوم بعد نهاية السابق
-                    // Start from the day AFTER predecessor ends, then add lag
+                    // بعد الانتهاء (End to Start): يبدأ من نفس يوم انتهاء السابق
+                    // Start from the SAME day as predecessor ends, then add lag
                     const lagDays = (data.lag && data.lag > 0) ? data.lag : 0;
                     
-                    // End date of predecessor is ALREADY calculated with working days
-                    // So we need to add 1 working day to it, then add lag
-                    // Day after end = start from end date
+                    // End date of predecessor is the last working day
+                    // Start from the SAME day as end date
+                    console.log(`  ℹ️ END TO START: Using predecessor.endDate = ${predecessor.endDate?.toDateString()}`);
                     baseDate = new Date(predecessor.endDate);
                     
-                    // Now add 1 day to get the "next day after end"
-                    baseDate.setDate(baseDate.getDate() + 1);
+                    console.log(`  ✅ END TO START: Start from same day = ${baseDate.toDateString()}`);
                     
-                    // Skip holidays until we find a working day
-                    const holidays = weeklyHolidays;
-                    while (holidays.includes(baseDate.getDay())) {
-                        baseDate.setDate(baseDate.getDate() + 1);
-                    }
-                    
-                    console.log(`  ✅ After End: Day after end = ${baseDate.toDateString()}`);
-                    
-                    // Now add lag days if specified
+                    // Now add lag days if specified (additional working days after end date)
                     if (lagDays > 0) {
                         baseDate = calculateWorkingEndDate(baseDate, lagDays, weeklyHolidays);
                         console.log(`  ✅ Added lag ${lagDays} days: Base date = ${baseDate.toDateString()}`);
@@ -1128,15 +1131,26 @@
 
     function updateProjectEndDate(itemsData) {
         let maxEndDate = null;
+        let latestItem = null;
 
-        itemsData.forEach(data => {
+        itemsData.forEach((data, rowId) => {
             if (data.endDate && (!maxEndDate || data.endDate > maxEndDate)) {
                 maxEndDate = data.endDate;
+                latestItem = rowId;
             }
         });
 
         if (maxEndDate && elements.endDate) {
-            elements.endDate.value = formatDate(maxEndDate);
+            const oldValue = elements.endDate.value;
+            const newValue = formatDate(maxEndDate);
+            elements.endDate.value = newValue;
+            
+            console.log(`📊 Project End Date Updated:`, {
+                oldValue: oldValue,
+                newValue: newValue,
+                maxEndDate: maxEndDate.toDateString(),
+                latestItem: latestItem
+            });
         }
     }
 
@@ -1162,11 +1176,38 @@
     function loadExistingItems() {
         if (!state.projectItems || state.projectItems.length === 0) return;
 
+        console.log('🔄 Loading existing items...', {
+            itemsCount: state.projectItems.length,
+            items: state.projectItems.map(item => ({
+                id: item.id,
+                predecessor: item.predecessor
+            }))
+        });
+
+        // Create a mapping from old project_item.id to new rowId
+        let oldToNewMapping = new Map();
+
         state.projectItems.forEach(projectItem => {
             const workItem = projectItem.work_item;
             if (!workItem) return;
 
-            const rowId = `project_${projectItem.id}`;
+            // Use the same naming convention as create mode: item_X_timestamp
+            state.itemCounter++;
+            const rowId = `item_${state.itemCounter}_${Date.now()}`;
+            
+            // Store mapping for predecessor resolution
+            // Convert ID to number to ensure consistency
+            const itemId = parseInt(projectItem.id);
+            oldToNewMapping.set(itemId, rowId);
+            
+            console.log('📝 Created mapping:', {
+                projectItemId: projectItem.id,
+                itemIdType: typeof itemId,
+                rowId: rowId,
+                predecessor: projectItem.predecessor,
+                predecessorType: typeof projectItem.predecessor
+            });
+
             const row = createItemRow(rowId, workItem, {
                 total_quantity: projectItem.total_quantity,
                 estimated_daily_qty: projectItem.estimated_daily_qty,
@@ -1179,28 +1220,104 @@
                 end_date: projectItem.end_date
             });
 
+            // Store the old ID in dataset for predecessor resolution
             if (projectItem.predecessor) {
-                row.dataset.pendingPredecessor = `project_${projectItem.predecessor}`;
+                row.dataset.pendingPredecessor = projectItem.predecessor;
+                row.dataset.oldPredecessorId = projectItem.predecessor;
+                
+                // Debug logging
+                console.log(`📌 Stored predecessor for row ${rowId}:`, {
+                    rowId: rowId,
+                    oldPredecessorId: projectItem.predecessor,
+                    hasMapping: oldToNewMapping.has(projectItem.predecessor)
+                });
             }
+            
+            // Store the old project_item.id for tracking
+            row.dataset.oldProjectItemId = projectItem.id;
 
             elements.container.appendChild(row);
         });
 
+        // Store mapping in a closure for setTimeout
+        const mapping = oldToNewMapping;
+        
+        // Debug: Log the mapping
+        console.log('📋 Mapping created:', Array.from(mapping.entries()));
+        
         setTimeout(() => {
+            // FIRST: Update all predecessor selects with current items
             updatePredecessors();
             
+            // SECOND: Resolve predecessor IDs from old project_item.id to new rowId
             const rows = elements.container.querySelectorAll('tr[data-pending-predecessor]');
+            
+            console.log(`🔍 Found ${rows.length} rows with pending predecessors`);
+            
             rows.forEach(row => {
-                const predecessorId = row.dataset.pendingPredecessor;
+                const oldPredecessorIdStr = row.dataset.oldPredecessorId;
+                const oldPredecessorId = parseInt(oldPredecessorIdStr);
                 const select = row.querySelector('.predecessor-select');
                 
-                if (select && predecessorId) {
-                    select.value = predecessorId;
+                console.log(`🔍 Processing row with oldPredecessorId:`, {
+                    rawValue: oldPredecessorIdStr,
+                    parsedValue: oldPredecessorId,
+                    isNaN: isNaN(oldPredecessorId)
+                });
+                
+                if (select && oldPredecessorId && !isNaN(oldPredecessorId)) {
+                    // Try to find the new rowId
+                    const newPredecessorRowId = mapping.get(oldPredecessorId);
+                    
+                    console.log(`🔍 Attempting to map predecessor:`, {
+                        oldPredecessorId: oldPredecessorId,
+                        newPredecessorRowId: newPredecessorRowId,
+                        availableInMapping: mapping.has(oldPredecessorId),
+                        mappingSize: mapping.size,
+                        mappingKeys: Array.from(mapping.keys())
+                    });
+                    
+                    if (newPredecessorRowId) {
+                        const optionExists = select.querySelector(`option[value="${newPredecessorRowId}"]`);
+                        console.log(`🔍 Checking if option exists:`, {
+                            newPredecessorRowId: newPredecessorRowId,
+                            optionExists: optionExists !== null,
+                            allOptions: Array.from(select.options).map(opt => opt.value)
+                        });
+                        
+                        if (optionExists) {
+                            select.value = newPredecessorRowId;
+                            console.log(`✅ Mapped predecessor: ${oldPredecessorId} → ${newPredecessorRowId}`);
+                        } else {
+                            console.warn(`⚠️ Option not found for predecessor: ${oldPredecessorId} → ${newPredecessorRowId}`);
+                        }
+                    } else {
+                        console.warn(`⚠️ Predecessor ID not found in mapping: ${oldPredecessorId}`);
+                    }
+                    
                     delete row.dataset.pendingPredecessor;
+                    delete row.dataset.oldPredecessorId;
+                } else {
+                    console.warn(`⚠️ Invalid predecessor data:`, {
+                        oldPredecessorId: oldPredecessorId,
+                        selectExists: select !== null
+                    });
                 }
             });
 
+            // THIRD: Recalculate dates - this will overwrite existing dates with calculated ones
+            console.log('🔄 Recalculating dates for existing items...');
             calculateAllDates();
+            console.log('✅ Dates recalculated');
+            
+            // Debug: Log final state
+            console.log('✅ Finished loading existing items');
+            const allSelects = elements.container.querySelectorAll('.predecessor-select');
+            allSelects.forEach((select, index) => {
+                if (select.value) {
+                    console.log(`✅ Select ${index + 1} has value:`, select.value);
+                }
+            });
         }, 100);
 
         updateEmptyState();
@@ -2202,6 +2319,6 @@
     } else {
         init();
     }
-
 })();
+
 

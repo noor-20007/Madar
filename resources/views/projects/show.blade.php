@@ -508,8 +508,7 @@ button:focus,
         <div class="container">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-center">
                 <div class="text-center text-md-start mb-3 mb-md-0">
-                    <h1 class="h3 mb-1">{{ __('general.project_dashboard') }}</h1>
-                    <p class="mb-0">{{ __('general.project') }}: {{ $project->name }}</p>
+                    <h1 class="h3 mb-1">{{ $project->name }}</h1>
                 </div>
                 <div class="text-center text-md-end">
                     <div class="mb-2">
@@ -525,10 +524,7 @@ button:focus,
                     </div>
                     {{-- Edit Project Button --}}
                     <div class="mb-2">
-                        <a href="{{ route('projects.edit', $project->id) }}" class="btn btn-warning btn-sm">
-                            <i class="fas fa-edit me-1"></i>
-                            {{ __('general.edit') }}
-                        </a>
+                        
                     </div>
                     {{-- Save as Template Button --}}
                     <div class="mb-2">
@@ -536,6 +532,9 @@ button:focus,
                             <i class="fas fa-save me-1"></i>
                             {{ __('general.save_as_template') }}
                         </button>
+                        <a href="{{ route('projects.edit', $project->id) }}" class="btn btn-outline-warning btn-sm">
+                    <i class="fas fa-edit me-1"></i>
+                        </a>
                     </div>
                     <div class="mt-2">
                         <small>{{ __('general.last_updated') }}: {{ \Carbon\Carbon::now()->format('d-m-Y H:i') }}</small>

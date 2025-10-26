@@ -352,12 +352,8 @@ class ProjectController extends Controller
             'type'
         ]);
 
-        // Clean invalid predecessor data in database first
-        $project->items()->where('predecessor', 'like', 'item_%')->update(['predecessor' => null]);
-        $project->items()->where('predecessor', 'like', '%_%_%')->update(['predecessor' => null]);
-
-        // Reload items after cleaning
-        $project->load('items.workItem.category');
+        // NOTE: We removed the predecessor cleaning code that was deleting all predecessors
+        // on page load. Predecessors should only be cleaned during the update operation if needed.
 
         // Debug: Log predecessor data from database
         \Log::info('=== EDIT: Project Items Predecessors ===', [
@@ -514,6 +510,7 @@ class ProjectController extends Controller
 
     public function store(Request $request)
     {
+        // dd($request->all());
         \Log::info('Project Form Data:', $request->all());
         \Log::info('Raw Request Items:', $request->input('items'));
 
@@ -669,77 +666,37 @@ class ProjectController extends Controller
                 ]);
                 if ($predecessorValue && isset($itemMapping[$itemId])) {
                     $projectItemId = (int)$itemMapping[$itemId];
-                    
-                    // Extract numeric ID from string like "project_39" or keep if already numeric
-                    $predecessorTempId = $predecessorValue;
-                    if (is_string($predecessorValue) && strpos($predecessorValue, 'project_') === 0) {
-                        $predecessorTempId = str_replace('project_', '', $predecessorValue);
-                    }
 
                     \Log::info('Store: Processing predecessor', [
                         'item_key' => $itemId,
                         'project_item_id' => $projectItemId,
-                        'predecessor_temp_id' => $predecessorTempId,
-                        'predecessor_type' => gettype($predecessorTempId),
-                        'predecessor_exists_in_mapping' => isset($itemMapping[$predecessorTempId]),
-                        'all_mapping_keys' => array_keys($itemMapping)
+                        'predecessor_value' => $predecessorValue,
+                        'available_keys' => array_keys($itemMapping)
                     ]);
 
-                    // Resolve real predecessor ID
+                    // Look up the predecessor ID directly from itemMapping
                     $realPredecessorId = null;
-                    
-                    // Check if predecessorTempId exists directly in mapping
-                    if (isset($itemMapping[$predecessorTempId])) {
-                        $realPredecessorId = (int)$itemMapping[$predecessorTempId];
-                        \Log::info('Store: Found direct mapping', ['key' => $predecessorTempId, 'value' => $realPredecessorId]);
+
+                    if (isset($itemMapping[$predecessorValue])) {
+                        $realPredecessorId = (int)$itemMapping[$predecessorValue];
+                        \Log::info('✅ Store: Found predecessor', [
+                            'predecessor_key' => $predecessorValue,
+                            'predecessor_id' => $realPredecessorId
+                        ]);
                     } else {
-                        // Search for the predecessor in all items to find its work_item_id
-                        foreach ($validated['items'] as $searchItemId => $searchItem) {
-                            if ($searchItemId === $predecessorTempId) {
-                                // Found the predecessor item, now find its project_item_id
-                                if (isset($itemMapping[$searchItemId])) {
-                                    $realPredecessorId = (int)$itemMapping[$searchItemId];
-                                    \Log::info('Store: Found predecessor via search', [
-                                        'predecessor_key' => $predecessorTempId,
-                                        'predecessor_work_item_id' => $searchItem['work_item_id'] ?? 'unknown',
-                                        'real_predecessor_id' => $realPredecessorId
-                                    ]);
-                                    break;
-                                }
-                            }
-                        }
+                        \Log::warning('⚠️ Store: Predecessor not found', [
+                            'predecessor_key' => $predecessorValue,
+                            'available_keys' => array_keys($itemMapping)
+                        ]);
                     }
 
                     if ($realPredecessorId) {
-                        \Log::info('Store: Converting predecessor', [
-                            'project_item_id' => $projectItemId,
-                            'temp_predecessor_id' => $predecessorTempId,
-                            'real_predecessor_id' => $realPredecessorId
-                        ]);
+                        ProjectItem::where('id', $projectItemId)
+                            ->update(['predecessor' => $realPredecessorId]);
 
-                        // Update the project item with real predecessor ID (ensure integer)
-                        $affected = ProjectItem::where('id', $projectItemId)
-                            ->update(['predecessor' => (int)$realPredecessorId]);
-
-                        \Illuminate\Support\Facades\Log::info('Store: Predecessor update result', [
+                        \Log::info('✅ Store: Predecessor saved', [
                             'project_item_id' => $projectItemId,
-                            'affected_rows' => $affected,
-                            'predecessor_set_to' => $realPredecessorId
-                        ]);
-
-                        // Verify the update
-                        $verifyItem = ProjectItem::find($projectItemId);
-                        \Log::info('Store: Verification after update', [
-                            'project_item_id' => $projectItemId,
-                            'predecessor_in_db' => $verifyItem ? $verifyItem->predecessor : 'not found'
-                        ]);
-                    } else {
-                        \Log::warning('Store: Predecessor not found', [
-                            'item_key' => $itemId,
-                            'project_item_id' => $projectItemId,
-                            'predecessor_temp_id' => $predecessorTempId,
-                            'is_numeric' => is_numeric($predecessorTempId),
-                            'available_keys' => array_keys($itemMapping)
+                            'predecessor_id' => $realPredecessorId
                         ]);
                     }
                 }
@@ -818,242 +775,136 @@ class ProjectController extends Controller
     }
 
 
-    public function update(Request $request, Project $project)
+    public function update(Request $request, $id)
     {
-        // تحديد نوع الحفظ
-        $isDraft = $request->has('save_as_draft') && $request->input('save_as_draft') === '1';
-
-        \Log::info('Save type detected:', [
+        \Log::info('=== UPDATE PROJECT START ===', $request->all());
+    
+        $project = Project::findOrFail($id);
+        $isDraft = $request->input('save_as_draft') === '1';
+    
+        // ✅ نفس التحقق من store()
+        $rules = [
+            'name' => 'required|string|max:255',
+            'client_id' => $isDraft ? 'nullable|exists:clients,id' : 'required|exists:clients,id',
+            'status' => $isDraft ? 'nullable|in:active,completed,pending' : 'required|in:active,completed,pending',
+            'start_date' => $isDraft ? 'nullable|date' : 'required|date',
+            'end_date' => $isDraft ? 'nullable|date|after_or_equal:start_date' : 'required|date|after_or_equal:start_date',
+            'description' => 'nullable|string',
+            'working_zone' => $isDraft ? 'nullable|string|max:255' : 'required|string|max:255',
+            'project_type_id' => $isDraft ? 'nullable|exists:project_types,id' : 'required|exists:project_types,id',
+            'working_days' => $isDraft ? 'nullable|integer|min:1|max:7' : 'required|integer|min:1|max:7',
+            'daily_work_hours' => $isDraft ? 'nullable|integer|min:1|max:24' : 'required|integer|min:1|max:24',
+            'weekly_holidays' => 'nullable|string',
+            'items' => $isDraft ? 'nullable|array' : 'required|array|min:1',
+            'items.*.work_item_id' => $isDraft ? 'nullable|exists:work_items,id' : 'required|exists:work_items,id',
+            'items.*.total_quantity' => $isDraft ? 'nullable|numeric|min:0' : 'required|numeric|min:0',
+            'items.*.estimated_daily_qty' => $isDraft ? 'nullable|numeric|min:0' : 'required|numeric|min:0',
+            'items.*.duration' => 'nullable|integer|min:0',
+            'items.*.predecessor' => 'nullable|string',
+            'items.*.temp_id' => 'nullable|string', // ✅ المفتاح المؤقت القادم من JS
+            'items.*.start_date' => $isDraft ? 'nullable|date' : 'required|date',
+            'items.*.end_date' => $isDraft ? 'nullable|date|after_or_equal:items.*.start_date' : 'required|date|after_or_equal:items.*.start_date',
+            'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
+            'items.*.lag' => 'nullable|integer',
+            'items.*.notes' => 'nullable|string',
+            'items.*.subproject_name' => 'nullable|string|max:255',
+            'employees' => $isDraft ? 'nullable|array' : 'required|array|min:1',
+            'employees.*' => 'nullable|exists:employees,id',
+        ];
+    
+        $validated = $request->validate($rules);
+    
+        // ✅ تحديث بيانات المشروع
+        $project->update([
+            'name' => $validated['name'],
+            'description' => $validated['description'] ?? null,
+            'client_id' => $validated['client_id'] ?? null,
+            'start_date' => $validated['start_date'] ?? null,
+            'end_date' => $validated['end_date'] ?? null,
+            'status' => $validated['status'] ?? 'pending',
+            'working_zone' => $validated['working_zone'] ?? null,
+            'project_type_id' => $validated['project_type_id'] ?? null,
+            'working_days' => $validated['working_days'] ?? 6,
+            'daily_work_hours' => $validated['daily_work_hours'] ?? 8,
+            'weekly_holidays' => $validated['weekly_holidays'] ?? '',
             'is_draft' => $isDraft,
-            'save_as_draft' => $request->input('save_as_draft'),
-            'save_type' => $request->input('save_type')
         ]);
-        // Validation مخففة للـ draft - كل الحقول اختيارية ما عدا الاسم
-        if ($isDraft) {
-            $validated = $request->validate([
-                'name' => 'required|string|max:255',
-                'client_id' => 'required|exists:clients,id',
-                'status' => 'nullable|in:active,completed,pending',
-                'project_type_id' => 'nullable|exists:project_types,id',
-                'start_date' => 'nullable|date',
-                'end_date' => 'nullable|date|after_or_equal:start_date',
-                'description' => 'nullable|string',
-                'working_days' => 'nullable|integer|min:1|max:7',
-                'daily_work_hours' => 'nullable|integer|min:1|max:24',
-                'weekly_holidays' => 'nullable|string',
-                'working_zone' => 'nullable|string|max:255',
-                'employees' => 'nullable|array',
-                'employees.*' => 'nullable|exists:employees,id',
-                'items' => 'nullable|array',
-                'items.*.work_item_id' => 'nullable|exists:work_items,id',
-                'items.*.total_quantity' => 'nullable|numeric|min:0',
-                'items.*.estimated_daily_qty' => 'nullable|numeric|min:0',
-                'items.*.duration' => 'nullable|integer|min:0',
-                'items.*.predecessor' => 'nullable|string',
-                'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
-                'items.*.lag' => 'nullable|integer',
-                'items.*.notes' => 'nullable|string',
-                'items.*.subproject_name' => 'nullable|string|max:255',
-                'items.*.start_date' => 'nullable|date',
-                'items.*.end_date' => 'nullable|date|after_or_equal:items.*.start_date',
-            ]);
-        } else {
-            // الـ validation الكامل للتحديث العادي
-            $validated = $request->validate([
-                'name' => 'required|string|max:255',
-                'client_id' => 'required|exists:clients,id',
-                'status' => 'required|in:pending,active,completed',
-                'project_type_id' => 'required|exists:project_types,id',
-                'start_date' => 'required|date',
-                'end_date' => 'required|date|after_or_equal:start_date',
-                'description' => 'nullable|string',
-                'working_days' => 'required|integer|min:1|max:7',
-                'daily_work_hours' => 'required|integer|min:1|max:24',
-                'weekly_holidays' => 'nullable|string',
-                'working_zone' => 'required|string|max:255',
-                'employees' => 'required|array|min:1',
-                'employees.*' => 'exists:employees,id',
-                'items' => 'required|array|min:1',
-                'items.*.work_item_id' => 'required|exists:work_items,id',
-                'items.*.total_quantity' => 'required|numeric|min:0',
-                'items.*.estimated_daily_qty' => 'required|numeric|min:0',
-                'items.*.duration' => 'nullable|integer|min:0',
-                'items.*.predecessor' => 'nullable|string',
-                'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
-                'items.*.lag' => 'nullable|integer',
-                'items.*.notes' => 'nullable|string',
-                'items.*.subproject_name' => 'nullable|string|max:255',
-                'items.*.start_date' => 'required|date',
-                'items.*.end_date' => 'required|date|after_or_equal:items.*.start_date',
-            ]);
+    
+        // ✅ حذف البنود القديمة
+        $project->items()->delete();
+    
+        // ✅ المرحلة الأولى: إنشاء البنود وربط temp_id بالـ id الجديد
+        $itemMapping = [];
+        $order = 0;
+    
+        if (!empty($validated['items']) && is_array($validated['items'])) {
+            foreach ($validated['items'] as $itemIndex => $item) {
+                if ($isDraft && empty($item['work_item_id'])) continue;
+
+                $order++;
+                $lag = $item['lag'] ?? 0;
+
+                if ($lag === '' || $lag === null) {
+                    $workItem = WorkItem::find($item['work_item_id']);
+                    $lag = $workItem->lag ?? 0;
+                }
+
+                $startDate = $item['start_date'] ?? $validated['start_date'] ?? now();
+                $endDate = $item['end_date'] ?? $validated['end_date'] ?? now()->addDays(30);
+
+                $projectItem = $project->items()->create([
+                    'work_item_id' => $item['work_item_id'],
+                    'total_quantity' => $item['total_quantity'] ?? 0,
+                    'estimated_daily_qty' => $item['estimated_daily_qty'] ?? 0,
+                    'duration' => $item['duration'] ?? 0,
+                    'completed_quantity' => 0,
+                    'remaining_quantity' => $item['total_quantity'] ?? 0,
+                    'start_date' => $startDate,
+                    'end_date' => $endDate,
+                    'planned_end_date' => $endDate,
+                    'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
+                    'lag' => (int)($lag ?? 0),
+                    'notes' => $item['notes'] ?? null,
+                    'subproject_name' => $item['subproject_name'] ?? null,
+                    'item_order' => $order,
+                ]);
+
+                // ✅ حفظ key-to-id mapping (itemIndex هي المفتاح الأصلي من JS)
+                $itemMapping[$itemIndex] = $projectItem->id;
+            }
         }
 
-        \Log::info('Validated data:', $validated);
+        // ✅ المرحلة الثانية: تحديث الـ predecessors
+        foreach ($validated['items'] ?? [] as $itemIndex => $item) {
+            $predecessorValue = isset($item['predecessor']) && $item['predecessor'] !== '' 
+                ? trim($item['predecessor']) 
+                : null;
 
-        DB::transaction(function () use ($request, $project, $validated, $isDraft) {
-            // Update project basic info
-            $project->update([
-                'name' => $validated['name'],
-                'client_id' => $validated['client_id'],
-                'status' => $validated['status'] ?? 'pending',
-                'project_type_id' => $validated['project_type_id'] ?? null,
-                'start_date' => $validated['start_date'] ?? null,
-                'end_date' => $validated['end_date'] ?? null,
-                'description' => $validated['description'] ?? null,
-                'working_days' => $validated['working_days'] ?? 6,
-                'daily_work_hours' => $validated['daily_work_hours'] ?? 8,
-                'weekly_holidays' => $validated['weekly_holidays'] ?? '',
-                'working_zone' => $validated['working_zone'] ?? null,
-                'is_draft' => $isDraft,
-            ]);
+            if ($predecessorValue && isset($itemMapping[$itemIndex])) {
+                $projectItemId = (int)$itemMapping[$itemIndex];
 
-            // Sync employees (إذا موجودين)
-            if (isset($validated['employees']) && is_array($validated['employees'])) {
-                $project->employees()->sync($validated['employees']);
-            } elseif ($isDraft) {
-                // للمسودة، لا نحذف الموظفين إذا لم يتم إرسالهم
-            } else {
-                // للتحديث العادي، إذا لم يتم إرسال موظفين نستخدم مصفوفة فارغة
-                $project->employees()->sync([]);
-            }
-
-            // التعامل مع البنود - التحديث بدلاً من الحذف الكامل
-            if (isset($validated['items']) && is_array($validated['items'])) {
-                $existingItemIds = [];
-                $itemMapping = []; // Map temporary IDs or array keys to real project_item IDs
-                $order = 0;
-
-                // حذف جميع البنود الحالية أولاً لتجنب التداخل
-                $project->items()->delete();
-
-                // First pass: Create all items without predecessors
-                foreach ($validated['items'] as $itemKey => $itemData) {
-                    // تخطي البنود الفارغة في حالة المسودة
-                    if ($isDraft && empty($itemData['work_item_id'])) {
-                        continue;
-                    }
-
-                    // إنشاء item جديد دائماً (بعد حذف القديمة)
-                    $newItem = ProjectItem::create([
-                        'project_id' => $project->id,
-                        'work_item_id' => $itemData['work_item_id'],
-                        'total_quantity' => $itemData['total_quantity'] ?? 0,
-                        'estimated_daily_qty' => $itemData['estimated_daily_qty'] ?? 0,
-                        'duration' => $itemData['duration'] ?? 0,
-                        'completed_quantity' => 0,
-                        'remaining_quantity' => $itemData['total_quantity'] ?? 0,
-                        'dependency_type' => $itemData['dependency_type'] ?? 'end_to_start',
-                        'lag' => $itemData['lag'] ?? 0,
-                        'notes' => $itemData['notes'] ?? null,
-                        'subproject_name' => $itemData['subproject_name'] ?? null,
-                        'item_order' => $order,
-                        'start_date' => $itemData['start_date'] ?? null,
-                        'end_date' => $itemData['end_date'] ?? null,
-                        'planned_end_date' => $itemData['end_date'] ?? null,
-                    ]);
-
-                    $existingItemIds[] = $newItem->id;
-                    $itemMapping[$itemKey] = $newItem->id;
-
-                    $order++;
+                // البحث عن predecessor ID في mapping
+                $realPredecessorId = null;
+                
+                // البحث بالمفتاح الكامل فقط (مثلاً: "item_1_1761498738937")
+                // لأن itemMapping يستخدم نفس keys التي أتت من JavaScript
+                if (isset($itemMapping[$predecessorValue])) {
+                    $realPredecessorId = (int)$itemMapping[$predecessorValue];
                 }
 
-                // Second pass: Update predecessors with real project_item_ids
-                \Log::info('===== Update: PREDECESSOR PROCESSING START =====');
-                \Log::info('Update: Item Mapping', ['mapping' => $itemMapping]);
-                \Log::info('Update: All validated items', ['items' => $validated['items']]);
-
-                foreach ($validated['items'] as $itemKey => $itemData) {
-                    \Log::info('Update: Checking item', [
-                        'item_key' => $itemKey,
-                        'has_predecessor' => !empty($itemData['predecessor']),
-                        'predecessor_value' => $itemData['predecessor'] ?? 'NULL',
-                        'exists_in_mapping' => isset($itemMapping[$itemKey])
-                    ]);
-
-                    // Clean predecessor value (remove empty strings and extract numeric part)
-                    $predecessorValue = isset($itemData['predecessor']) && $itemData['predecessor'] !== '' ? $itemData['predecessor'] : null;
-
-                    if ($predecessorValue && isset($itemMapping[$itemKey])) {
-                        $projectItemId = (int)$itemMapping[$itemKey];
-                        
-                        // Extract numeric ID from string like "project_39" or keep if already numeric
-                        $predecessorKey = $predecessorValue;
-                        if (is_string($predecessorValue) && strpos($predecessorValue, 'project_') === 0) {
-                            $predecessorKey = str_replace('project_', '', $predecessorValue);
-                        }
-
-                        // Resolve the real predecessor ID from the mapping
-                        $realPredecessorId = null;
-
-                        \Log::info('Update: Processing predecessor', [
-                            'item_key' => $itemKey,
-                            'project_item_id' => $projectItemId,
-                            'original_predecessor_value' => $predecessorValue,
-                            'predecessor_key' => $predecessorKey,
-                            'predecessor_type' => gettype($predecessorKey),
-                            'predecessor_exists_in_mapping' => isset($itemMapping[$predecessorKey]),
-                            'all_mapping_keys' => array_keys($itemMapping),
-                            'mapping_values' => array_values($itemMapping)
-                        ]);
-
-                        // Try different approaches to find the predecessor
-                        $realPredecessorId = null;
-                        if (isset($itemMapping[$predecessorKey])) {
-                            // Case 1: Direct mapping match
-                            $realPredecessorId = (int)$itemMapping[$predecessorKey];
-                            \Log::info('Update: Found direct mapping', ['key' => $predecessorKey, 'value' => $realPredecessorId]);
-                        } elseif (is_numeric($predecessorKey)) {
-                            // Case 2: Numeric ID (from edited project)
-                            $realPredecessorId = (int)$predecessorKey;
-                            \Log::info('Update: Using numeric ID', ['id' => $realPredecessorId]);
-                        } else {
-                            // Case 3: Try to find by partial match in keys
-                            foreach ($itemMapping as $key => $value) {
-                                if (strpos($key, $predecessorKey) !== false || strpos($predecessorKey, $key) !== false) {
-                                    $realPredecessorId = (int)$value;
-                                    \Log::info('Update: Found partial match', ['search' => $predecessorKey, 'found_key' => $key, 'value' => $realPredecessorId]);
-                                    break;
-                                }
-                            }
-                        }
-
-                        // Update the predecessor if we found a valid ID (ensure integer)
-                        if ($realPredecessorId) {
-                            ProjectItem::where('id', $projectItemId)
-                                ->update(['predecessor' => (int)$realPredecessorId]);
-
-                            \Log::info('✅ Predecessor updated', [
-                                'project_item_id' => $projectItemId,
-                                'predecessor_key' => $predecessorKey,
-                                'predecessor_id' => $realPredecessorId,
-                            ]);
-                        } else {
-                            \Log::warning('⚠️ Could not resolve predecessor', [
-                                'project_item_id' => $projectItemId,
-                                'predecessor_key' => $predecessorKey,
-                                'available_keys' => array_keys($itemMapping)
-                            ]);
-                        }
-                    }
-                }
-
-                // لا حاجة لحذف البنود هنا لأننا حذفناها في البداية
-            } elseif (!$isDraft) {
-                // للتحديث العادي فقط، إذا لم يتم إرسال بنود نحذف البنود الحالية
-                $project->items()->delete();
-            }
-
-            // إعادة حساب تاريخ الانتهاء بناءً على البنود (إذا كان هناك بنود)
-            if ($project->items()->exists()) {
-                $maxEndDate = $project->items()->max('end_date');
-                if ($maxEndDate) {
-                    $project->update(['end_date' => $maxEndDate]);
+                if ($realPredecessorId) {
+                    ProjectItem::where('id', $projectItemId)
+                        ->update(['predecessor' => $realPredecessorId]);
                 }
             }
-        });
-
-        // Save subprojects data
+        }
+    
+        // ✅ تحديث الموظفين
+        if (!empty($validated['employees']) && is_array($validated['employees'])) {
+            $project->employees()->sync($validated['employees']);
+        }
+    
+        // ✅ تحديث أو إنشاء subprojects
         if ($request->has('subprojects') && is_array($request->input('subprojects'))) {
             foreach ($request->input('subprojects') as $subprojectData) {
                 if (!empty($subprojectData['name'])) {
@@ -1071,17 +922,17 @@ class ProjectController extends Controller
                 }
             }
         }
-
-        if ($isDraft) {
-            return redirect()
-                ->route('projects.drafts')
-                ->with('success', __('general.draft_updated_successfully'));
-        }
-
+    
+        // ✅ العودة
         return redirect()
-            ->route('projects.show', $project->id)
-            ->with('success', __('general.project_updated_successfully'));
+            ->route($isDraft ? 'projects.drafts' : 'projects.show', $project->id)
+            ->with('success', $isDraft
+                ? __('general.draft_updated_successfully')
+                : __('general.project_updated_successfully'));
     }
+    
+    
+    
 
     public function publishDraft(Project $project)
     {
