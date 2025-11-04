@@ -46,7 +46,7 @@
                         <label class="form-label fw-bold">{{ __('general.date') }}</label>
                         <div class="input-group">
                             <span class="input-group-text bg-light"><i class="fas fa-calendar-day"></i></span>
-                            <input type="date" name="progress_date" class="form-control shadow-sm" required>
+                            <input type="date" name="progress_date" class="form-control shadow-sm" value="{{ date('Y-m-d') }}" required>
                         </div>
                     </div>
                 </div>

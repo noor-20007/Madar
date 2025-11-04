@@ -28,15 +28,16 @@ class DailyProgressController extends Controller
         $query = DailyProgress::with(['project', 'projectItem.workItem', 'employee']);
 
         // لو الموظف مش أدمن -> يقيد العرض على سجلاته هو فقط
-        if (!$user->hasRole('admin')) {
-            $employee = Employee::where('user_id', $user->id)->first();
-            if ($employee) {
-                $query->where('employee_id', $employee->id);
-                $projects = $employee->projects()->select('projects.id', 'projects.name')->get();
-            } else {
-                $projects = collect();
-            }
+        if (!$user->hasRole('admin') && !$user->hasRole('manager')) {
+            // استخدام user_id كـ employee_id
+            $query->where('employee_id', $user->id);
+            
+            // جلب المشاريع المرتبطة بالمستخدم
+            $projects = Project::whereHas('employees', function ($q) use ($user) {
+                $q->where('employee_id', $user->id);
+            })->select('id', 'name')->get();
         } else {
+            // الأدمن والمدير يشوفوا كل المشاريع
             $projects = Project::select('id', 'name')->get();
         }
 
@@ -59,18 +60,24 @@ class DailyProgressController extends Controller
         return view('daily-progress.index', compact('dailyProgress', 'projects'));
     }
 
-    /**
-     * فورم إنشاء تقرير يومي جديد
-     */
+
     public function create(Request $request)
     {
         $user = Auth::user();
-        $projects = collect();
 
-        if ($user && $user->employee) {
-            $projects = $user->employee->projects()
+        // جلب المشاريع حسب الصلاحيات
+        if ($user->hasRole('admin') || $user->hasRole('manager')) {
+            // الأدمن والمدير يشوفوا كل المشاريع
+            $projects = Project::where('status', '!=', 'completed')
+                ->select('id', 'name')
+                ->get();
+        } else {
+
+            $projects = Project::whereHas('employees', function ($query) use ($user) {
+                    $query->where('employee_id', $user->id);
+                })
                 ->where('status', '!=', 'completed')
-                ->select('projects.id', 'projects.name')
+                ->select('id', 'name')
                 ->get();
         }
 
@@ -101,10 +108,8 @@ public function store(Request $request)
         'notes'        => 'nullable|string'
     ]);
 
-    $employee = Employee::where('user_id', Auth::id())->first();
-    if (!$employee) {
-        return back()->withErrors(['msg' => 'الموظف غير مرتبط بهذا المستخدم']);
-    }
+    // استخدام user_id مباشرة كـ employee_id
+    $employeeId = Auth::id();
 
     try {
         DB::beginTransaction();
@@ -139,7 +144,7 @@ public function store(Request $request)
                 'progress_date'         => $validated['progress_date'],
                 'quantity'              => $qty,
                 'notes'                 => $validated['notes'] ?? null,
-                'employee_id'           => $employee->id,
+                'employee_id'           => $employeeId,
                 'completion_percentage' => $completionPercentage
             ]);
 

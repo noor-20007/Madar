@@ -524,7 +524,10 @@ button:focus,
                     </div>
                     {{-- Edit Project Button --}}
                     <div class="mb-2">
-                        
+                        <a href="{{ route('projects.edit', $project->id) }}" class="btn btn-outline-warning btn-sm">
+                            <i class="fas fa-edit me-1"></i>
+                            {{ __('general.edit') }}
+                        </a>
                     </div>
                     {{-- Save as Template Button --}}
                     <div class="mb-2">
@@ -532,9 +535,6 @@ button:focus,
                             <i class="fas fa-save me-1"></i>
                             {{ __('general.save_as_template') }}
                         </button>
-                        <a href="{{ route('projects.edit', $project->id) }}" class="btn btn-outline-warning btn-sm">
-                    <i class="fas fa-edit me-1"></i>
-                        </a>
                     </div>
                     <div class="mt-2">
                         <small>{{ __('general.last_updated') }}: {{ \Carbon\Carbon::now()->format('d-m-Y H:i') }}</small>
@@ -769,7 +769,9 @@ button:focus,
                                         <td class="text-center">
                                             <span class="badge
                                                 @php
-                                                    $percent = ($progress->quantity / $progress->projectItem->total_quantity) * 100;
+                                                    $percent = $progress->projectItem->total_quantity > 0 
+                                                        ? ($progress->quantity / $progress->projectItem->total_quantity) * 100 
+                                                        : 0;
                                                     if($percent >= 10) echo 'bg-success';
                                                     elseif($percent >= 5) echo 'bg-primary';
                                                     else echo 'bg-warning';

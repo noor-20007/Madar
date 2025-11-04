@@ -38,6 +38,9 @@ return [
     'download_json_csv' => 'تنزيل JSON/CSV',
     'download_sql' => 'تنزيل SQL',
     'backup' => 'النسخ الاحتياطي',
+    'backup_restore' => 'النسخ الاحتياطي والاستعادة',
+    'create_backup' => 'إنشاء نسخة احتياطية',
+    'restore_backup' => 'استعادة نسخة احتياطية',
      'quantity_calculation' => 'حساب الكمية',
     'total_quantity' => 'إجمالي الكمية',
     'total_quantity_hint' => 'الكمية الإجمالية المطلوبة',
@@ -899,4 +902,7 @@ return [
     'connection_error' => 'حدث خطأ في الاتصال',
     'form_submission_error' => 'حدث خطأ أثناء إرسال النموذج',
     'saving' => 'جاري الحفظ...',
+    
+    // Project update validation
+    'cannot_delete_items_with_progress' => 'لا يمكن حذف البنود التالية لأنها تحتوي على تقدم يومي مسجل',
 ];

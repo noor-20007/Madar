@@ -939,4 +939,7 @@ return [
     'connection_error' => 'Connection error occurred',
     'form_submission_error' => 'An error occurred while submitting the form',
     'saving' => 'Saving...',
+    
+    // Project update validation
+    'cannot_delete_items_with_progress' => 'Cannot delete the following items as they have recorded daily progress',
 ];
