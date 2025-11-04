@@ -205,5 +205,14 @@ if (app()->environment(['local', 'testing'])) {
     require __DIR__ . '/test.php';
 }
 
+// Backup & Restore Routes
+Route::middleware(['auth'])->prefix('backup')->name('backup.')->group(function () {
+    Route::get('/', [App\Http\Controllers\BackupController::class, 'index'])->name('index');
+    Route::get('/export', [App\Http\Controllers\BackupController::class, 'export'])->name('export');
+    Route::post('/import', [App\Http\Controllers\BackupController::class, 'import'])->name('import');
+    Route::get('/download/{filename}', [App\Http\Controllers\BackupController::class, 'download'])->name('download');
+    Route::delete('/delete/{filename}', [App\Http\Controllers\BackupController::class, 'destroy'])->name('destroy');
+});
+
 // Test permissions route
 require __DIR__ . '/test_permissions.php';

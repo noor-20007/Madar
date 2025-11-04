@@ -117,11 +117,11 @@
                     </a>
                 </li>
             @endcan
-            @can('backup-view')
+            @can('backup-create')
                 <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('export.page') ? 'active' : '' }}"
-                        href="{{ route('export.page') }}" data-title="{{ __('general.backup') }}">
-                        <i class="fas fa-database me-2"></i> <span>{{ __('general.backup') }}</span>
+                    <a class="nav-link {{ request()->routeIs('backup.*') ? 'active' : '' }}"
+                        href="{{ route('backup.index') }}" data-title="{{ __('general.backup_restore') }}">
+                        <i class="fas fa-database me-2"></i> <span>{{ __('general.backup_restore') }}</span>
                     </a>
                 </li>
             @endcan

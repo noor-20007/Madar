@@ -87,15 +87,46 @@
             elements.form.addEventListener('submit', function(e) {
                 console.log('🚀 ===== FORM SUBMIT START =====');
                 
+                // 🔍 Log all item IDs being sent
+                const itemIdInputs = elements.form.querySelectorAll('input[name*="[id]"]:not([name*="work_item_id"])');
+                console.log(`📦 Found ${itemIdInputs.length} items with IDs (existing items)`);
+                
+                if (itemIdInputs.length === 0) {
+                    console.warn('⚠️ NO ITEM IDs FOUND! This means all items will be treated as new!');
+                    console.log('🔍 Checking DOM for hidden inputs:');
+                    const allRows = elements.container.querySelectorAll('tr[data-item-id]');
+                    allRows.forEach((row, idx) => {
+                        const hiddenId = row.querySelector('input[name*="[id]"]:not([name*="work_item_id"])');
+                        console.log(`  Row ${idx + 1}:`, {
+                            rowId: row.dataset.itemId,
+                            hasHiddenIdInput: !!hiddenId,
+                            hiddenIdValue: hiddenId?.value,
+                            hiddenIdName: hiddenId?.name,
+                            innerHTML: row.querySelector('td:nth-child(4)')?.innerHTML.substring(0, 200)
+                        });
+                    });
+                }
+                
+                itemIdInputs.forEach((input, index) => {
+                    console.log(`  Item ${index + 1}:`, {
+                        name: input.name,
+                        id: input.value,
+                        row: input.closest('tr')?.dataset.itemId
+                    });
+                });
+                
                 // Log all predecessor selects BEFORE cleaning
                 const predecessorSelects = elements.form.querySelectorAll('.predecessor-select');
                 console.log(`📊 Found ${predecessorSelects.length} predecessor selects`);
                 
                 predecessorSelects.forEach((select, index) => {
+                    const row = select.closest('tr');
+                    const itemId = row?.querySelector('input[name*="[id]"]')?.value;
                     console.log(`  Select ${index + 1}:`, {
                         name: select.name,
                         value: select.value,
-                        isEmpty: select.value === '' || select.value === null
+                        isEmpty: select.value === '' || select.value === null,
+                        itemId: itemId || 'NEW'
                     });
                 });
                 
@@ -116,21 +147,27 @@
                 });
                 
                 const formData = new FormData(elements.form);
-                console.log('📤 Form Data - Predecessor & Duration:');
+                console.log('📤 Form Data Summary:');
                 
+                let itemsWithIds = 0;
+                let itemsNew = 0;
                 let predecessorCount = 0;
+                
                 for (let [key, value] of formData.entries()) {
+                    if (key.includes('[id]') && !key.includes('work_item_id')) {
+                        itemsWithIds++;
+                        console.log(`  ✅ Existing Item: ${key} = ${value}`);
+                    }
                     if (key.includes('[predecessor]')) {
                         predecessorCount++;
-                        console.log(`  ${key}: "${value}" (type: ${typeof value})`);
-                    }
-                    if (key.includes('[duration]')) {
-                        console.log(`  ${key}: "${value}"`);
+                        console.log(`  🔗 Predecessor: ${key} = "${value}"`);
                     }
                 }
                 
-                console.log(`📊 Total predecessors being sent: ${predecessorCount}`);
-                console.log('🚀 ===== FORM SUBMIT END =====');
+                console.log(`\n📊 Summary:`);
+                console.log(`  - Items with IDs (existing): ${itemsWithIds}`);
+                console.log(`  - Predecessors being sent: ${predecessorCount}`);
+                console.log('🚀 ===== FORM SUBMIT END =====\n');
             });
         }
 
@@ -457,12 +494,28 @@
     // Create Item Row
     // ========================================
     function createItemRow(rowId, item, existingData = null) {
+        // 🔍 Debug: Log existingData
+        if (existingData) {
+            console.log('📝 createItemRow with existingData:', {
+                rowId: rowId,
+                existingData_id: existingData.id,
+                existingData_id_type: typeof existingData.id,
+                hasId: existingData.hasOwnProperty('id'),
+                fullData: existingData
+            });
+        }
+        
         const tr = document.createElement('tr');
         tr.dataset.itemId = rowId;
         tr.dataset.workItemId = item.id;
         
         const rowNumber = elements.container.children.length;
 
+        // Build the ID input separately to avoid template string issues
+        const itemIdInput = existingData?.id 
+            ? `<input type="hidden" name="items[${rowId}][id]" value="${existingData.id}">`
+            : '';
+        
         tr.innerHTML = `
             <td class="text-center">
                 <input type="checkbox" class="form-check-input item-checkbox">
@@ -476,6 +529,7 @@
             </td>
             <td>
                 <input type="hidden" name="items[${rowId}][work_item_id]" value="${item.id}">
+                ${itemIdInput}
                 <strong>${escapeHtml(item.name)}</strong>
                 ${item.category ? `<br><small class="text-muted"><i class="fas fa-folder me-1"></i>${escapeHtml(item.category)}</small>` : ''}
                 ${item.unit ? `<br><small class="text-muted"><i class="fas fa-ruler me-1"></i>${escapeHtml(item.unit)}</small>` : ''}
@@ -1174,12 +1228,19 @@
     // Load Existing Items (Edit Mode)
     // ========================================
     function loadExistingItems() {
-        if (!state.projectItems || state.projectItems.length === 0) return;
+        if (!state.projectItems || state.projectItems.length === 0) {
+            console.log('⚠️ No existing items to load');
+            return;
+        }
 
         console.log('🔄 Loading existing items...', {
             itemsCount: state.projectItems.length,
+            firstItemFull: state.projectItems[0],  // 🔍 عرض أول item بالكامل
             items: state.projectItems.map(item => ({
                 id: item.id,
+                hasId: item.hasOwnProperty('id'),
+                idType: typeof item.id,
+                work_item: item.work_item?.name,
                 predecessor: item.predecessor
             }))
         });
@@ -1209,6 +1270,7 @@
             });
 
             const row = createItemRow(rowId, workItem, {
+                id: projectItem.id, // 🔑 Keep the original project_item ID for updates
                 total_quantity: projectItem.total_quantity,
                 estimated_daily_qty: projectItem.estimated_daily_qty,
                 duration: projectItem.duration,
