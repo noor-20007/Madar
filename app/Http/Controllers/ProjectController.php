@@ -11,11 +11,15 @@ use App\Models\ProjectType;
 use App\Models\WorkItemCategory;
 use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
+use App\Http\Requests\ProjectProgressRequest;
 use App\Services\ProjectService;
 use App\Repositories\ProjectRepository;
 use App\Repositories\EmployeeRepository;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Rap2hpoutre\FastExcel\FastExcel;
 use Carbon\Carbon;
 
@@ -154,6 +158,103 @@ class ProjectController extends Controller
             'categories',
             'overallProgress'
         ));
+    }
+
+    /**
+     * عرض صفحة التقدم اليومي للمشروع
+     */
+    public function progress(Project $project, ProjectProgressRequest $request)
+    {
+        try {
+            // Get validated dates
+            $fromDate = $request->getFromDate()->format('Y-m-d');
+            $toDate = $request->getToDate()->format('Y-m-d');
+
+            // Cache key based on project and dates
+            $cacheKey = "project_progress_{$project->id}_{$fromDate}_{$toDate}";
+
+            // Try to get from cache, otherwise calculate
+            $data = Cache::remember($cacheKey, now()->addMinutes(30), function () use ($project, $fromDate, $toDate) {
+                return $this->calculateProjectProgress($project, $fromDate, $toDate);
+            });
+
+            return view('projects.progress', $data);
+
+        } catch (\Exception $e) {
+            Log::error('Error in project progress report', [
+                'project_id' => $project->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return back()->with('error', 'حدث خطأ أثناء تحميل التقرير. الرجاء المحاولة مرة أخرى.');
+        }
+    }
+
+    /**
+     * Calculate project progress data efficiently
+     */
+    protected function calculateProjectProgress(Project $project, string $fromDate, string $toDate): array
+    {
+        // Load project with necessary relationships in one query
+        $project->load([
+            'client',
+            'items' => function ($query) {
+                $query->with('workItem');
+            }
+        ]);
+
+        // Get all progress data for project items in one efficient query
+        $progressData = DB::table('daily_progress')
+            ->select(
+                'project_item_id',
+                DB::raw("SUM(CASE WHEN progress_date < '{$fromDate}' THEN quantity ELSE 0 END) as previous_progress"),
+                DB::raw("SUM(CASE WHEN progress_date BETWEEN '{$fromDate}' AND '{$toDate}' THEN quantity ELSE 0 END) as period_progress"),
+                DB::raw("SUM(CASE WHEN progress_date <= '{$toDate}' THEN quantity ELSE 0 END) as total_completed")
+            )
+            ->whereIn('project_item_id', $project->items->pluck('id'))
+            ->whereNull('deleted_at')
+            ->groupBy('project_item_id')
+            ->get()
+            ->keyBy('project_item_id');
+
+        // Attach progress data to items
+        $project->items->each(function ($item) use ($progressData) {
+            $progress = $progressData->get($item->id);
+
+            $item->previous_progress = $progress ? max((float)$progress->previous_progress, 0) : 0;
+            $item->period_progress = $progress ? max((float)$progress->period_progress, 0) : 0;
+            $item->total_completed = $progress ? max((float)$progress->total_completed, 0) : 0;
+
+            // Ensure total_completed is sum of previous and period
+            if ($item->total_completed != ($item->previous_progress + $item->period_progress)) {
+                $item->total_completed = $item->previous_progress + $item->period_progress;
+            }
+
+            $item->progress_percentage = $item->total_quantity > 0
+                ? min(round(($item->total_completed / $item->total_quantity) * 100, 2), 100)
+                : 0;
+        });
+
+        // Calculate overall project progress
+        $totalProjectQuantity = $project->items->sum('total_quantity');
+        $totalCompletedQuantity = $project->items->sum('total_completed');
+        $projectProgress = $totalProjectQuantity > 0
+            ? min(round(($totalCompletedQuantity / $totalProjectQuantity) * 100, 2), 100)
+            : 0;
+
+        // Get project dates
+        $projectStartDate = $project->start_date ? Carbon::parse($project->start_date) : Carbon::today();
+        $projectEndDate = $project->end_date ? Carbon::parse($project->end_date) : Carbon::today()->addMonth();
+
+        return [
+            'project' => $project,
+            'projectProgress' => $projectProgress,
+            'fromDate' => $fromDate,
+            'toDate' => $toDate,
+            'projectStartDate' => $projectStartDate,
+            'projectEndDate' => $projectEndDate,
+        ];
     }
 
     /**

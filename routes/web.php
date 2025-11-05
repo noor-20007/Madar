@@ -108,11 +108,10 @@ Route::middleware(['guest'])->group(function () {
     Route::post('/password/reset', [App\Http\Controllers\Auth\ResetPasswordController::class, 'reset'])->name('password.update');
 });
 
-Route::get('/projects/{project}/progress', [ProjectController::class, 'progress'])
-    ->name('projects.progress');
-
 // Route::post('/dashboard/filter', [DashboardController::class, 'filter'])->name('dashboard.filter');
-Route::get('/projects/{project}/progress/export', [ProjectController::class, 'export'])->name('projects.progress.export');
+Route::get('/projects/{project}/progress/export', [ProjectController::class, 'export'])
+    ->name('projects.progress.export')
+    ->middleware('auth');
 // Logout Route
 Route::post('/logout', [App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout')->middleware('auth');
 

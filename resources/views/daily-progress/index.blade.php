@@ -2,6 +2,103 @@
 
 @section('title', __('general.daily_progress_list'))
 
+@push('styles')
+<style>
+    /* Select2 Custom Styling */
+    .select2-container--default .select2-selection--single {
+        height: calc(2.5rem + 2px) !important;
+        border: 1px solid #ced4da !important;
+        border-radius: 0.25rem !important;
+        padding: 0.375rem 0.75rem !important;
+        display: flex !important;
+        align-items: center !important;
+    }
+    
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        padding: 0 !important;
+        line-height: normal !important;
+        color: #495057 !important;
+    }
+    
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 100% !important;
+        top: 0 !important;
+        right: 10px !important;
+    }
+    
+    [dir="rtl"] .select2-container--default .select2-selection--single .select2-selection__arrow {
+        right: auto !important;
+        left: 10px !important;
+    }
+    
+    .select2-container {
+        width: 100% !important;
+    }
+    
+    .select2-container--default .select2-search--dropdown .select2-search__field {
+        border: 1px solid #ced4da !important;
+        border-radius: 0.25rem !important;
+        padding: 0.375rem 0.75rem !important;
+        outline: none !important;
+    }
+    
+    .select2-container--default .select2-search--dropdown .select2-search__field:focus {
+        border-color: #2c7be5 !important;
+        box-shadow: 0 0 0 0.2rem rgba(44, 123, 229, 0.25) !important;
+    }
+    
+    .select2-container--default .select2-results__option--highlighted[aria-selected] {
+        background-color: #2c7be5 !important;
+        color: white !important;
+    }
+    
+    .select2-dropdown {
+        border: 1px solid #ced4da !important;
+        border-radius: 0.25rem !important;
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    }
+    
+    /* Dark mode support for Select2 */
+    .dark-mode .select2-container--default .select2-selection--single {
+        background-color: #1e2125 !important;
+        border-color: #495057 !important;
+    }
+    
+    .dark-mode .select2-container--default .select2-selection--single .select2-selection__rendered {
+        color: #dee2e6 !important;
+    }
+    
+    .dark-mode .select2-container--default .select2-selection--single .select2-selection__placeholder {
+        color: #6c757d !important;
+    }
+    
+    .dark-mode .select2-dropdown {
+        background-color: #1e2125 !important;
+        border-color: #495057 !important;
+    }
+    
+    .dark-mode .select2-container--default .select2-search--dropdown .select2-search__field {
+        background-color: #2d3238 !important;
+        border-color: #495057 !important;
+        color: #dee2e6 !important;
+    }
+    
+    .dark-mode .select2-container--default .select2-results__option {
+        background-color: #1e2125 !important;
+        color: #dee2e6 !important;
+    }
+    
+    .dark-mode .select2-container--default .select2-results__option--highlighted[aria-selected] {
+        background-color: #2c7be5 !important;
+        color: white !important;
+    }
+    
+    .dark-mode .select2-container--default .select2-results__option[aria-selected=true] {
+        background-color: #2d3238 !important;
+    }
+</style>
+@endpush
+
 @section('content')
     <div class="container">
         <div class="main-card card shadow-lg border-0">
@@ -19,7 +116,7 @@
                     <input type="hidden" name="view_all" value="{{ request('view_all') }}">
                     <div class="col-md-4">
                         <label class="form-label">{{ __('general.project') }}</label>
-                        <select name="project_id" class="form-select">
+                        <select name="project_id" id="project_filter" class="form-select">
                             <option value="">{{ __('general.all_projects') }}</option>
                             @foreach ($projects as $project)
                                 <option value="{{ $project->id }}"
@@ -89,6 +186,13 @@
                                         @if($progress->projectItem->notes ?? null)
                                             <small class="text-muted d-block"><i class="fas fa-sticky-note me-1"></i>{{ Str::limit($progress->projectItem->notes, 50) }}</small>
                                         @endif
+                                        @if($progress->projectItem->estimated_daily_qty ?? null)
+                                            <small class="d-block mt-1">
+                                                <span class="badge bg-info">
+                                                    <i class="fas fa-chart-line me-1"></i>{{ __('general.expected_daily') }}: {{ number_format($progress->projectItem->estimated_daily_qty, 2) }} {{ $progress->projectItem->workItem->unit }}/{{ __('general.day') }}
+                                                </span>
+                                            </small>
+                                        @endif
                                     </td>
                                     <td>{{ $progress->quantity }}</td>
                                     <td>
@@ -142,6 +246,23 @@
 @push('scripts')
 <script>
     $(document).ready(function() {
+        // تهيئة Select2 للمشاريع في الفلتر
+        $('#project_filter').select2({
+            placeholder: '{{ __('general.all_projects') }}',
+            allowClear: true,
+            width: '100%',
+            dir: '{{ session('locale', app()->getLocale()) == 'ar' ? 'rtl' : 'ltr' }}',
+            language: {
+                noResults: function() {
+                    return '{{ session('locale', app()->getLocale()) == 'ar' ? 'لا توجد نتائج' : 'No results found' }}';
+                },
+                searching: function() {
+                    return '{{ session('locale', app()->getLocale()) == 'ar' ? 'جاري البحث...' : 'Searching...' }}';
+                }
+            },
+            minimumResultsForSearch: 0
+        });
+        
         // وظائف البحث
         $('#items_search').on('input', function() {
             const searchTerm = $(this).val().toLowerCase().trim();

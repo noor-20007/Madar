@@ -668,6 +668,7 @@ button:focus,
                                         <th class="text-end">{{ __('general.progress') }}</th>
                                         <th class="text-end">{{ __('general.completed') }}</th>
                                         <th class="text-end">{{ __('general.remaining') }}</th>
+                                        <th class="text-end">{{ __('general.expected_daily_progress') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -720,6 +721,13 @@ button:focus,
                                         <td class="fw-bold text-end align-middle">{{ number_format($item->completion_percentage, 1) }}%</td>
                                         <td class="text-end align-middle">{{ number_format($item->completed_quantity) }} {{ $item->workItem->unit }}</td>
                                         <td class="text-end align-middle">{{ number_format($item->remaining_quantity) }} {{ $item->workItem->unit }}</td>
+                                        <td class="text-end align-middle">
+                                            @if($item->estimated_daily_qty)
+                                                <span class="badge bg-info">{{ number_format($item->estimated_daily_qty, 2) }} {{ $item->workItem->unit }}/{{ __('general.day') }}</span>
+                                            @else
+                                                <span class="text-muted">-</span>
+                                            @endif
+                                        </td>
                                     </tr>
                                     @endforeach
                                 </tbody>
@@ -730,6 +738,9 @@ button:focus,
                                         <td class="fw-bold text-end">{{ number_format($overallProgress, 1) }}%</td>
                                         <td class="text-end">{{ number_format($project->items->sum('completed_quantity')) }}</td>
                                         <td class="text-end">{{ number_format($project->items->sum('remaining_quantity')) }}</td>
+                                        <td class="text-end">
+                                            <span class="badge bg-secondary">{{ number_format($project->items->sum('estimated_daily_qty'), 2) }}</span>
+                                        </td>
                                     </tr>
                                 </tfoot>
                             </table>
@@ -830,6 +841,14 @@ button:focus,
                                 <span>{{ __('general.remaining') }}: {{ number_format($item->remaining_quantity) }}</span>
                                 <span>{{ __('general.total') }}: {{ number_format($item->total_quantity) }}</span>
                             </div>
+                            @if($item->estimated_daily_qty)
+                                <div class="mt-2">
+                                    <span class="badge bg-info">
+                                        <i class="fas fa-chart-line me-1"></i>
+                                        {{ __('general.expected_daily') }}: {{ number_format($item->estimated_daily_qty, 2) }} {{ $item->workItem->unit }}/{{ __('general.day') }}
+                                    </span>
+                                </div>
+                            @endif
                         </div>
                     </div>
                     @endforeach
@@ -966,158 +985,6 @@ button:focus,
     </div>
 </div>
 
-<script>
-    // Charts initialization remains the same as in your original code
-    const overallProgress = {{ $overallProgress }};
-    const workItems = {!! json_encode($project->items->map(function($item) {
-        return $item->workItem->name;
-    })) !!};
-    const completionPercentages = {!! json_encode($project->items->map(function($item) {
-        return $item->completion_percentage;
-    })) !!};
-
-    const todayProgressPercentages = {!! json_encode($project->items->map(function($item) {
-        $todayProgress = $item->dailyProgress
-            ->where('progress_date', \Carbon\Carbon::today()->toDateString())
-            ->sum('quantity');
-
-        return $item->total_quantity > 0
-            ? ($todayProgress / $item->total_quantity) * 100
-            : 0;
-    })) !!};
-
-    // Bar Chart
-    const progressCtx = document.getElementById('progressChart').getContext('2d');
-    const progressChart = new Chart(progressCtx, {
-        type: 'bar',
-        data: {
-            labels: workItems,
-            datasets: [
-                {
-                    label: '{{ __('general.total_progress') }}',
-                    data: completionPercentages,
-                    backgroundColor: 'rgba(52, 152, 219, 0.7)',
-                    borderColor: 'rgba(52, 152, 219, 1)',
-                    borderWidth: 1,
-                    borderRadius: 6,
-                    barThickness: 30
-                },
-                {
-                    label: '{{ __('general.todays_progress') }}',
-                    data: todayProgressPercentages,
-                    backgroundColor: 'rgba(46, 204, 113, 0.7)',
-                    borderColor: 'rgba(46, 204, 113, 1)',
-                    borderWidth: 1,
-                    borderRadius: 6,
-                    barThickness: 30
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    position: 'top',
-                    labels: {
-                        font: {
-                            size: 14,
-                            family: 'Tajawal'
-                        },
-                        padding: 20
-                    }
-                },
-                tooltip: {
-                    callbacks: {
-                        label: function(context) {
-                            return context.dataset.label + ': ' + context.parsed.y.toFixed(1) + '%';
-                        }
-                    }
-                }
-            },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    max: 100,
-                    ticks: {
-                        callback: function(value) {
-                            return value + '%';
-                        },
-                        font: {
-                            family: 'Tajawal'
-                        }
-                    },
-                    title: {
-                        display: true,
-                        text: '{{ __('general.progress_percentage') }}',
-                        font: {
-                            family: 'Tajawal',
-                            size: 14
-                        }
-                    },
-                    grid: {
-                        color: 'rgba(0, 0, 0, 0.05)'
-                    }
-                },
-                x: {
-                    ticks: {
-                        font: {
-                            family: 'Tajawal'
-                        }
-                    },
-                    grid: {
-                        display: false
-                    }
-                }
-            }
-        }
-    });
-
-    // Donut Chart
-    const donutCtx = document.getElementById('donutChart').getContext('2d');
-    const donutChart = new Chart(donutCtx, {
-        type: 'doughnut',
-        data: {
-            labels: ['{{ __('general.completed') }}', '{{ __('general.remaining') }}'],
-            datasets: [{
-                data: [overallProgress, 100 - overallProgress],
-                backgroundColor: [
-                    'rgba(46, 204, 113, 0.8)',
-                    'rgba(231, 76, 60, 0.8)'
-                ],
-                borderColor: [
-                    'rgba(46, 204, 113, 1)',
-                    'rgba(231, 76, 60, 1)'
-                ],
-                borderWidth: 1
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    position: 'bottom',
-                    labels: {
-                        font: {
-                            size: 14,
-                            family: 'Tajawal'
-                        },
-                        padding: 20
-                    }
-                },
-                tooltip: {
-                    callbacks: {
-                        label: function(context) {
-                            return context.label + ': ' + context.parsed.toFixed(1) + '%';
-                        }
-                    }
-                }
-            },
-            cutout: '70%'
-        }
-    });
-</script>
 
 <!-- Save as Template Modal -->
 <div class="modal fade" id="saveAsTemplateModal" tabindex="-1" aria-labelledby="saveAsTemplateModalLabel" aria-hidden="true">

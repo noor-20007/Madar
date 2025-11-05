@@ -905,4 +905,15 @@ return [
     
     // Project update validation
     'cannot_delete_items_with_progress' => 'لا يمكن حذف البنود التالية لأنها تحتوي على تقدم يومي مسجل',
+    
+    // Expected Daily Progress
+    'expected_daily_progress' => 'التقدم اليومي المتوقع',
+    'expected_daily' => 'التقدم المتوقع يومياً',
+    'day' => 'يوم',
+    'back' => 'رجوع',
+    'progress_records' => 'سجلات التقدم',
+    'comparison' => 'المقارنة',
+    'no_progress_records' => 'لا توجد سجلات تقدم',
+    'progress_by_item' => 'التقدم حسب البند',
+    'overall_progress' => 'التقدم الإجمالي',
 ];

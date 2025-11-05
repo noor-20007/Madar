@@ -942,4 +942,15 @@ return [
     
     // Project update validation
     'cannot_delete_items_with_progress' => 'Cannot delete the following items as they have recorded daily progress',
+    
+    // Expected Daily Progress
+    'expected_daily_progress' => 'Expected Daily Progress',
+    'expected_daily' => 'Expected Daily',
+    'day' => 'Day',
+    'back' => 'Back',
+    'progress_records' => 'Progress Records',
+    'comparison' => 'Comparison',
+    'no_progress_records' => 'No progress records found',
+    'progress_by_item' => 'Progress by Item',
+    'overall_progress' => 'Overall Progress',
 ];

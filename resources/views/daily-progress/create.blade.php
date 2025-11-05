@@ -2,6 +2,132 @@
 
 @section('title', __('general.daily_progress_title'))
 
+@push('styles')
+<style>
+    /* Comparison Styling */
+    .quantity-input {
+        transition: border-color 0.3s ease;
+    }
+    
+    .quantity-input.border-success {
+        border-color: #28a745 !important;
+        border-width: 2px !important;
+    }
+    
+    .quantity-input.border-warning {
+        border-color: #ffc107 !important;
+        border-width: 2px !important;
+    }
+    
+    .quantity-input.border-danger {
+        border-color: #dc3545 !important;
+        border-width: 2px !important;
+    }
+    
+    .comparison-text-info {
+        display: block;
+        font-size: 0.875rem;
+        font-weight: 500;
+        padding: 5px 8px;
+        border-radius: 4px;
+        margin-top: 5px;
+    }
+    
+    /* Select2 Custom Styling */
+    .select2-container--default .select2-selection--single {
+        height: calc(2.5rem + 2px) !important;
+        border: 1px solid #ced4da !important;
+        border-radius: 0.25rem !important;
+        padding: 0.375rem 0.75rem !important;
+        display: flex !important;
+        align-items: center !important;
+    }
+    
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        padding: 0 !important;
+        line-height: normal !important;
+        color: #495057 !important;
+    }
+    
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 100% !important;
+        top: 0 !important;
+        right: 10px !important;
+    }
+    
+    [dir="rtl"] .select2-container--default .select2-selection--single .select2-selection__arrow {
+        right: auto !important;
+        left: 10px !important;
+    }
+    
+    .select2-container {
+        width: 100% !important;
+    }
+    
+    .select2-container--default .select2-search--dropdown .select2-search__field {
+        border: 1px solid #ced4da !important;
+        border-radius: 0.25rem !important;
+        padding: 0.375rem 0.75rem !important;
+        outline: none !important;
+    }
+    
+    .select2-container--default .select2-search--dropdown .select2-search__field:focus {
+        border-color: #2c7be5 !important;
+        box-shadow: 0 0 0 0.2rem rgba(44, 123, 229, 0.25) !important;
+    }
+    
+    .select2-container--default .select2-results__option--highlighted[aria-selected] {
+        background-color: #2c7be5 !important;
+        color: white !important;
+    }
+    
+    .select2-dropdown {
+        border: 1px solid #ced4da !important;
+        border-radius: 0.25rem !important;
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    }
+    
+    /* Dark mode support for Select2 */
+    .dark-mode .select2-container--default .select2-selection--single {
+        background-color: #1e2125 !important;
+        border-color: #495057 !important;
+    }
+    
+    .dark-mode .select2-container--default .select2-selection--single .select2-selection__rendered {
+        color: #dee2e6 !important;
+    }
+    
+    .dark-mode .select2-container--default .select2-selection--single .select2-selection__placeholder {
+        color: #6c757d !important;
+    }
+    
+    .dark-mode .select2-dropdown {
+        background-color: #1e2125 !important;
+        border-color: #495057 !important;
+    }
+    
+    .dark-mode .select2-container--default .select2-search--dropdown .select2-search__field {
+        background-color: #2d3238 !important;
+        border-color: #495057 !important;
+        color: #dee2e6 !important;
+    }
+    
+    .dark-mode .select2-container--default .select2-results__option {
+        background-color: #1e2125 !important;
+        color: #dee2e6 !important;
+    }
+    
+    .dark-mode .select2-container--default .select2-results__option--highlighted[aria-selected] {
+        background-color: #2c7be5 !important;
+        color: white !important;
+    }
+    
+    .dark-mode .select2-container--default .select2-results__option[aria-selected=true] {
+        background-color: #2d3238 !important;
+    }
+</style>
+@endpush
+
 @section('content')
 <div class="container">
     <div class="main-card card shadow-lg border-0">
@@ -30,16 +156,15 @@
 
                 <div class="row mb-4">
                     <div class="col-md-6 mb-3">
-                        <label class="form-label fw-bold">{{ __('general.project') }}</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light"><i class="fas fa-project-diagram"></i></span>
-                            <select name="project_id" id="project_id" class="form-select shadow-sm" required>
-                                <option value="">{{ __('general.select_project') }}</option>
-                                @foreach ($projects as $project)
-                                    <option value="{{ $project->id }}">{{ $project->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
+                        <label class="form-label fw-bold">
+                            <i class="fas fa-project-diagram me-2"></i>{{ __('general.project') }}
+                        </label>
+                        <select name="project_id" id="project_id" class="form-select shadow-sm" required>
+                            <option value="">{{ __('general.select_project') }}</option>
+                            @foreach ($projects as $project)
+                                <option value="{{ $project->id }}">{{ $project->name }}</option>
+                            @endforeach
+                        </select>
                     </div>
 
                     <div class="col-md-6 mb-3">
@@ -101,9 +226,37 @@
 @push('scripts')
 <script>
     $(document).ready(function() {
+        // الترجمات
+        const translations = {
+            expectedDaily: '{{ __('general.expected_daily') }}',
+            day: '{{ __('general.day') }}'
+        };
+        
+        // تهيئة Select2 للمشاريع مع البحث
+        $('#project_id').select2({
+            placeholder: '{{ __('general.select_project') }}',
+            allowClear: true,
+            width: '100%',
+            dir: '{{ session('locale', app()->getLocale()) == 'ar' ? 'rtl' : 'ltr' }}',
+            language: {
+                noResults: function() {
+                    return '{{ session('locale', app()->getLocale()) == 'ar' ? 'لا توجد نتائج' : 'No results found' }}';
+                },
+                searching: function() {
+                    return '{{ session('locale', app()->getLocale()) == 'ar' ? 'جاري البحث...' : 'Searching...' }}';
+                }
+            },
+            minimumResultsForSearch: 0
+        });
+        
         // عند اختيار المشروع
-        $('#project_id').change(function() {
+        $('#project_id').on('change', function() {
             var projectId = $(this).val();
+            
+            // مسح البحث عند تغيير المشروع
+            $('#items_search').val('');
+            $('#search_counter').hide();
+            
             if (projectId) {
                 $.get('/api/project-items/' + projectId, function(data) {
                     $('#items_table_body').empty();
@@ -117,6 +270,7 @@
                             var categoryHtml = item.work_item.category ? `<small class="text-muted d-block"><i class="fas fa-folder me-1"></i>${item.work_item.category.name}</small>` : '';
                             var unitHtml = item.work_item.unit ? `<small class="text-muted d-block"><i class="fas fa-ruler me-1"></i>${item.work_item.unit}</small>` : '';
                             var notesHtml = item.notes ? `<small class="text-muted d-block"><i class="fas fa-sticky-note me-1"></i>${item.notes.substring(0, 50)}${item.notes.length > 50 ? '...' : ''}</small>` : '';
+                            var estimatedDailyHtml = item.estimated_daily_qty ? `<small class="d-block mt-1"><span class="badge bg-info"><i class="fas fa-chart-line me-1"></i>${translations.expectedDaily}: ${parseFloat(item.estimated_daily_qty).toFixed(2)} ${item.work_item.unit || ''}/${translations.day}</span></small>` : '';
                             
                             var row = `
                                 <tr>
@@ -125,8 +279,8 @@
                                         ${categoryHtml}
                                         ${unitHtml}
                                         ${notesHtml}
+                                        ${estimatedDailyHtml}
                                     </td>
-
                                     <td>
                                         <input type="number"
                                             name="quantities[${item.id}]"
@@ -135,30 +289,105 @@
                                             min="0"
                                             value="0"
                                             data-remaining="${remainingQty}"
-                                            data-item-name="${item.work_item.name}">
+                                            data-total="${totalQty}"
+                                            data-estimated="${item.estimated_daily_qty || 0}"
+                                            data-item-name="${item.work_item.name}"
+                                            data-unit="${item.work_item.unit}">
                                         <small class="text-muted warning-text-${item.id}" style="display:none;">
                                             <i class="fas fa-exclamation-triangle text-warning"></i>
                                             تجاوزت الكمية المتبقية
                                         </small>
+                                        <small class="comparison-text-${item.id}" style="display:none; margin-top: 5px;"></small>
                                     </td>
                                 </tr>
                             `;
                             $('#items_table_body').append(row);
                         });
 
-                        // التحقق من الكمية المدخلة
+                        // التحقق من الكمية المدخلة والمقارنة مع المتوقع
                         $('.quantity-input').on('input', function() {
                             var inputVal = parseFloat($(this).val()) || 0;
                             var remaining = parseFloat($(this).data('remaining')) || 0;
+                            var totalQty = parseFloat($(this).data('total')) || 0;
+                            var estimated = parseFloat($(this).data('estimated')) || 0;
+                            var unit = $(this).data('unit') || '';
                             var itemId = $(this).attr('name').match(/\d+/)[0];
                             var warningText = $('.warning-text-' + itemId);
+                            var comparisonText = $('.comparison-text-' + itemId);
 
+                            // إعادة تعيين جميع الحدود أولاً
+                            $(this).removeClass('border-success border-danger border-warning');
+                            
+                            var hasRemainingWarning = false;
+                            var comparisonType = null;
+
+                            // تحذير الكمية المتبقية (له الأولوية الأعلى)
                             if (inputVal > remaining && remaining > 0) {
                                 $(this).addClass('border-warning');
                                 warningText.show();
+                                hasRemainingWarning = true;
                             } else {
-                                $(this).removeClass('border-warning');
                                 warningText.hide();
+                            }
+
+                            // المقارنة مع التقدم المتوقع (فقط إذا لم يكن هناك تحذير للكمية المتبقية)
+                            if (inputVal > 0 && estimated > 0) {
+                                var difference = inputVal - estimated;
+                                var percentage = ((difference / estimated) * 100).toFixed(1);
+                                
+                                if (inputVal > estimated) {
+                                    // أكبر من المتوقع (جيد)
+                                    comparisonType = 'success';
+                                    if (!hasRemainingWarning) {
+                                        $(this).addClass('border-success');
+                                    }
+                                    comparisonText.removeClass('text-danger text-warning').addClass('text-success');
+                                    var newRemaining = remaining - inputVal;
+                                    comparisonText.html(`
+                                        <i class="fas fa-arrow-up"></i>
+                                        الكمية اليومية: ${inputVal.toFixed(2)} - الباقي: ${Math.max(0, newRemaining).toFixed(2)} من ${totalQty.toFixed(2)} ${unit}
+                                    `).show();
+                                } else if (inputVal < estimated) {
+                                    var shortfall = ((inputVal / estimated) * 100).toFixed(1);
+                                    var newRemaining = remaining - inputVal;
+                                    if (shortfall < 50) {
+                                        // أقل بكثير من المتوقع
+                                        comparisonType = 'danger';
+                                        if (!hasRemainingWarning) {
+                                            $(this).addClass('border-danger');
+                                        }
+                                        comparisonText.removeClass('text-success text-warning').addClass('text-danger');
+                                        comparisonText.html(`
+                                            <i class="fas fa-arrow-down"></i>
+                                            الكمية اليومية: ${inputVal.toFixed(2)} - الباقي: ${Math.max(0, newRemaining).toFixed(2)} من ${totalQty.toFixed(2)} ${unit}
+                                        `).show();
+                                    } else {
+                                        // أقل قليلاً من المتوقع
+                                        comparisonType = 'warning';
+                                        if (!hasRemainingWarning) {
+                                            $(this).addClass('border-warning');
+                                        }
+                                        comparisonText.removeClass('text-success text-danger').addClass('text-warning');
+                                        comparisonText.html(`
+                                            <i class="fas fa-minus"></i>
+                                            الكمية اليومية: ${inputVal.toFixed(2)} - الباقي: ${Math.max(0, newRemaining).toFixed(2)} من ${totalQty.toFixed(2)} ${unit}
+                                        `).show();
+                                    }
+                                } else {
+                                    // مساوي للمتوقع (ممتاز)
+                                    comparisonType = 'success';
+                                    var newRemaining = remaining - inputVal;
+                                    if (!hasRemainingWarning) {
+                                        $(this).addClass('border-success');
+                                    }
+                                    comparisonText.removeClass('text-danger text-warning').addClass('text-success');
+                                    comparisonText.html(`
+                                        <i class="fas fa-check-circle"></i>
+                                        الكمية اليومية: ${inputVal.toFixed(2)} - الباقي: ${Math.max(0, newRemaining).toFixed(2)} من ${totalQty.toFixed(2)} ${unit}
+                                    `).show();
+                                }
+                            } else {
+                                comparisonText.hide();
                             }
                         });
 
@@ -170,7 +399,7 @@
                                 var idx = inputs.index(this);
                                 if (idx + 1 < inputs.length) {
                                     inputs[idx + 1].focus();
-                                    inputs[idx + 1].select(); // تحديد النص للسهولة
+                                    inputs[idx + 1].select();
                                 } else {
                                     inputs[idx].blur();
                                 }
@@ -187,9 +416,13 @@
                     } else {
                         $('#items_table_wrapper').hide();
                     }
+                }).fail(function() {
+                    $('#items_table_wrapper').hide();
+                    alert('حدث خطأ أثناء تحميل البنود. يرجى المحاولة مرة أخرى.');
                 });
             } else {
                 $('#items_table_wrapper').hide();
+                $('#items_table_body').empty();
             }
         });
         
