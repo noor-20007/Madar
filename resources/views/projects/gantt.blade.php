@@ -2,415 +2,11 @@
 
 @section('title', __('general.gantt_chart') . ' - ' . $project->name)
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/gantt.css') }}">
+@endpush
+
 @section('content')
-    <style>
-        .gantt-container {
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-            overflow: hidden;
-            margin: 2rem 0;
-        }
-
-        .gantt-header {
-            background: linear-gradient(135deg, #4f46e5, #3b82f6);
-            color: white;
-            padding: 2rem;
-        }
-
-        .gantt-chart {
-            padding: 0;
-            overflow-x: auto;
-            background: #f8fafc;
-        }
-
-        .timeline-header {
-            background: #e2e8f0;
-            border-bottom: 2px solid #cbd5e1;
-            padding: 1rem 0;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-
-        .timeline-dates {
-            display: flex;
-            min-width: 100%;
-        }
-
-        .date-column {
-            min-width: 40px;
-            padding: 0.5rem;
-            text-align: center;
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: #475569;
-            border-right: 1px solid #d1d5db;
-        }
-
-        .gantt-row {
-            display: flex;
-            align-items: center;
-            min-height: 60px;
-            border-bottom: 1px solid #e5e7eb;
-            transition: all 0.3s ease;
-        }
-
-        .gantt-row:hover {
-            background: #f1f5f9;
-        }
-
-        .task-info {
-            width: 320px;
-            padding: 1rem;
-            background: white;
-            border-right: 2px solid #e5e7eb;
-            position: sticky;
-            left: 0;
-            z-index: 50;
-            box-shadow: 2px 0 4px rgba(0, 0, 0, 0.05);
-        }
-
-        .task-name {
-            font-weight: 600;
-            color: #1e293b;
-            margin-bottom: 0.25rem;
-        }
-
-        .task-details {
-            font-size: 0.75rem;
-            color: #64748b;
-        }
-
-        .timeline-content {
-            display: flex;
-            position: relative;
-            flex: 1;
-        }
-
-        .task-bar {
-            height: 30px;
-            border-radius: 15px;
-            position: absolute;
-            top: 50%;
-            transform: translateY(-50%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.75rem;
-            font-weight: 600;
-            color: white;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-        }
-
-        .task-bar:hover {
-            transform: translateY(-50%) scale(1.05);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-        }
-
-        .task-bar.pending {
-            background: linear-gradient(135deg, #fbbf24, #f59e0b);
-        }
-
-        .task-bar.active {
-            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-        }
-
-        .task-bar.completed {
-            background: linear-gradient(135deg, #10b981, #059669);
-        }
-
-        .task-bar.critical {
-            background: linear-gradient(135deg, #ef4444, #dc2626);
-            border: 2px solid #fee2e2;
-        }
-
-        .task-bar.delayed {
-            background: linear-gradient(135deg, #f97316, #ea580c);
-            animation: pulse 2s infinite;
-        }
-
-        @keyframes pulse {
-            0% {
-                opacity: 1;
-            }
-
-            50% {
-                opacity: 0.7;
-            }
-
-            100% {
-                opacity: 1;
-            }
-        }
-
-        .progress-overlay {
-            height: 100%;
-            background: linear-gradient(135deg, rgba(16, 185, 129, 0.8), rgba(5, 150, 105, 0.8));
-            border-radius: inherit;
-            transition: width 0.5s ease;
-            position: relative;
-        }
-
-        .progress-text {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 0.7rem;
-            font-weight: 600;
-            color: white;
-            z-index: 10;
-        }
-
-        .today-line {
-            position: absolute;
-            top: 0;
-            bottom: 0;
-            width: 2px;
-            background: #ef4444;
-            z-index: 75;
-            box-shadow: 0 0 4px rgba(239, 68, 68, 0.5);
-        }
-
-        .today-marker {
-            position: absolute;
-            top: -10px;
-            left: -8px;
-            width: 18px;
-            height: 18px;
-            background: #ef4444;
-            border-radius: 50%;
-            border: 2px solid white;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-        }
-
-        .stats-card {
-            background: white;
-            border-radius: 15px;
-            padding: 1.5rem;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            text-align: center;
-            transition: transform 0.3s ease;
-        }
-
-        .stats-card:hover {
-            transform: translateY(-5px);
-        }
-
-        .stats-number {
-            font-size: 2rem;
-            font-weight: 700;
-            margin-bottom: 0.5rem;
-        }
-
-        .stats-label {
-            color: #64748b;
-            font-size: 0.9rem;
-        }
-
-        .btn-modern {
-            border-radius: 12px;
-            padding: 0.75rem 1.5rem;
-            font-weight: 600;
-            transition: all 0.3s ease;
-            border: none;
-        }
-
-        .btn-modern:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-        }
-
-        .btn-primary-modern {
-            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-            color: white;
-        }
-
-        .legend {
-            display: flex;
-            justify-content: center;
-            gap: 2rem;
-            margin: 1rem 0;
-            flex-wrap: wrap;
-        }
-
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 0.9rem;
-        }
-
-        .legend-color {
-            width: 16px;
-            height: 16px;
-            border-radius: 4px;
-        }
-
-        .gantt-controls {
-            background: #f8fafc;
-            padding: 1rem;
-            border-bottom: 1px solid #e5e7eb;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 1rem;
-        }
-
-        .view-controls,
-        .zoom-controls {
-            display: flex;
-            gap: 0.5rem;
-            align-items: center;
-        }
-
-        .view-btn,
-        .zoom-btn {
-            padding: 0.5rem 1rem;
-            border: 1px solid #d1d5db;
-            background: white;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-
-        .view-btn.active,
-        .zoom-btn.active {
-            background: #3b82f6;
-            color: white;
-            border-color: #3b82f6;
-        }
-
-        .filter-controls {
-            display: flex;
-            gap: 1rem;
-            align-items: center;
-        }
-
-        .search-box {
-            position: relative;
-        }
-
-        .search-box input {
-            padding: 0.5rem 1rem 0.5rem 2.5rem;
-            border: 1px solid #d1d5db;
-            border-radius: 8px;
-            width: 200px;
-        }
-
-        .search-box i {
-            position: absolute;
-            left: 0.75rem;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #6b7280;
-        }
-
-        .dependency-line {
-            position: absolute;
-            height: 2px;
-            background: #6b7280;
-            pointer-events: none;
-            z-index: 40;
-        }
-
-        .dependency-arrow {
-            position: absolute;
-            width: 0;
-            height: 0;
-            border-left: 5px solid transparent;
-            border-right: 5px solid transparent;
-            border-top: 5px solid #6b7280;
-        }
-
-        .advanced-tooltip {
-            position: absolute;
-            background: rgba(0, 0, 0, 0.9);
-            color: white;
-            padding: 0.75rem;
-            border-radius: 8px;
-            font-size: 0.8rem;
-            z-index: 200;
-            pointer-events: none;
-            max-width: 300px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-        }
-
-        .export-dropdown {
-            position: relative;
-            display: inline-block;
-        }
-
-        .export-menu {
-            display: none;
-            position: absolute;
-            background: white;
-            min-width: 160px;
-            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
-            border-radius: 8px;
-            z-index: 100;
-            top: 100%;
-            right: 0;
-            margin-top: 0.5rem;
-        }
-
-        .export-dropdown:hover .export-menu {
-            display: block;
-        }
-
-        .export-item {
-            padding: 0.75rem 1rem;
-            cursor: pointer;
-            border-bottom: 1px solid #f1f5f9;
-            transition: background 0.3s ease;
-        }
-
-        .export-item:last-child {
-            border-bottom: none;
-        }
-
-        .export-item:hover {
-            background: #f8fafc;
-        }
-
-        .task-dragging {
-            opacity: 0.8;
-            transform: scale(1.02);
-            z-index: 100;
-        }
-
-        .date-column.weekend {
-            background-color: #fef2f2;
-        }
-
-        .date-column.today {
-            background-color: #dbeafe;
-            font-weight: bold;
-        }
-
-        @media (max-width: 768px) {
-            .task-info {
-                width: 280px;
-            }
-
-            .stats-card {
-                margin-bottom: 1rem;
-            }
-
-            .gantt-controls {
-                flex-direction: column;
-                align-items: stretch;
-            }
-
-            .filter-controls {
-                justify-content: center;
-            }
-        }
-    </style>
 
     <div class="container-fluid">
         <div class="gantt-container">
@@ -596,10 +192,8 @@
                     <!-- خطوط التبعيات تتولد بواسطة JavaScript -->
                 </div>
 
-                <!-- خط اليوم -->
-                <div class="today-line" id="todayLine" style="display: none;">
-                    <div class="today-marker"></div>
-                </div>
+             
+              
             </div>
         </div>
     </div>
@@ -802,12 +396,13 @@
                 const dateHeader = document.getElementById('dateHeader');
                 dateHeader.innerHTML = '';
 
-                const columnWidth = 40 * currentZoom;
+                const columnWidth = 60 * currentZoom; // زيادة العرض الأساسي من 40 إلى 60
 
                 dateColumns.forEach((date, index) => {
                     const dateDiv = document.createElement('div');
                     dateDiv.className = 'date-column';
                     dateDiv.style.minWidth = `${columnWidth}px`;
+                    dateDiv.style.maxWidth = `${columnWidth * 1.5}px`;
                     dateDiv.textContent = date.getDate();
 
                     // تمييز عطلات نهاية الأسبوع
@@ -822,10 +417,11 @@
                         dateDiv.classList.add('today');
                     }
 
+                    // عرض الشهر في أول يوم أو عند بداية شهر جديد
                     if (date.getDate() === 1 || index === 0) {
                         dateDiv.style.borderLeft = '2px solid #3b82f6';
                         dateDiv.innerHTML =
-                            `<div style="font-size: 0.7rem; color: #3b82f6; margin-bottom: 2px;">${date.toLocaleDateString('en', {month: 'short'})}</div>${date.getDate()}`;
+                            `<div style="font-size: 0.65rem; color: #3b82f6; margin-bottom: 2px; font-weight: 700;">${date.toLocaleDateString('en', {month: 'short'})}</div><div style="font-size: 0.75rem;">${date.getDate()}</div>`;
                     }
 
                     dateHeader.appendChild(dateDiv);
@@ -834,10 +430,11 @@
 
             function applyZoom() {
                 const dateColumns = document.querySelectorAll('.date-column');
-                const columnWidth = 40 * currentZoom;
+                const columnWidth = 60 * currentZoom; // تطابق مع renderDateHeader
 
                 dateColumns.forEach(col => {
                     col.style.minWidth = `${columnWidth}px`;
+                    col.style.maxWidth = `${columnWidth * 1.5}px`;
                 });
 
                 renderTaskRows();
@@ -857,14 +454,17 @@
 
                     row.innerHTML = `
                 <div class="task-info">
-                    <div class="task-name">${task.name}</div>
+                    <div class="task-name" title="${task.name}">${task.name}</div>
                     <div class="task-details">
-                        <strong>Unit:</strong> ${task.unit || 'N/A'} | <strong>Qty:</strong> ${task.completed_quantity || 0}/${task.total_quantity || 0}
-                        <br><strong>Category:</strong> ${(task.work_item && task.work_item.category) || task.category || 'N/A'}
-                        <br><strong>Notes:</strong> ${(task.work_item && task.work_item.notes) || task.notes || 'No notes'}
-                        <br>
-                        <span class="badge ${getStatusBadgeClass(task.status)} mt-1">${getStatusText(task.status)}</span>
-                        ${task.is_critical ? '<span class="badge bg-danger ms-1">{{ __('general.critical') }}</span>' : ''}
+                        <div class="task-details-compact">
+                            <span class="task-detail-item"><strong>Qty:</strong> ${task.completed_quantity || 0}/${task.total_quantity || 0}</span>
+                            <span class="task-detail-item"><strong>Unit:</strong> ${task.unit || 'N/A'}</span>
+                        </div>
+                        <div class="d-flex gap-1 align-items-center flex-wrap">
+                            <span class="badge ${getStatusBadgeClass(task.status)}">${getStatusText(task.status)}</span>
+                            ${task.is_critical ? '<span class="badge bg-danger">Critical</span>' : ''}
+                            ${task.subproject ? '<span class="badge bg-info">' + task.subproject + '</span>' : ''}
+                        </div>
                     </div>
                 </div>
                 <div class="timeline-content">
@@ -1007,10 +607,13 @@
                 switch (status) {
                     case 'completed':
                         return 'bg-success';
+                    case 'in_progress':
                     case 'active':
                         return 'bg-primary';
                     case 'pending':
                         return 'bg-warning text-dark';
+                    case 'delayed':
+                        return 'bg-danger';
                     default:
                         return 'bg-secondary';
                 }
@@ -1019,8 +622,10 @@
             function getStatusText(status) {
                 const statusMap = {
                     'completed': '{{ __('general.completed') }}',
+                    'in_progress': '{{ __('general.in_progress') }}',
                     'active': '{{ __('general.in_progress') }}',
-                    'pending': '{{ __('general.pending') }}'
+                    'pending': '{{ __('general.pending') }}',
+                    'delayed': 'متأخر'
                 };
                 return statusMap[status] || '{{ __('general.unknown') }}';
             }
