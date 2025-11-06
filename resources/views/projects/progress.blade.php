@@ -155,131 +155,6 @@
                         </thead>
                         <tbody>
                             @foreach ($project->items as $index => $item)
-                                @php
-                                    $today = \Carbon\Carbon::today();
-                                    $fromDateObj = \Carbon\Carbon::parse($fromDate);
-                                    $toDateObj = \Carbon\Carbon::parse($toDate);
-
-                                    // item start/end date (لو مش موجودة fallback على المشروع)
-                                    $itemStartDate = $item->start_date
-                                        ? \Carbon\Carbon::parse($item->start_date)
-                                        : $projectStartDate;
-                                    $itemEndDate = $item->end_date
-                                        ? \Carbon\Carbon::parse($item->end_date)
-                                        : $projectEndDate;
-
-                                    // Progress data
-                                    $previousProgress =
-                                        $item
-                                            ->dailyProgress()
-                                            ->where('progress_date', '<', $today->format('Y-m-d'))
-                                            ->sum('quantity') ?? 0;
-
-                                    $currentProgress = 0;
-                                    if ($today->between($fromDateObj, $toDateObj)) {
-                                        $currentProgress =
-                                            $item
-                                                ->dailyProgress()
-                                                ->where('progress_date', $today->format('Y-m-d'))
-                                                ->sum('quantity') ?? 0;
-                                    }
-
-                                    $totalCompleted =
-                                        $item
-                                            ->dailyProgress()
-                                            ->where('progress_date', '<=', $toDate)
-                                            ->sum('quantity') ?? 0;
-
-                                    $remaining = max($item->total_quantity - $totalCompleted, 0);
-
-                                    // Planned calculations
-                                    $totalItemDays = $itemStartDate->diffInDays($itemEndDate) + 1;
-                                    $dailyPlannedQuantity =
-                                        $totalItemDays > 0 ? $item->total_quantity / $totalItemDays : 0;
-
-                                    $daysUntilFromDate = max($itemStartDate->diffInDays($fromDateObj) + 1, 0);
-                                    $plannedUntilFromDate = min(
-                                        $daysUntilFromDate * $dailyPlannedQuantity,
-                                        $item->total_quantity,
-                                    );
-
-                                    $plannedToday = 0;
-                                    if (
-                                        $today->between($fromDateObj, $toDateObj) &&
-                                        $today->between($itemStartDate, $itemEndDate)
-                                    ) {
-                                        $plannedToday = $dailyPlannedQuantity;
-                                    }
-
-                                    $daysUntilToDate = min($itemStartDate->diffInDays($toDateObj) + 1, $totalItemDays);
-                                    $plannedTotalQuantity = min(
-                                        $daysUntilToDate * $dailyPlannedQuantity,
-                                        $item->total_quantity,
-                                    );
-
-                                    // Percentages
-                                    $previousProgressPercentage = round(
-                                        $item->total_quantity > 0
-                                            ? min(($previousProgress / $item->total_quantity) * 100, 100)
-                                            : 0,
-                                    );
-
-                                    $currentProgressPercentage = round(
-                                        $item->total_quantity > 0
-                                            ? min(($currentProgress / $item->total_quantity) * 100, 100)
-                                            : 0,
-                                    );
-
-                                    $totalCompletedPercentage = round(
-                                        $item->total_quantity > 0
-                                            ? min(($totalCompleted / $item->total_quantity) * 100, 100)
-                                            : 0,
-                                    );
-
-                                    $remainingPercentage = round(
-                                        $item->total_quantity > 0
-                                            ? max(($remaining / $item->total_quantity) * 100, 0)
-                                            : 0,
-                                    );
-
-                                    $plannedUntilFromDatePercentage = round(
-                                        $item->total_quantity > 0
-                                            ? min(($plannedUntilFromDate / $item->total_quantity) * 100, 100)
-                                            : 0,
-                                    );
-
-                                    $plannedTodayPercentage = round(
-                                        $item->total_quantity > 0
-                                            ? min(($plannedToday / $item->total_quantity) * 100, 100)
-                                            : 0,
-                                    );
-
-                                    $plannedTotalPercentage = round(
-                                        $item->total_quantity > 0
-                                            ? min(($plannedTotalQuantity / $item->total_quantity) * 100, 100)
-                                            : 0,
-                                    );
-
-                                    // Performance comparison
-                                    $currentQtyClass = match (true) {
-                                        $currentProgress > $plannedToday => 'above-expected',
-                                        $currentProgress < $plannedToday => 'below-expected',
-                                        default => 'equal-expected',
-                                    };
-
-                                    $currentQtyIcon = match (true) {
-                                        $currentProgress > $plannedToday => 'fa-arrow-up',
-                                        $currentProgress < $plannedToday => 'fa-arrow-down',
-                                        default => 'fa-equals',
-                                    };
-
-                                    $currentQtyColor = match (true) {
-                                        $currentProgress > $plannedToday => 'text-success',
-                                        $currentProgress < $plannedToday => 'text-danger',
-                                        default => 'text-warning',
-                                    };
-                                @endphp
-
                                 <tr>
                                     <td class="sl-cell">{{ $index + 1 }}</td>
                                     <td class="activity-cell">{{ $item->workItem->name }}</td>
@@ -287,43 +162,40 @@
                                     <td class="unit-cell">{{ strtoupper($item->workItem->unit) }}</td>
 
                                     <!-- Previous -->
-                                    <td class="prev-planned planned-cell">{{ number_format($plannedUntilFromDate, 2) }}
-                                    </td>
-                                    <td class="prev-planned-percent planned-cell">{{ $plannedUntilFromDatePercentage }}%
-                                    </td>
-                                    <td class="prev-actual actual-cell">{{ number_format($previousProgress, 2) }}</td>
-                                    <td class="prev-actual actual-cell">{{ $previousProgressPercentage }}%</td>
+                                    <td class="prev-planned planned-cell">{{ number_format($item->planned_until_from_date, 2) }}</td>
+                                    <td class="prev-planned-percent planned-cell">{{ $item->planned_until_from_date_percentage }}%</td>
+                                    <td class="prev-actual actual-cell">{{ number_format($item->previous_progress, 2) }}</td>
+                                    <td class="prev-actual actual-cell">{{ $item->previous_progress_percentage }}%</td>
 
                                     <!-- Current -->
-                                    <td class="curr-planned planned-cell">{{ number_format($plannedToday, 2) }}</td>
-                                    <td class="curr-planned-percent planned-cell">{{ $plannedTodayPercentage }}%</td>
-                                    <td class="curr-actual actual-cell {{ $currentQtyClass }}">
+                                    <td class="curr-planned planned-cell">{{ number_format($item->planned_today, 2) }}</td>
+                                    <td class="curr-planned-percent planned-cell">{{ $item->planned_today_percentage }}%</td>
+                                    <td class="curr-actual actual-cell {{ $item->current_qty_class }}">
                                         <div class="d-flex align-items-center justify-content-center">
-                                            {{ number_format($currentProgress, 2) }}
-                                            @if ($plannedToday > 0)
-                                                <i class="fas {{ $currentQtyIcon }} {{ $currentQtyColor }} ms-1"></i>
+                                            {{ number_format($item->current_progress, 2) }}
+                                            @if ($item->planned_today > 0)
+                                                <i class="fas {{ $item->current_qty_icon }} {{ $item->current_qty_color }} ms-1"></i>
                                             @endif
                                         </div>
                                     </td>
-                                    <td class="curr-actual actual-cell {{ $currentQtyClass }}">
+                                    <td class="curr-actual actual-cell {{ $item->current_qty_class }}">
                                         <div class="d-flex align-items-center justify-content-center">
-                                            {{ $currentProgressPercentage }}%
-                                            @if ($plannedToday > 0)
-                                                <i class="fas {{ $currentQtyIcon }} {{ $currentQtyColor }} ms-1"></i>
+                                            {{ $item->current_progress_percentage }}%
+                                            @if ($item->planned_today > 0)
+                                                <i class="fas {{ $item->current_qty_icon }} {{ $item->current_qty_color }} ms-1"></i>
                                             @endif
                                         </div>
                                     </td>
 
                                     <!-- Completed -->
-                                    <td class="comp-planned planned-cell">{{ number_format($plannedTotalQuantity, 2) }}
-                                    </td>
-                                    <td class="comp-planned-percent planned-cell">{{ $plannedTotalPercentage }}%</td>
-                                    <td class="comp-actual actual-cell">{{ number_format($totalCompleted, 2) }}</td>
-                                    <td class="comp-actual actual-cell">{{ $totalCompletedPercentage }}%</td>
+                                    <td class="comp-planned planned-cell">{{ number_format($item->planned_total_quantity, 2) }}</td>
+                                    <td class="comp-planned-percent planned-cell">{{ $item->planned_total_percentage }}%</td>
+                                    <td class="comp-actual actual-cell">{{ number_format($item->total_completed, 2) }}</td>
+                                    <td class="comp-actual actual-cell">{{ $item->total_completed_percentage }}%</td>
 
                                     <!-- Remaining -->
-                                    <td class="remaining-cell">{{ number_format($remaining, 2) }}</td>
-                                    <td class="remaining-cell">{{ $remainingPercentage }}%</td>
+                                    <td class="remaining-cell">{{ number_format($item->remaining, 2) }}</td>
+                                    <td class="remaining-cell">{{ $item->remaining_percentage }}%</td>
 
                                     <!-- Target Date -->
                                     <td class="target-date-cell">

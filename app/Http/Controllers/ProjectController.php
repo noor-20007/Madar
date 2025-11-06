@@ -196,6 +196,8 @@ class ProjectController extends Controller
      */
     protected function calculateProjectProgress(Project $project, string $fromDate, string $toDate): array
     {
+        $today = Carbon::today()->format('Y-m-d');
+        
         // Load project with necessary relationships in one query
         $project->load([
             'client',
@@ -208,9 +210,10 @@ class ProjectController extends Controller
         $progressData = DB::table('daily_progress')
             ->select(
                 'project_item_id',
-                DB::raw("SUM(CASE WHEN progress_date < '{$fromDate}' THEN quantity ELSE 0 END) as previous_progress"),
-                DB::raw("SUM(CASE WHEN progress_date BETWEEN '{$fromDate}' AND '{$toDate}' THEN quantity ELSE 0 END) as period_progress"),
-                DB::raw("SUM(CASE WHEN progress_date <= '{$toDate}' THEN quantity ELSE 0 END) as total_completed")
+                DB::raw("SUM(CASE WHEN progress_date < '{$today}' THEN quantity ELSE 0 END) as previous_progress"),
+                DB::raw("SUM(CASE WHEN progress_date = '{$today}' THEN quantity ELSE 0 END) as current_progress"),
+                DB::raw("SUM(CASE WHEN progress_date <= '{$toDate}' THEN quantity ELSE 0 END) as total_completed"),
+                DB::raw("SUM(CASE WHEN progress_date BETWEEN '{$fromDate}' AND '{$toDate}' THEN quantity ELSE 0 END) as period_progress")
             )
             ->whereIn('project_item_id', $project->items->pluck('id'))
             ->whereNull('deleted_at')
@@ -218,22 +221,91 @@ class ProjectController extends Controller
             ->get()
             ->keyBy('project_item_id');
 
-        // Attach progress data to items
-        $project->items->each(function ($item) use ($progressData) {
+        // Get project dates
+        $projectStartDate = $project->start_date ? Carbon::parse($project->start_date) : Carbon::today();
+        $projectEndDate = $project->end_date ? Carbon::parse($project->end_date) : Carbon::today()->addMonth();
+        
+        $fromDateObj = Carbon::parse($fromDate);
+        $toDateObj = Carbon::parse($toDate);
+        $todayObj = Carbon::today();
+
+        // Attach progress data and calculate all metrics for each item
+        $project->items->each(function ($item) use ($progressData, $projectStartDate, $projectEndDate, $fromDateObj, $toDateObj, $todayObj) {
             $progress = $progressData->get($item->id);
 
+            // Progress quantities
             $item->previous_progress = $progress ? max((float)$progress->previous_progress, 0) : 0;
+            $item->current_progress = $progress ? max((float)$progress->current_progress, 0) : 0;
             $item->period_progress = $progress ? max((float)$progress->period_progress, 0) : 0;
             $item->total_completed = $progress ? max((float)$progress->total_completed, 0) : 0;
+            $item->remaining = max($item->total_quantity - $item->total_completed, 0);
 
-            // Ensure total_completed is sum of previous and period
-            if ($item->total_completed != ($item->previous_progress + $item->period_progress)) {
-                $item->total_completed = $item->previous_progress + $item->period_progress;
+            // Item dates with fallback to project dates
+            $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
+            $itemEndDate = $item->end_date ? Carbon::parse($item->end_date) : $projectEndDate;
+            
+            // Planned calculations
+            $totalItemDays = max($itemStartDate->diffInDays($itemEndDate) + 1, 1);
+            $dailyPlannedQuantity = $item->total_quantity / $totalItemDays;
+
+            $daysUntilFromDate = max($itemStartDate->diffInDays($fromDateObj) + 1, 0);
+            $item->planned_until_from_date = min($daysUntilFromDate * $dailyPlannedQuantity, $item->total_quantity);
+
+            $item->planned_today = 0;
+            if ($todayObj->between($fromDateObj, $toDateObj) && $todayObj->between($itemStartDate, $itemEndDate)) {
+                $item->planned_today = $dailyPlannedQuantity;
             }
 
-            $item->progress_percentage = $item->total_quantity > 0
+            $daysUntilToDate = min($itemStartDate->diffInDays($toDateObj) + 1, $totalItemDays);
+            $item->planned_total_quantity = min($daysUntilToDate * $dailyPlannedQuantity, $item->total_quantity);
+
+            // Percentages
+            $item->previous_progress_percentage = $item->total_quantity > 0
+                ? min(round(($item->previous_progress / $item->total_quantity) * 100, 2), 100)
+                : 0;
+
+            $item->current_progress_percentage = $item->total_quantity > 0
+                ? min(round(($item->current_progress / $item->total_quantity) * 100, 2), 100)
+                : 0;
+
+            $item->total_completed_percentage = $item->total_quantity > 0
                 ? min(round(($item->total_completed / $item->total_quantity) * 100, 2), 100)
                 : 0;
+
+            $item->remaining_percentage = $item->total_quantity > 0
+                ? max(round(($item->remaining / $item->total_quantity) * 100, 2), 0)
+                : 0;
+
+            $item->planned_until_from_date_percentage = $item->total_quantity > 0
+                ? min(round(($item->planned_until_from_date / $item->total_quantity) * 100, 2), 100)
+                : 0;
+
+            $item->planned_today_percentage = $item->total_quantity > 0
+                ? min(round(($item->planned_today / $item->total_quantity) * 100, 2), 100)
+                : 0;
+
+            $item->planned_total_percentage = $item->total_quantity > 0
+                ? min(round(($item->planned_total_quantity / $item->total_quantity) * 100, 2), 100)
+                : 0;
+
+            // Performance comparison
+            $item->current_qty_class = match (true) {
+                $item->current_progress > $item->planned_today => 'above-expected',
+                $item->current_progress < $item->planned_today => 'below-expected',
+                default => 'equal-expected',
+            };
+
+            $item->current_qty_icon = match (true) {
+                $item->current_progress > $item->planned_today => 'fa-arrow-up',
+                $item->current_progress < $item->planned_today => 'fa-arrow-down',
+                default => 'fa-equals',
+            };
+
+            $item->current_qty_color = match (true) {
+                $item->current_progress > $item->planned_today => 'text-success',
+                $item->current_progress < $item->planned_today => 'text-danger',
+                default => 'text-warning',
+            };
         });
 
         // Calculate overall project progress
@@ -242,10 +314,6 @@ class ProjectController extends Controller
         $projectProgress = $totalProjectQuantity > 0
             ? min(round(($totalCompletedQuantity / $totalProjectQuantity) * 100, 2), 100)
             : 0;
-
-        // Get project dates
-        $projectStartDate = $project->start_date ? Carbon::parse($project->start_date) : Carbon::today();
-        $projectEndDate = $project->end_date ? Carbon::parse($project->end_date) : Carbon::today()->addMonth();
 
         return [
             'project' => $project,
@@ -493,5 +561,144 @@ class ProjectController extends Controller
                 'message' => $e->getMessage()
             ], 404);
         }
+    }
+
+    /**
+     * عرض Gantt Chart للمشروع
+     */
+    public function ganttChart(Project $project)
+    {
+        $this->authorize('view', $project);
+        
+        $project->load(['client', 'type']);
+        
+        return view('projects.gantt', compact('project'));
+    }
+
+    /**
+     * الحصول على بيانات Gantt Chart
+     */
+    public function ganttData(Project $project)
+    {
+        $this->authorize('view', $project);
+
+        try {
+            // جلب items مع العلاقات المطلوبة
+            $items = $project->items()
+                ->with([
+                    'workItem.category',
+                    'predecessorItem.workItem'
+                ])
+                ->orderBy('item_order')
+                ->get();
+
+            // حساب الكميات المكتملة لكل items في query واحد
+            $completedQuantities = DB::table('daily_progress')
+                ->select('project_item_id', DB::raw('SUM(quantity) as completed'))
+                ->whereIn('project_item_id', $items->pluck('id'))
+                ->whereNull('deleted_at')
+                ->groupBy('project_item_id')
+                ->pluck('completed', 'project_item_id');
+
+            // تحويل items إلى تنسيق Gantt Chart
+            $tasks = $items->map(function ($item) use ($project, $completedQuantities) {
+                // حساب التقدم المكتمل
+                $completedQuantity = $completedQuantities->get($item->id, 0);
+                $progressPercentage = $item->total_quantity > 0 
+                    ? min(round(($completedQuantity / $item->total_quantity) * 100, 2), 100)
+                    : 0;
+
+                // تحديد الحالة
+                $status = $this->calculateItemStatus($item, $progressPercentage);
+
+                // معلومات البند السابق
+                $predecessorInfo = null;
+                if ($item->predecessor && $item->predecessorItem) {
+                    $predecessorInfo = [
+                        'id' => $item->predecessorItem->id,
+                        'name' => $item->predecessorItem->workItem->name ?? 'N/A',
+                        'type' => $item->dependency_type ?? 'FS', // Finish-to-Start default
+                        'lag' => $item->lag ?? 0,
+                    ];
+                }
+
+                return [
+                    'id' => $item->id,
+                    'name' => $item->workItem->name ?? 'N/A',
+                    'description' => $item->notes,
+                    'start_date' => $item->start_date ?? $project->start_date,
+                    'end_date' => $item->end_date ?? $project->end_date,
+                    'duration' => $item->duration ?? 0,
+                    'total_quantity' => (float) $item->total_quantity,
+                    'completed_quantity' => (float) $completedQuantity,
+                    'progress' => $progressPercentage,
+                    'status' => $status,
+                    'unit' => strtoupper($item->workItem->unit ?? ''),
+                    'subproject' => $item->subproject_name,
+                    'predecessor' => $predecessorInfo,
+                    'work_item' => [
+                        'id' => $item->workItem->id ?? null,
+                        'category' => $item->workItem->category->name ?? null,
+                        'notes' => $item->workItem->description ?? null,
+                    ],
+                ];
+            });
+
+            return response()->json([
+                'success' => true,
+                'project' => [
+                    'id' => $project->id,
+                    'name' => $project->name,
+                    'start_date' => $project->start_date,
+                    'end_date' => $project->end_date,
+                    'status' => $project->status,
+                ],
+                'tasks' => $tasks,
+            ]);
+
+        } catch (\Exception $e) {
+            Log::error('Error loading Gantt data', [
+                'project_id' => $project->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'حدث خطأ أثناء تحميل بيانات Gantt Chart',
+            ], 500);
+        }
+    }
+
+    /**
+     * حساب حالة البند بناءً على التقدم والتواريخ
+     */
+    private function calculateItemStatus($item, $progressPercentage): string
+    {
+        $today = Carbon::today();
+        $endDate = $item->end_date ? Carbon::parse($item->end_date) : null;
+        $startDate = $item->start_date ? Carbon::parse($item->start_date) : null;
+
+        // مكتمل
+        if ($progressPercentage >= 100) {
+            return 'completed';
+        }
+
+        // لم يبدأ بعد
+        if ($startDate && $today->lt($startDate)) {
+            return 'pending';
+        }
+
+        // متأخر (تجاوز تاريخ النهاية وغير مكتمل)
+        if ($endDate && $today->gt($endDate) && $progressPercentage < 100) {
+            return 'delayed';
+        }
+
+        // قيد التنفيذ
+        if ($progressPercentage > 0 && $progressPercentage < 100) {
+            return 'in_progress';
+        }
+
+        // الحالة الافتراضية
+        return 'pending';
     }
 }
