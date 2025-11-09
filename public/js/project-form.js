@@ -575,7 +575,7 @@
             </td>
             <td>
                 <input type="number" step="1" name="items[${rowId}][lag]" 
-                       class="form-control form-control-sm" 
+                       class="form-control form-control-sm lag-input" 
                        value="${existingData?.lag || 0}">
             </td>
             <td>
@@ -639,7 +639,7 @@
         duration?.addEventListener('input', calculateAllDates);
         row.querySelector('.predecessor-select')?.addEventListener('change', calculateAllDates);
         row.querySelector('select[name*="[dependency_type]"]')?.addEventListener('change', calculateAllDates);
-        row.querySelector('input[name*="[lag]"]')?.addEventListener('input', calculateAllDates);
+        row.querySelector('.lag-input')?.addEventListener('input', calculateAllDates);
 
         // Subproject input - update datalist on input
         const subprojectInput = row.querySelector('.subproject-input');
@@ -1046,7 +1046,19 @@
             const duration = parseInt(row.querySelector('.duration-input')?.value || 1);
             const predecessorId = row.querySelector('.predecessor-select')?.value || null;
             const dependencyType = row.querySelector('select[name*="[dependency_type]"]')?.value || 'end_to_start';
-            const lag = parseInt(row.querySelector('input[name*="[lag]"]')?.value || 0);
+            const lagInput = row.querySelector('.lag-input');
+            const lag = parseInt(lagInput?.value || 0);
+            
+            // Debug lag reading
+            if (predecessorId) {
+                console.log(`📊 Row ${rowId} - Lag value:`, {
+                    lagInput: lagInput,
+                    rawValue: lagInput?.value,
+                    parsedValue: lag,
+                    predecessorId: predecessorId,
+                    dependencyType: dependencyType
+                });
+            }
 
             itemsData.set(rowId, {
                 row,
@@ -1112,28 +1124,40 @@
                     baseDate = new Date(predecessor.startDate);
                     console.log(`  ✅ START TO START: Using predecessor.startDate = ${predecessor.startDate?.toDateString()}`);
                     
-                    // Add lag if specified
-                    if (data.lag && data.lag > 0) {
-                        // Lag: يبدأ بعد X أيام عمل من بداية السابق
-                        baseDate = calculateWorkingEndDate(baseDate, data.lag, weeklyHolidays);
-                        console.log(`  ✅ Added lag ${data.lag} days: Base date = ${baseDate.toDateString()}`);
+                    // Add/subtract lag if specified (positive = delay, negative = overlap)
+                    if (data.lag && data.lag !== 0) {
+                        const dateBefore = new Date(baseDate);
+                        // Lag: موجب = تأخير، سالب = تداخل
+                        baseDate = addWorkingDays(baseDate, data.lag, weeklyHolidays);
+                        console.log(`  🚀 LAG APPLIED (SS): ${data.lag} days`, {
+                            before: dateBefore.toDateString(),
+                            after: baseDate.toDateString(),
+                            lagValue: data.lag,
+                            direction: data.lag > 0 ? 'تأخير (delay)' : 'تداخل (overlap)'
+                        });
+                    } else {
+                        console.log(`  ⚠️ NO LAG (SS): lag value = ${data.lag}`);
                     }
                 } else {
                     // بعد الانتهاء (End to Start): يبدأ من نفس يوم انتهاء السابق
-                    // Start from the SAME day as predecessor ends, then add lag
-                    const lagDays = (data.lag && data.lag > 0) ? data.lag : 0;
-                    
-                    // End date of predecessor is the last working day
-                    // Start from the SAME day as end date
+                    // Start from the SAME day as predecessor ends, then add/subtract lag
                     console.log(`  ℹ️ END TO START: Using predecessor.endDate = ${predecessor.endDate?.toDateString()}`);
                     baseDate = new Date(predecessor.endDate);
                     
                     console.log(`  ✅ END TO START: Start from same day = ${baseDate.toDateString()}`);
                     
-                    // Now add lag days if specified (additional working days after end date)
-                    if (lagDays > 0) {
-                        baseDate = calculateWorkingEndDate(baseDate, lagDays, weeklyHolidays);
-                        console.log(`  ✅ Added lag ${lagDays} days: Base date = ${baseDate.toDateString()}`);
+                    // Add/subtract lag days if specified (positive = delay, negative = overlap)
+                    if (data.lag && data.lag !== 0) {
+                        const dateBefore = new Date(baseDate);
+                        baseDate = addWorkingDays(baseDate, data.lag, weeklyHolidays);
+                        console.log(`  🚀 LAG APPLIED (FS): ${data.lag} days`, {
+                            before: dateBefore.toDateString(),
+                            after: baseDate.toDateString(),
+                            lagValue: data.lag,
+                            direction: data.lag > 0 ? 'تأخير (delay)' : 'تداخل (overlap)'
+                        });
+                    } else {
+                        console.log(`  ⚠️ NO LAG (FS): lag value = ${data.lag}`);
                     }
                 }
 
@@ -1155,6 +1179,30 @@
 
         while (remainingDays > 0) {
             currentDate.setDate(currentDate.getDate() + 1);
+            if (!weeklyHolidays.includes(currentDate.getDay())) {
+                remainingDays--;
+            }
+        }
+
+        return currentDate;
+    }
+
+    /**
+     * Add or subtract working days from a date
+     * @param {Date} startDate - Starting date
+     * @param {number} days - Number of days (positive = forward, negative = backward)
+     * @param {Array} weeklyHolidays - Array of holiday day numbers
+     * @returns {Date} - Resulting date
+     */
+    function addWorkingDays(startDate, days, weeklyHolidays) {
+        if (days === 0) return new Date(startDate);
+
+        let remainingDays = Math.abs(days);
+        let currentDate = new Date(startDate);
+        const direction = days > 0 ? 1 : -1; // 1 للأمام، -1 للخلف
+
+        while (remainingDays > 0) {
+            currentDate.setDate(currentDate.getDate() + direction);
             if (!weeklyHolidays.includes(currentDate.getDay())) {
                 remainingDays--;
             }
@@ -1564,6 +1612,17 @@
     function switchToGroupedView() {
         state.viewMode = 'grouped';
         
+        // Log predecessor relationships before switching
+        const rows = elements.container.querySelectorAll('tr[data-item-id]');
+        console.log('🔄 Switching to grouped view - Current relationships:', 
+            Array.from(rows).map(row => ({
+                itemId: row.dataset.itemId,
+                predecessor: row.querySelector('.predecessor-select')?.value || 'none',
+                dependencyType: row.querySelector('select[name*="[dependency_type]"]')?.value || 'end_to_start',
+                lag: row.querySelector('.lag-input')?.value || '0'
+            }))
+        );
+        
         // Update button states
         document.getElementById('grouped-view-btn')?.classList.add('active');
         document.getElementById('flat-view-btn')?.classList.remove('active');
@@ -1605,6 +1664,17 @@
         
         // Re-initialize sortable for grouped view
         initSortableForGroups();
+        
+        // Verify relationships after rendering
+        const allRowsAfter = document.querySelectorAll('.sortable-category-items tr[data-item-id]');
+        console.log('✅ Grouped view rendered - Final relationships:', 
+            Array.from(allRowsAfter).map(row => ({
+                itemId: row.dataset.itemId,
+                predecessor: row.querySelector('.predecessor-select')?.value || 'none',
+                dependencyType: row.querySelector('select[name*="[dependency_type]"]')?.value || 'end_to_start',
+                lag: row.querySelector('.lag-input')?.value || '0'
+            }))
+        );
     }
 
     function groupItemsByCategory(rows) {
@@ -1630,12 +1700,21 @@
         let startDate = null;
         let endDate = null;
         let duration = 0;
+        let units = new Map(); // Track unit frequencies
         
         rows.forEach(row => {
             // Sum total quantities
             const qtyInput = row.querySelector('.total-quantity');
             if (qtyInput) {
                 totalQty += parseFloat(qtyInput.value || 0);
+            }
+            
+            // Track units from work items
+            const workItemId = row.dataset.workItemId;
+            const workItem = state.workItems.find(item => item.id == workItemId);
+            if (workItem && workItem.unit) {
+                const currentCount = units.get(workItem.unit) || 0;
+                units.set(workItem.unit, currentCount + 1);
             }
             
             // Get min start date
@@ -1662,8 +1741,34 @@
             duration = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
         }
         
+        // Determine the most common unit
+        let commonUnit = '';
+        let maxCount = 0;
+        units.forEach((count, unit) => {
+            if (count > maxCount) {
+                maxCount = count;
+                commonUnit = unit;
+            }
+        });
+        
+        // If multiple units exist, show all of them
+        let unitDisplay = commonUnit;
+        if (units.size > 1) {
+            unitDisplay = Array.from(units.keys()).join('/');
+        }
+        
+        // Debug log for unit calculation
+        if (rows.length > 0 && unitDisplay) {
+            console.log('📦 Subproject units calculated:', {
+                itemCount: rows.length,
+                unitsFound: Array.from(units.entries()),
+                displayUnit: unitDisplay
+            });
+        }
+        
         return {
             totalQty,
+            unit: unitDisplay,
             startDate,
             endDate,
             duration
@@ -1719,6 +1824,22 @@
             const qtyHiddenInput = groupRow.querySelector(`.subproject-quantity-${categoryId}`);
             if (qtyManualInput && qtyHiddenInput) {
                 qtyHiddenInput.value = qtyManualInput.value || 0;
+            }
+            
+            // Update unit display next to quantity input
+            const quantityDataItem = qtyManualInput?.closest('.data-item');
+            if (quantityDataItem) {
+                // Remove old unit span if exists
+                const oldUnitSpan = quantityDataItem.querySelector('.unit-display');
+                if (oldUnitSpan) oldUnitSpan.remove();
+                
+                // Add new unit span if unit exists
+                if (totals.unit) {
+                    const unitSpan = document.createElement('span');
+                    unitSpan.className = 'text-white ms-1 unit-display';
+                    unitSpan.textContent = totals.unit;
+                    quantityDataItem.appendChild(unitSpan);
+                }
             }
         });
     }
@@ -1779,6 +1900,7 @@
                                            style="width: 100px; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: white; font-weight: bold;"
                                            value="${subprojectTotals.totalQty.toFixed(2)}"
                                            data-category-id="${categoryId}">
+                                    ${subprojectTotals.unit ? `<span class="text-white ms-1 unit-display">${escapeHtml(subprojectTotals.unit)}</span>` : ''}
                                 </div>
                                 <div class="vr bg-white opacity-25"></div>
                                 <div class="data-item" title="من ${subprojectTotals.startDate || '-'} إلى ${subprojectTotals.endDate || '-'}">
@@ -1858,9 +1980,39 @@
         // Add items to category body
         const tbody = groupDiv.querySelector('.sortable-category-items');
         rows.forEach(row => {
-            tbody.appendChild(row.cloneNode(true));
-            // Re-attach event listeners
+            // Save predecessor, dependency type, and lag values before cloning
+            const predecessorSelect = row.querySelector('.predecessor-select');
+            const dependencyTypeSelect = row.querySelector('select[name*="[dependency_type]"]');
+            const lagInput = row.querySelector('.lag-input');
+            
+            const predecessorValue = predecessorSelect?.value || '';
+            const dependencyTypeValue = dependencyTypeSelect?.value || 'end_to_start';
+            const lagValue = lagInput?.value || '0';
+            
+            // Clone the row
+            const clonedRow = row.cloneNode(true);
+            tbody.appendChild(clonedRow);
+            
+            // Restore values after cloning
             const newRow = tbody.lastChild;
+            const newPredecessorSelect = newRow.querySelector('.predecessor-select');
+            const newDependencyTypeSelect = newRow.querySelector('select[name*="[dependency_type]"]');
+            const newLagInput = newRow.querySelector('.lag-input');
+            
+            if (newPredecessorSelect) newPredecessorSelect.value = predecessorValue;
+            if (newDependencyTypeSelect) newDependencyTypeSelect.value = dependencyTypeValue;
+            if (newLagInput) newLagInput.value = lagValue;
+            
+            // Log restored values
+            if (predecessorValue) {
+                console.log(`📌 Restored relationship for ${newRow.dataset.itemId}:`, {
+                    predecessor: predecessorValue,
+                    dependencyType: dependencyTypeValue,
+                    lag: lagValue
+                });
+            }
+            
+            // Re-attach event listeners
             const workItemId = newRow.dataset.workItemId;
             const workItem = state.workItems.find(item => item.id == workItemId);
             if (workItem) {
@@ -2127,9 +2279,39 @@
         
         // Add all rows back in order
         allRows.forEach(row => {
-            elements.container.appendChild(row.cloneNode(true));
-            // Re-attach event listeners
+            // Save predecessor, dependency type, and lag values before cloning
+            const predecessorSelect = row.querySelector('.predecessor-select');
+            const dependencyTypeSelect = row.querySelector('select[name*="[dependency_type]"]');
+            const lagInput = row.querySelector('.lag-input');
+            
+            const predecessorValue = predecessorSelect?.value || '';
+            const dependencyTypeValue = dependencyTypeSelect?.value || 'end_to_start';
+            const lagValue = lagInput?.value || '0';
+            
+            // Clone the row
+            const clonedRow = row.cloneNode(true);
+            elements.container.appendChild(clonedRow);
+            
+            // Restore values after cloning
             const newRow = elements.container.lastChild;
+            const newPredecessorSelect = newRow.querySelector('.predecessor-select');
+            const newDependencyTypeSelect = newRow.querySelector('select[name*="[dependency_type]"]');
+            const newLagInput = newRow.querySelector('.lag-input');
+            
+            if (newPredecessorSelect) newPredecessorSelect.value = predecessorValue;
+            if (newDependencyTypeSelect) newDependencyTypeSelect.value = dependencyTypeValue;
+            if (newLagInput) newLagInput.value = lagValue;
+            
+            // Log restored values
+            if (predecessorValue) {
+                console.log(`📌 Restored relationship (flat view) for ${newRow.dataset.itemId}:`, {
+                    predecessor: predecessorValue,
+                    dependencyType: dependencyTypeValue,
+                    lag: lagValue
+                });
+            }
+            
+            // Re-attach event listeners
             const workItemId = newRow.dataset.workItemId;
             const workItem = state.workItems.find(item => item.id == workItemId);
             if (workItem) {
