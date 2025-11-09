@@ -175,9 +175,9 @@
                 </div>
             </div>
 
-            <!-- Overall Progress -->
-            <div class="row" >
-                <div class="col-12 h-25" >
+            <!-- Overall Progress & Planned vs Actual -->
+            <div class="row">
+                <div class="col-lg-6">
                     <div class="progress-container">
                         <h3 class="label">{{ __('general.overall_progress') }}</h3>
                         <div class="progress-circle-container">
@@ -188,17 +188,13 @@
                         <p class="mb-0">{{ __('general.completed_of_all_projects') }}</p>
                     </div>
                 </div>
-            </div>
-
-            <!-- Planned vs Actual Progress Chart -->
-            <div class="row" >
-                <div class="col-12">
+                <div class="col-lg-6">
                     <div class="chart-container">
                         <div class="chart-title">
                             <i class="fas fa-chart-line"></i>
                             {{ __('general.planned_vs_actual_progress') }}
                         </div>
-                        <canvas id="plannedVsActualChart" height="300"></canvas>
+                        <canvas id="plannedVsActualChart" height="180"></canvas>
                     </div>
                 </div>
             </div>
@@ -211,7 +207,7 @@
                             <i class="fas fa-chart-bar"></i>
                             {{ __('general.project_progress') }}
                         </div>
-                        <canvas id="projectProgressChart" height="250"></canvas>
+                        <canvas id="projectProgressChart" height="150"></canvas>
                     </div>
                 </div>
                 <div class="col-lg-4">
@@ -220,7 +216,7 @@
                             <i class="fas fa-chart-pie"></i>
                             {{ __('general.project_status_distribution') }}
                         </div>
-                        <canvas id="projectStatusChart" height="250"></canvas>
+                        <canvas id="projectStatusChart" height="150"></canvas>
                     </div>
                 </div>
             </div>
