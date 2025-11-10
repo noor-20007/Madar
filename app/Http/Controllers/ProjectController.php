@@ -252,7 +252,7 @@ class ProjectController extends Controller
             $item->current_progress = $progress ? max((float)$progress->current_progress, 0) : 0;
             $item->period_progress = $progress ? max((float)$progress->period_progress, 0) : 0;
             $item->total_completed = $progress ? max((float)$progress->total_completed, 0) : 0;
-            $item->remaining = max($item->total_quantity - $item->total_completed, 0);
+            $item->remaining = $item->total_quantity - $item->total_completed; // يسمح بالسالب
 
             // Item dates with fallback to project dates
             $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
@@ -304,8 +304,8 @@ class ProjectController extends Controller
             }
 
             // Remaining Planned: حساب الكمية المخططة المتبقية
-            // Remaining Planned = Total Quantity - Planned Total Quantity
-            $item->remaining_planned = max($item->total_quantity - $item->planned_total_quantity, 0);
+            // Remaining Planned = Total Quantity - Planned Total Quantity (يسمح بالسالب)
+            $item->remaining_planned = $item->total_quantity - $item->planned_total_quantity;
 
             // Percentages - حساب النسب المئوية بناءً على الكميات المخططة
             
@@ -324,14 +324,14 @@ class ProjectController extends Controller
                 ? round(($item->total_completed / $item->planned_total_quantity) * 100, 2)
                 : 0;
 
-            // Remaining based on total quantity
+            // Remaining based on total quantity (يسمح بالسالب)
             $item->remaining_percentage = $item->total_quantity > 0
-                ? max(round(($item->remaining / $item->total_quantity) * 100, 2), 0)
+                ? round(($item->remaining / $item->total_quantity) * 100, 2)
                 : 0;
 
-            // Remaining Planned Percentage
+            // Remaining Planned Percentage (يسمح بالسالب)
             $item->remaining_planned_percentage = $item->total_quantity > 0
-                ? max(round(($item->remaining_planned / $item->total_quantity) * 100, 2), 0)
+                ? round(($item->remaining_planned / $item->total_quantity) * 100, 2)
                 : 0;
 
             // Planned percentages based on total quantity

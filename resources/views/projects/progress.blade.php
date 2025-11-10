@@ -211,11 +211,21 @@
                                     </td>
 
                                     <!-- Remaining -->
-                                    <td class="remaining-planned planned-cell">{{ number_format($item->remaining_planned ?? 0, 2) }}</td>
-                                    <td class="remaining-planned-percent planned-cell">{{ $item->remaining_planned_percentage ?? 0 }}%</td>
+                                    <td class="remaining-planned planned-cell">
+                                        <span class="{{ $item->remaining_planned < 0 ? 'text-danger fw-bold' : '' }}">
+                                            {{ number_format($item->remaining_planned ?? 0, 2) }}
+                                        </span>
+                                    </td>
+                                    <td class="remaining-planned-percent planned-cell">
+                                        <span class="{{ $item->remaining_planned_percentage < 0 ? 'text-danger fw-bold' : '' }}">
+                                            {{ $item->remaining_planned_percentage ?? 0 }}%
+                                        </span>
+                                    </td>
                                     <td class="remaining-cell {{ $item->remaining_qty_class }}">
                                         <div class="d-flex align-items-center justify-content-center">
-                                            {{ number_format($item->remaining, 2) }}
+                                            <span class="{{ $item->remaining < 0 ? 'text-danger fw-bold' : '' }}">
+                                                {{ number_format($item->remaining, 2) }}
+                                            </span>
                                             @if ($item->remaining_planned > 0)
                                                 <i class="fas {{ $item->remaining_qty_icon }} {{ $item->remaining_qty_color }} ms-1"></i>
                                             @endif
@@ -223,7 +233,9 @@
                                     </td>
                                     <td class="remaining-cell {{ $item->remaining_qty_class }}">
                                         <div class="d-flex align-items-center justify-content-center">
-                                            {{ $item->remaining_percentage }}%
+                                            <span class="{{ $item->remaining_percentage < 0 ? 'text-danger fw-bold' : '' }}">
+                                                {{ $item->remaining_percentage }}%
+                                            </span>
                                             @if ($item->remaining_planned > 0)
                                                 <i class="fas {{ $item->remaining_qty_icon }} {{ $item->remaining_qty_color }} ms-1"></i>
                                             @endif
