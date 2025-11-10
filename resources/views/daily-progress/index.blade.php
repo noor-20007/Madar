@@ -161,7 +161,7 @@
     }
     
     .completion-badge {
-        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        background: linear-gradient(135deg,rgb(0, 47, 255) 0%,rgb(0, 64, 107) 100%);
         color: white;
         padding: 8px 16px;
         border-radius: 20px;

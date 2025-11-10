@@ -140,11 +140,8 @@ class ProjectController extends Controller
         });
 
         // Calculate overall progress
-        $totalQuantity = $project->items->sum('total_quantity');
-        $completedQuantity = $project->items->sum(function ($item) {
-            return $item->dailyProgress->sum('quantity');
-        });
-        $overallProgress = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100, 1) : 0;
+        // استخدام الدالة الموحدة من Model التي تتعامل بشكل صحيح مع البنود المكررة
+        $overallProgress = $project->overall_progress;
 
         $workItems = WorkItem::with('category')->orderBy('name')->get();
         $employees = $this->employeeRepository->getAll();
@@ -307,21 +304,21 @@ class ProjectController extends Controller
             // Remaining Planned = Total Quantity - Planned Total Quantity (يسمح بالسالب)
             $item->remaining_planned = $item->total_quantity - $item->planned_total_quantity;
 
-            // Percentages - حساب النسب المئوية بناءً على الكميات المخططة
+            // Percentages - حساب النسب المئوية بناءً على إجمالي الكمية (Total Quantity)
             
-            // Previous Actual % = Previous Actual / Previous Planned
-            $item->previous_progress_percentage = $item->planned_until_from_date > 0
-                ? round(($item->previous_progress / $item->planned_until_from_date) * 100, 2)
+            // Previous Actual % = Previous Actual / Total Quantity
+            $item->previous_progress_percentage = $item->total_quantity > 0
+                ? round(($item->previous_progress / $item->total_quantity) * 100, 2)
                 : 0;
 
-            // Current Actual % = Current Actual / Current Planned
-            $item->current_progress_percentage = $item->planned_today > 0
-                ? round(($item->current_progress / $item->planned_today) * 100, 2)
+            // Current Actual % = Current Actual / Total Quantity
+            $item->current_progress_percentage = $item->total_quantity > 0
+                ? round(($item->current_progress / $item->total_quantity) * 100, 2)
                 : 0;
 
-            // Completed Actual % = Total Completed / Planned Total
-            $item->total_completed_percentage = $item->planned_total_quantity > 0
-                ? round(($item->total_completed / $item->planned_total_quantity) * 100, 2)
+            // Completed Actual % = Total Completed / Total Quantity
+            $item->total_completed_percentage = $item->total_quantity > 0
+                ? round(($item->total_completed / $item->total_quantity) * 100, 2)
                 : 0;
 
             // Remaining based on total quantity (يسمح بالسالب)
