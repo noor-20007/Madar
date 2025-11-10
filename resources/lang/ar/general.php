@@ -29,6 +29,7 @@ return [
     'clients' => 'العملاء',
     'work_items' => 'عناصر العمل',
     'daily_progress' => 'التقدم اليومي',
+    'create_daily_progress' => 'إضافة تقدم يومي',
     'progress_report' => 'تقرير التقدم',
     'language' => 'اللغة',
     'arabic' => 'العربية',

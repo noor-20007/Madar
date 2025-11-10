@@ -376,6 +376,7 @@ return [
     'clients' => 'Clients',
     'work_items' => 'Work Items',
     'daily_progress' => 'Daily Progress',
+    'create_daily_progress' => 'Create Daily Progress',
     'progress_report' => 'Progress Report',
     'language' => 'Language',
     'arabic' => 'العربية',

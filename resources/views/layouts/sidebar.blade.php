@@ -40,11 +40,20 @@
                 </li>
             @endcan
 
+            @can('dailyprogress-list')
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('daily-progress.index') ? 'active' : '' }}"
+                        href="{{ route('daily-progress.index') }}" data-title="{{ __('general.daily_progress') }}">
+                        <i class="fas fa-list-alt me-2"></i> <span>{{ __('general.daily_progress') }}</span>
+                    </a>
+                </li>
+            @endcan
+
             @can('dailyprogress-create')
                 <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('daily-progress.*') ? 'active' : '' }}"
-                        href="{{ route('daily-progress.create') }}" data-title="{{ __('general.daily_progress') }}">
-                        <i class="fas fa-calendar-day me-2"></i> <span>{{ __('general.daily_progress') }}</span>
+                    <a class="nav-link {{ request()->routeIs('daily-progress.create') ? 'active' : '' }}"
+                        href="{{ route('daily-progress.create') }}" data-title="{{ __('general.create_daily_progress') }}">
+                        <i class="fas fa-plus-circle me-2"></i> <span>{{ __('general.create_daily_progress') }}</span>
                     </a>
                 </li>
             @endcan

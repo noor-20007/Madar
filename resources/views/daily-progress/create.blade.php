@@ -24,13 +24,81 @@
         border-width: 2px !important;
     }
     
-    .comparison-text-info {
+    .comparison-text {
+        display: block !important;
+        font-size: 0.875rem;
+        font-weight: 500;
+        padding: 8px 12px;
+        border-radius: 6px;
+        margin-top: 8px;
+        animation: fadeIn 0.3s ease-in;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-5px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .text-success {
+        background-color: #d4edda;
+        color: #155724;
+        border-left: 4px solid #28a745;
+    }
+    
+    .text-warning {
+        background-color: #fff3cd;
+        color: #856404;
+        border-left: 4px solid #ffc107;
+    }
+    
+    .text-danger {
+        background-color: #f8d7da;
+        color: #721c24;
+        border-left: 4px solid #dc3545;
+    }
+    
+    .text-info {
+        background-color: #d1ecf1;
+        color: #0c5460;
+        border-left: 4px solid #17a2b8;
+    }
+    
+    .warning-text {
         display: block;
         font-size: 0.875rem;
         font-weight: 500;
-        padding: 5px 8px;
+        padding: 6px 10px;
         border-radius: 4px;
         margin-top: 5px;
+        background-color: #fff3cd;
+        color: #856404;
+        border-left: 3px solid #ffc107;
+    }
+    
+    /* Dark mode support */
+    .dark-mode .text-success {
+        background-color: rgba(40, 167, 69, 0.2);
+        color: #5cb85c;
+    }
+    
+    .dark-mode .text-warning {
+        background-color: rgba(255, 193, 7, 0.2);
+        color: #ffc107;
+    }
+    
+    .dark-mode .text-danger {
+        background-color: rgba(220, 53, 69, 0.2);
+        color: #dc3545;
+    }
+    
+    .dark-mode .text-info {
+        background-color: rgba(23, 162, 184, 0.2);
+        color: #17a2b8;
+    }
+    
+    .dark-mode .warning-text {
+        background-color: rgba(255, 193, 7, 0.2);
+        color: #ffc107;
     }
     
     /* Select2 Custom Styling */
@@ -226,24 +294,28 @@
 @push('scripts')
 <script>
     $(document).ready(function() {
-        // الترجمات
+        // الترجمات والإعدادات
         const translations = {
-            expectedDaily: '{{ __('general.expected_daily') }}',
-            day: '{{ __('general.day') }}'
+            expectedDaily: '{{ __("general.expected_daily") }}',
+            day: '{{ __("general.day") }}'
         };
+        
+        const isArabic = '{{ session("locale", app()->getLocale()) }}' === 'ar';
+        const noResultsText = isArabic ? 'لا توجد نتائج' : 'No results found';
+        const searchingText = isArabic ? 'جاري البحث...' : 'Searching...';
         
         // تهيئة Select2 للمشاريع مع البحث
         $('#project_id').select2({
-            placeholder: '{{ __('general.select_project') }}',
+            placeholder: '{{ __("general.select_project") }}',
             allowClear: true,
             width: '100%',
-            dir: '{{ session('locale', app()->getLocale()) == 'ar' ? 'rtl' : 'ltr' }}',
+            dir: isArabic ? 'rtl' : 'ltr',
             language: {
                 noResults: function() {
-                    return '{{ session('locale', app()->getLocale()) == 'ar' ? 'لا توجد نتائج' : 'No results found' }}';
+                    return noResultsText;
                 },
                 searching: function() {
-                    return '{{ session('locale', app()->getLocale()) == 'ar' ? 'جاري البحث...' : 'Searching...' }}';
+                    return searchingText;
                 }
             },
             minimumResultsForSearch: 0
@@ -293,11 +365,11 @@
                                             data-estimated="${item.estimated_daily_qty || 0}"
                                             data-item-name="${item.work_item.name}"
                                             data-unit="${item.work_item.unit}">
-                                        <small class="text-muted warning-text-${item.id}" style="display:none;">
-                                            <i class="fas fa-exclamation-triangle text-warning"></i>
-                                            تجاوزت الكمية المتبقية
-                                        </small>
-                                        <small class="comparison-text-${item.id}" style="display:none; margin-top: 5px;"></small>
+                                        <div class="warning-text-${item.id} warning-text" style="display:none;">
+                                            <i class="fas fa-exclamation-triangle me-1"></i>
+                                            <strong>تحذير:</strong> تجاوزت الكمية المتبقية
+                                        </div>
+                                        <div class="comparison-text-${item.id} comparison-text" style="display:none;"></div>
                                     </td>
                                 </tr>
                             `;
@@ -319,75 +391,87 @@
                             $(this).removeClass('border-success border-danger border-warning');
                             
                             var hasRemainingWarning = false;
-                            var comparisonType = null;
+
+                            // إخفاء كل الرسائل أولاً
+                            warningText.hide();
+                            comparisonText.hide();
+
+                            // إذا لم يتم إدخال أي قيمة، لا نعرض شيء
+                            if (inputVal === 0) {
+                                return;
+                            }
+
+                            var newRemaining = remaining - inputVal;
 
                             // تحذير الكمية المتبقية (له الأولوية الأعلى)
                             if (inputVal > remaining && remaining > 0) {
                                 $(this).addClass('border-warning');
-                                warningText.show();
+                                warningText.css('display', 'block');
                                 hasRemainingWarning = true;
-                            } else {
-                                warningText.hide();
                             }
 
-                            // المقارنة مع التقدم المتوقع (فقط إذا لم يكن هناك تحذير للكمية المتبقية)
-                            if (inputVal > 0 && estimated > 0) {
+                            // المقارنة مع التقدم المتوقع
+                            if (estimated > 0) {
                                 var difference = inputVal - estimated;
-                                var percentage = ((difference / estimated) * 100).toFixed(1);
+                                var percentage = Math.abs((difference / estimated) * 100).toFixed(0);
+                                var resultHtml = '';
                                 
                                 if (inputVal > estimated) {
                                     // أكبر من المتوقع (جيد)
-                                    comparisonType = 'success';
                                     if (!hasRemainingWarning) {
                                         $(this).addClass('border-success');
                                     }
                                     comparisonText.removeClass('text-danger text-warning').addClass('text-success');
-                                    var newRemaining = remaining - inputVal;
-                                    comparisonText.html(`
-                                        <i class="fas fa-arrow-up"></i>
-                                        الكمية اليومية: ${inputVal.toFixed(2)} - الباقي: ${Math.max(0, newRemaining).toFixed(2)} من ${totalQty.toFixed(2)} ${unit}
-                                    `).show();
+                                    resultHtml = '<i class="fas fa-arrow-up me-1"></i>' +
+                                        '<strong>ممتاز!</strong> تجاوزت الكمية المتوقعة بنسبة ' + percentage + '%' +
+                                        '<br><small>الكمية المُنفَّذة: ' + inputVal.toFixed(2) + ' ' + unit + 
+                                        ' | المتبقي: ' + Math.max(0, newRemaining).toFixed(2) + ' من ' + totalQty.toFixed(2) + ' ' + unit + '</small>';
                                 } else if (inputVal < estimated) {
-                                    var shortfall = ((inputVal / estimated) * 100).toFixed(1);
-                                    var newRemaining = remaining - inputVal;
-                                    if (shortfall < 50) {
+                                    var achievedPercentage = ((inputVal / estimated) * 100).toFixed(0);
+                                    
+                                    if (achievedPercentage < 50) {
                                         // أقل بكثير من المتوقع
-                                        comparisonType = 'danger';
                                         if (!hasRemainingWarning) {
                                             $(this).addClass('border-danger');
                                         }
                                         comparisonText.removeClass('text-success text-warning').addClass('text-danger');
-                                        comparisonText.html(`
-                                            <i class="fas fa-arrow-down"></i>
-                                            الكمية اليومية: ${inputVal.toFixed(2)} - الباقي: ${Math.max(0, newRemaining).toFixed(2)} من ${totalQty.toFixed(2)} ${unit}
-                                        `).show();
+                                        resultHtml = '<i class="fas fa-exclamation-circle me-1"></i>' +
+                                            '<strong>تحذير!</strong> الكمية أقل بكثير من المتوقع (' + achievedPercentage + '% فقط)' +
+                                            '<br><small>الكمية المُنفَّذة: ' + inputVal.toFixed(2) + ' ' + unit + 
+                                            ' | المتوقع: ' + estimated.toFixed(2) + ' ' + unit +
+                                            ' | المتبقي: ' + Math.max(0, newRemaining).toFixed(2) + ' من ' + totalQty.toFixed(2) + ' ' + unit + '</small>';
                                     } else {
                                         // أقل قليلاً من المتوقع
-                                        comparisonType = 'warning';
                                         if (!hasRemainingWarning) {
                                             $(this).addClass('border-warning');
                                         }
                                         comparisonText.removeClass('text-success text-danger').addClass('text-warning');
-                                        comparisonText.html(`
-                                            <i class="fas fa-minus"></i>
-                                            الكمية اليومية: ${inputVal.toFixed(2)} - الباقي: ${Math.max(0, newRemaining).toFixed(2)} من ${totalQty.toFixed(2)} ${unit}
-                                        `).show();
+                                        resultHtml = '<i class="fas fa-info-circle me-1"></i>' +
+                                            '<strong>ملاحظة:</strong> الكمية أقل من المتوقع بـ ' + percentage + '%' +
+                                            '<br><small>الكمية المُنفَّذة: ' + inputVal.toFixed(2) + ' ' + unit + 
+                                            ' | المتوقع: ' + estimated.toFixed(2) + ' ' + unit +
+                                            ' | المتبقي: ' + Math.max(0, newRemaining).toFixed(2) + ' من ' + totalQty.toFixed(2) + ' ' + unit + '</small>';
                                     }
                                 } else {
                                     // مساوي للمتوقع (ممتاز)
-                                    comparisonType = 'success';
-                                    var newRemaining = remaining - inputVal;
                                     if (!hasRemainingWarning) {
                                         $(this).addClass('border-success');
                                     }
                                     comparisonText.removeClass('text-danger text-warning').addClass('text-success');
-                                    comparisonText.html(`
-                                        <i class="fas fa-check-circle"></i>
-                                        الكمية اليومية: ${inputVal.toFixed(2)} - الباقي: ${Math.max(0, newRemaining).toFixed(2)} من ${totalQty.toFixed(2)} ${unit}
-                                    `).show();
+                                    resultHtml = '<i class="fas fa-check-circle me-1"></i>' +
+                                        '<strong>مثالي!</strong> الكمية مطابقة تماماً للمتوقع' +
+                                        '<br><small>الكمية المُنفَّذة: ' + inputVal.toFixed(2) + ' ' + unit + 
+                                        ' | المتبقي: ' + Math.max(0, newRemaining).toFixed(2) + ' من ' + totalQty.toFixed(2) + ' ' + unit + '</small>';
                                 }
-                            } else {
-                                comparisonText.hide();
+                                
+                                comparisonText.html(resultHtml).css('display', 'block');
+                            } else if (inputVal > 0) {
+                                // لا يوجد كمية متوقعة، نعرض فقط معلومات الكمية
+                                comparisonText.removeClass('text-danger text-warning text-success').addClass('text-info');
+                                var infoHtml = '<i class="fas fa-info-circle me-1"></i>' +
+                                    'الكمية المُنفَّذة: ' + inputVal.toFixed(2) + ' ' + unit +
+                                    ' | المتبقي: ' + Math.max(0, newRemaining).toFixed(2) + ' من ' + totalQty.toFixed(2) + ' ' + unit;
+                                comparisonText.html(infoHtml).css('display', 'block');
                             }
                         });
 

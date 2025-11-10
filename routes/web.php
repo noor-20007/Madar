@@ -60,7 +60,6 @@ Route::get('/project-templates/{id}/items', function ($id) {
     return response()->json($template->items);
 });
 Route::resource('project_types', ProjectTypeController::class);
-Route::resource('daily-progress', DailyProgressController::class);
 
 // JSON: جلب بنود القالب للاستخدام في AJAX عند إنشاء مشروع
 Route::get('project-templates/{project_template}/items', [ProjectTemplateController::class, 'items'])
@@ -155,7 +154,7 @@ Route::prefix('projects/{project}')->middleware('auth')->group(function () {
 // Route::post('/employees/{id}/permissions', [EmployeeController::class, 'updatePermissions'])->name('employees.updatePermissions');
 
 // Daily Progress Routes
-Route::resource('daily-progress', DailyProgressController::class)->except(['index', 'show'])->middleware('auth');
+Route::resource('daily-progress', DailyProgressController::class)->except(['show'])->middleware('auth');
 
 // Reports Routes
 Route::get('/progress-report', [App\Http\Controllers\ReportController::class, 'progressReport'])->name('progress.report')->middleware('auth');
