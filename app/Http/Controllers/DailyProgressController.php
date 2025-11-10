@@ -26,7 +26,7 @@ class DailyProgressController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        $query = DailyProgress::with(['project', 'projectItem.workItem', 'employee']);
+        $query = DailyProgress::with(['project', 'projectItem.workItem.category', 'employee']);
 
         // لو الموظف مش أدمن -> يقيد العرض على سجلاته هو فقط
         if (!$user->hasRole('admin') && !$user->hasRole('manager')) {
@@ -62,11 +62,22 @@ class DailyProgressController extends Controller
             $query->where('project_id', $request->project_id);
         }
 
-        $dailyProgress = $query->orderBy('progress_date', 'desc')
-                               ->paginate(10)
-                               ->withQueryString();
+        // جلب البيانات وتجميعها حسب المشروع
+        $allProgress = $query->orderBy('progress_date', 'desc')->get();
+        
+        // تجميع البيانات حسب المشروع مع حساب الإحصائيات
+        $groupedProgress = $allProgress->groupBy('project_id')->map(function ($items) {
+            return [
+                'project' => $items->first()->project,
+                'records' => $items,
+                'total_quantity' => $items->sum('quantity'),
+                'records_count' => $items->count(),
+                'latest_date' => $items->max('progress_date'),
+                'avg_completion' => round($items->avg('completion_percentage'), 2)
+            ];
+        });
 
-        return view('daily-progress.index', compact('dailyProgress', 'projects'));
+        return view('daily-progress.index', compact('groupedProgress', 'projects'));
     }
 
 
