@@ -173,10 +173,24 @@ class ProjectController extends Controller
             // Cache key based on project and dates
             $cacheKey = "project_progress_{$project->id}_{$fromDate}_{$toDate}";
 
+            // Store cache key for later clearing
+            $cacheKeys = Cache::get('project_progress_cache_keys', []);
+            if (!in_array($cacheKey, $cacheKeys)) {
+                $cacheKeys[] = $cacheKey;
+                Cache::put('project_progress_cache_keys', $cacheKeys, now()->addDays(7));
+            }
+
             // Try to get from cache, otherwise calculate
             $data = Cache::remember($cacheKey, now()->addMinutes(30), function () use ($project, $fromDate, $toDate) {
                 return $this->calculateProjectProgress($project, $fromDate, $toDate);
             });
+
+            // Apply filters (after cache)
+            $filteredProject = $this->applyFilters($data['project'], $request);
+            $data['project'] = $filteredProject;
+
+            // Get categories for filter dropdown
+            $data['categories'] = \App\Models\WorkItemCategory::orderBy('name')->get();
 
             return view('projects.progress', $data);
 
@@ -202,7 +216,7 @@ class ProjectController extends Controller
         $project->load([
             'client',
             'items' => function ($query) {
-                $query->with('workItem');
+                $query->with('workItem.category');
             }
         ]);
 
@@ -230,7 +244,7 @@ class ProjectController extends Controller
         $todayObj = Carbon::today();
 
         // Attach progress data and calculate all metrics for each item
-        $project->items->each(function ($item) use ($progressData, $projectStartDate, $projectEndDate, $fromDateObj, $toDateObj, $todayObj) {
+        $project->items->each(function ($item) use ($project, $progressData, $projectStartDate, $projectEndDate, $fromDateObj, $toDateObj, $todayObj) {
             $progress = $progressData->get($item->id);
 
             // Progress quantities
@@ -245,37 +259,82 @@ class ProjectController extends Controller
             $itemEndDate = $item->end_date ? Carbon::parse($item->end_date) : $projectEndDate;
             
             // Planned calculations
+            // استخدام estimated_daily_qty من قاعدة البيانات فقط
             $totalItemDays = max($itemStartDate->diffInDays($itemEndDate) + 1, 1);
-            $dailyPlannedQuantity = $item->total_quantity / $totalItemDays;
+            $dailyPlannedQuantity = $item->estimated_daily_qty ?? 0;
 
-            $daysUntilFromDate = max($itemStartDate->diffInDays($fromDateObj) + 1, 0);
-            $item->planned_until_from_date = min($daysUntilFromDate * $dailyPlannedQuantity, $item->total_quantity);
-
-            $item->planned_today = 0;
-            if ($todayObj->between($fromDateObj, $toDateObj) && $todayObj->between($itemStartDate, $itemEndDate)) {
-                $item->planned_today = $dailyPlannedQuantity;
+            // Get weekly holidays from project (e.g., "5,6" for Friday and Saturday)
+            $weeklyHolidays = $project->weekly_holidays 
+                ? explode(',', $project->weekly_holidays) 
+                : [];
+            
+            // Previous Planned = (عدد أيام العمل من بداية Item إلى أمس) × estimated_daily_qty
+            $yesterdayObj = $todayObj->copy()->subDay();
+            
+            // إذا كان أمس قبل بداية المهمة، Previous Planned = 0
+            if ($yesterdayObj->lt($itemStartDate)) {
+                $item->planned_until_from_date = 0;
+            } else {
+                $workingDaysUntilYesterday = $this->calculateWorkingDays($itemStartDate, $yesterdayObj, $weeklyHolidays);
+                $item->planned_until_from_date = $dailyPlannedQuantity > 0 
+                    ? min($workingDaysUntilYesterday * $dailyPlannedQuantity, $item->total_quantity) 
+                    : 0;
             }
 
-            $daysUntilToDate = min($itemStartDate->diffInDays($toDateObj) + 1, $totalItemDays);
-            $item->planned_total_quantity = min($daysUntilToDate * $dailyPlannedQuantity, $item->total_quantity);
-
-            // Percentages
-            $item->previous_progress_percentage = $item->total_quantity > 0
-                ? min(round(($item->previous_progress / $item->total_quantity) * 100, 2), 100)
+            // Current Planned: استخدام estimated_daily_qty من قاعدة البيانات فقط
+            // تحقق إذا كان اليوم يوم عمل أم عطلة، وإذا كان اليوم بعد start_date
+            $isWorkingDay = !in_array($todayObj->dayOfWeek, $weeklyHolidays);
+            $isAfterStartDate = $todayObj->gte($itemStartDate);
+            $isBeforeEndDate = $todayObj->lte($itemEndDate);
+            
+            // Current Planned = 0 إذا كان اليوم إجازة أو قبل البداية أو بعد النهاية
+            $item->planned_today = ($isWorkingDay && $isAfterStartDate && $isBeforeEndDate) 
+                ? $dailyPlannedQuantity 
                 : 0;
 
-            $item->current_progress_percentage = $item->total_quantity > 0
-                ? min(round(($item->current_progress / $item->total_quantity) * 100, 2), 100)
+            // Completed Planned: حساب عدد أيام العمل حتى to_date
+            // إذا كان to_date قبل بداية المهمة، Completed Planned = 0
+            if ($toDateObj->lt($itemStartDate)) {
+                $item->planned_total_quantity = 0;
+            } else {
+                $workingDaysUntilToDate = $this->calculateWorkingDays($itemStartDate, $toDateObj, $weeklyHolidays);
+                $item->planned_total_quantity = $dailyPlannedQuantity > 0 
+                    ? min($workingDaysUntilToDate * $dailyPlannedQuantity, $item->total_quantity) 
+                    : 0;
+            }
+
+            // Remaining Planned: حساب الكمية المخططة المتبقية
+            // Remaining Planned = Total Quantity - Planned Total Quantity
+            $item->remaining_planned = max($item->total_quantity - $item->planned_total_quantity, 0);
+
+            // Percentages - حساب النسب المئوية بناءً على الكميات المخططة
+            
+            // Previous Actual % = Previous Actual / Previous Planned
+            $item->previous_progress_percentage = $item->planned_until_from_date > 0
+                ? round(($item->previous_progress / $item->planned_until_from_date) * 100, 2)
                 : 0;
 
-            $item->total_completed_percentage = $item->total_quantity > 0
-                ? min(round(($item->total_completed / $item->total_quantity) * 100, 2), 100)
+            // Current Actual % = Current Actual / Current Planned
+            $item->current_progress_percentage = $item->planned_today > 0
+                ? round(($item->current_progress / $item->planned_today) * 100, 2)
                 : 0;
 
+            // Completed Actual % = Total Completed / Planned Total
+            $item->total_completed_percentage = $item->planned_total_quantity > 0
+                ? round(($item->total_completed / $item->planned_total_quantity) * 100, 2)
+                : 0;
+
+            // Remaining based on total quantity
             $item->remaining_percentage = $item->total_quantity > 0
                 ? max(round(($item->remaining / $item->total_quantity) * 100, 2), 0)
                 : 0;
 
+            // Remaining Planned Percentage
+            $item->remaining_planned_percentage = $item->total_quantity > 0
+                ? max(round(($item->remaining_planned / $item->total_quantity) * 100, 2), 0)
+                : 0;
+
+            // Planned percentages based on total quantity
             $item->planned_until_from_date_percentage = $item->total_quantity > 0
                 ? min(round(($item->planned_until_from_date / $item->total_quantity) * 100, 2), 100)
                 : 0;
@@ -288,7 +347,26 @@ class ProjectController extends Controller
                 ? min(round(($item->planned_total_quantity / $item->total_quantity) * 100, 2), 100)
                 : 0;
 
-            // Performance comparison
+            // Performance comparison - Previous
+            $item->previous_qty_class = match (true) {
+                $item->previous_progress > $item->planned_until_from_date => 'above-expected',
+                $item->previous_progress < $item->planned_until_from_date => 'below-expected',
+                default => 'equal-expected',
+            };
+
+            $item->previous_qty_icon = match (true) {
+                $item->previous_progress > $item->planned_until_from_date => 'fa-arrow-up',
+                $item->previous_progress < $item->planned_until_from_date => 'fa-arrow-down',
+                default => 'fa-equals',
+            };
+
+            $item->previous_qty_color = match (true) {
+                $item->previous_progress > $item->planned_until_from_date => 'text-success',
+                $item->previous_progress < $item->planned_until_from_date => 'text-danger',
+                default => 'text-warning',
+            };
+
+            // Performance comparison - Current
             $item->current_qty_class = match (true) {
                 $item->current_progress > $item->planned_today => 'above-expected',
                 $item->current_progress < $item->planned_today => 'below-expected',
@@ -306,6 +384,44 @@ class ProjectController extends Controller
                 $item->current_progress < $item->planned_today => 'text-danger',
                 default => 'text-warning',
             };
+
+            // Performance comparison - Completed
+            $item->completed_qty_class = match (true) {
+                $item->total_completed > $item->planned_total_quantity => 'above-expected',
+                $item->total_completed < $item->planned_total_quantity => 'below-expected',
+                default => 'equal-expected',
+            };
+
+            $item->completed_qty_icon = match (true) {
+                $item->total_completed > $item->planned_total_quantity => 'fa-arrow-up',
+                $item->total_completed < $item->planned_total_quantity => 'fa-arrow-down',
+                default => 'fa-equals',
+            };
+
+            $item->completed_qty_color = match (true) {
+                $item->total_completed > $item->planned_total_quantity => 'text-success',
+                $item->total_completed < $item->planned_total_quantity => 'text-danger',
+                default => 'text-warning',
+            };
+
+            // Performance comparison - Remaining
+            $item->remaining_qty_class = match (true) {
+                $item->remaining < $item->remaining_planned => 'above-expected', // أقل متبقي = أفضل
+                $item->remaining > $item->remaining_planned => 'below-expected', // أكثر متبقي = أسوأ
+                default => 'equal-expected',
+            };
+
+            $item->remaining_qty_icon = match (true) {
+                $item->remaining < $item->remaining_planned => 'fa-arrow-up',
+                $item->remaining > $item->remaining_planned => 'fa-arrow-down',
+                default => 'fa-equals',
+            };
+
+            $item->remaining_qty_color = match (true) {
+                $item->remaining < $item->remaining_planned => 'text-success',
+                $item->remaining > $item->remaining_planned => 'text-danger',
+                default => 'text-warning',
+            };
         });
 
         // Calculate overall project progress
@@ -315,12 +431,17 @@ class ProjectController extends Controller
             ? min(round(($totalCompletedQuantity / $totalProjectQuantity) * 100, 2), 100)
             : 0;
 
+        // Check if today is a holiday
+        $weeklyHolidays = $project->weekly_holidays ? explode(',', $project->weekly_holidays) : [];
+        $isTodayHoliday = in_array(Carbon::today()->dayOfWeek, $weeklyHolidays);
+
         return [
             'project' => $project,
             'projectProgress' => $projectProgress,
             'fromDate' => $fromDate,
             'toDate' => $toDate,
             'projectStartDate' => $projectStartDate,
+            'isTodayHoliday' => $isTodayHoliday,
             'projectEndDate' => $projectEndDate,
         ];
     }
@@ -393,6 +514,16 @@ class ProjectController extends Controller
             ]);
             
             $this->projectService->updateProject($project, $validated);
+
+            // Clear progress report cache after updating project
+            Cache::forget("project_progress_{$project->id}_*");
+            // Clear all cache keys for this project (for any date range)
+            $cacheKeys = Cache::get('project_progress_cache_keys', []);
+            foreach ($cacheKeys as $key) {
+                if (str_contains($key, "project_progress_{$project->id}_")) {
+                    Cache::forget($key);
+                }
+            }
 
             $message = !empty($validated['save_as_draft'])
                 ? __('general.draft_updated_successfully')
@@ -700,5 +831,74 @@ class ProjectController extends Controller
 
         // الحالة الافتراضية
         return 'pending';
+    }
+
+    /**
+     * حساب عدد أيام العمل الفعلية بين تاريخين (مع استثناء العطلات الأسبوعية)
+     * 
+     * @param Carbon $startDate
+     * @param Carbon $endDate
+     * @param array $weeklyHolidays (e.g., [5, 6] for Friday and Saturday)
+     * @return int
+     */
+    private function calculateWorkingDays($startDate, $endDate, array $weeklyHolidays = []): int
+    {
+        if ($startDate->gt($endDate)) {
+            return 0;
+        }
+
+        $workingDays = 0;
+        $currentDate = $startDate->copy();
+
+        while ($currentDate->lte($endDate)) {
+            // إذا كان اليوم ليس ضمن العطلات الأسبوعية، احسبه كيوم عمل
+            if (!in_array($currentDate->dayOfWeek, $weeklyHolidays)) {
+                $workingDays++;
+            }
+            $currentDate->addDay();
+        }
+
+        return $workingDays;
+    }
+
+    /**
+     * تطبيق الفلاتر على عناصر المشروع
+     */
+    private function applyFilters($project, $request)
+    {
+        $items = $project->items;
+
+        // Filter by category
+        if ($request->filled('category_id')) {
+            $items = $items->filter(function ($item) use ($request) {
+                return $item->workItem && $item->workItem->category_id == $request->category_id;
+            });
+        }
+
+        // Filter by performance status
+        if ($request->filled('performance')) {
+            $performanceFilter = $request->performance;
+            $items = $items->filter(function ($item) use ($performanceFilter) {
+                $status = match (true) {
+                    $item->current_progress > $item->planned_today => 'above',
+                    $item->current_progress < $item->planned_today => 'below',
+                    default => 'equal',
+                };
+                return $status === $performanceFilter;
+            });
+        }
+
+        // Filter by search (item name)
+        if ($request->filled('search')) {
+            $search = strtolower($request->search);
+            $items = $items->filter(function ($item) use ($search) {
+                return $item->workItem && str_contains(strtolower($item->workItem->name), $search);
+            });
+        }
+
+        // Update the project items with filtered collection
+        $project->setRelation('items', $items->values());
+
+        return $project;
     }
 }

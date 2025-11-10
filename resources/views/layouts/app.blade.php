@@ -267,6 +267,28 @@
             }
         }
 
+        /* Print Styles - Hide navbar and sidebar */
+        @media print {
+            .navbar,
+            .sidebar,
+            nav,
+            .breadcrumb-wrapper {
+                display: none !important;
+            }
+            
+            .main-content {
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            
+            .container-fluid {
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+        }
+
     </style>
 </head>
 <body >

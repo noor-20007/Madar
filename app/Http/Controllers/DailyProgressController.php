@@ -8,6 +8,7 @@ use App\Models\ProjectItem;
 use App\Models\Employee;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class DailyProgressController extends Controller
@@ -29,13 +30,21 @@ class DailyProgressController extends Controller
 
         // لو الموظف مش أدمن -> يقيد العرض على سجلاته هو فقط
         if (!$user->hasRole('admin') && !$user->hasRole('manager')) {
-            // استخدام user_id كـ employee_id
-            $query->where('employee_id', $user->id);
+            // الحصول على employee_id من جدول employees
+            $employee = Employee::where('user_id', $user->id)->first();
             
-            // جلب المشاريع المرتبطة بالمستخدم
-            $projects = Project::whereHas('employees', function ($q) use ($user) {
-                $q->where('employee_id', $user->id);
-            })->select('id', 'name')->get();
+            if ($employee) {
+                $query->where('employee_id', $employee->id);
+                
+                // جلب المشاريع المرتبطة بالموظف
+                $projects = Project::whereHas('employees', function ($q) use ($employee) {
+                    $q->where('employee_id', $employee->id);
+                })->select('id', 'name')->get();
+            } else {
+                // إذا لم يكن له سجل موظف، عرض قائمة فارغة
+                $projects = collect([]);
+                $query->whereRaw('1 = 0'); // لن يعرض أي نتائج
+            }
         } else {
             // الأدمن والمدير يشوفوا كل المشاريع
             $projects = Project::select('id', 'name')->get();
@@ -72,13 +81,20 @@ class DailyProgressController extends Controller
                 ->select('id', 'name')
                 ->get();
         } else {
-
-            $projects = Project::whereHas('employees', function ($query) use ($user) {
-                    $query->where('employee_id', $user->id);
-                })
-                ->where('status', '!=', 'completed')
-                ->select('id', 'name')
-                ->get();
+            // الحصول على employee_id من جدول employees
+            $employee = Employee::where('user_id', $user->id)->first();
+            
+            if ($employee) {
+                $projects = Project::whereHas('employees', function ($query) use ($employee) {
+                        $query->where('employee_id', $employee->id);
+                    })
+                    ->where('status', '!=', 'completed')
+                    ->select('id', 'name')
+                    ->get();
+            } else {
+                // إذا لم يكن له سجل موظف، عرض قائمة فارغة
+                $projects = collect([]);
+            }
         }
 
         // معاملات إضافية من URL (للربط مع مخطط جانت)
@@ -108,8 +124,16 @@ public function store(Request $request)
         'notes'        => 'nullable|string'
     ]);
 
-    // استخدام user_id مباشرة كـ employee_id
-    $employeeId = Auth::id();
+    // الحصول على employee_id من جدول employees بناءً على user_id
+    $employee = Employee::where('user_id', Auth::id())->first();
+    
+    if (!$employee) {
+        return back()
+            ->withInput()
+            ->withErrors(['error' => 'لا يوجد موظف مرتبط بحسابك. يرجى التواصل مع المسؤول.']);
+    }
+    
+    $employeeId = $employee->id;
 
     try {
         DB::beginTransaction();
@@ -167,6 +191,9 @@ public function store(Request $request)
         $this->updateProjectStatus($project->id);
 
         DB::commit();
+
+        // Clear progress report cache after adding daily progress
+        $this->clearProjectProgressCache($project->id);
 
         $successMessage = 'تم تسجيل التقدم اليومي بنجاح';
 
@@ -275,6 +302,9 @@ public function update(Request $request, DailyProgress $dailyProgress)
 
         DB::commit();
 
+        // Clear progress report cache after updating daily progress
+        $this->clearProjectProgressCache($item->project_id);
+
         $successMessage = 'تم تحديث التقدم اليومي بنجاح';
 
         // إضافة التحذير إذا وُجد
@@ -322,6 +352,9 @@ public function update(Request $request, DailyProgress $dailyProgress)
             $this->updateProjectStatus($item->project_id);
 
             DB::commit();
+
+            // Clear progress report cache after deleting daily progress
+            $this->clearProjectProgressCache($item->project_id);
 
             return redirect()->route('daily-progress.index')
                 ->with('success', 'تم حذف التسجيل اليومي بنجاح');
@@ -375,6 +408,19 @@ public function update(Request $request, DailyProgress $dailyProgress)
             $project->update(['status' => 'active']);
         } else {
             $project->update(['status' => 'pending']);
+        }
+    }
+
+    /**
+     * Clear progress report cache for a project
+     */
+    private function clearProjectProgressCache($projectId)
+    {
+        $cacheKeys = Cache::get('project_progress_cache_keys', []);
+        foreach ($cacheKeys as $key) {
+            if (str_contains($key, "project_progress_{$projectId}_")) {
+                Cache::forget($key);
+            }
         }
     }
 }
