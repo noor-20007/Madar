@@ -100,6 +100,23 @@ class Project extends Model
     }
 
     /**
+     * Calculate overall project progress percentage
+     * يحسب نسبة الإنجاز الإجمالية للمشروع بناءً على completed_quantity
+     * يتعامل بشكل صحيح مع البنود المكررة (كل بند له project_item_id منفصل)
+     */
+    public function getOverallProgressAttribute()
+    {
+        $totalQuantity = $this->items->sum('total_quantity');
+        $completedQuantity = $this->items->sum('completed_quantity');
+
+        if ($totalQuantity <= 0) {
+            return 0;
+        }
+
+        return round(($completedQuantity / $totalQuantity) * 100, 1);
+    }
+
+    /**
      * Scope for active projects
      */
     public function scopeActive($query)

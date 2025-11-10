@@ -57,15 +57,10 @@ public function index(Request $request)
     }
 
     // جلب المشاريع مع حساب التقدم
-    $projects = $query->with(['items', 'dailyProgress'])->get()->map(function ($project) {
-        $totalQuantity = $project->items->sum('total_quantity');
-        $completedQuantity = $project->dailyProgress->sum('quantity');
-
-        $project->progress = $totalQuantity > 0
-            ? round(($completedQuantity / $totalQuantity) * 100)
-            : 0;
-
-        $project->total_quantity = $totalQuantity;
+    // استخدام الدالة الموحدة من Project Model
+    $projects = $query->with(['items'])->get()->map(function ($project) {
+        $project->progress = $project->overall_progress;
+        $project->total_quantity = $project->items->sum('total_quantity');
         return $project;
     });
 
@@ -217,7 +212,8 @@ private function getProjectStatusData($query = null)
     private function calculateOverallProgress()
     {
         $totalQuantity = ProjectItem::sum('total_quantity');
-        $completedQuantity = DailyProgress::sum('quantity');
+        // استخدام completed_quantity المخزن بدلاً من إعادة الحساب من daily_progress
+        $completedQuantity = ProjectItem::sum('completed_quantity');
 
         return $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100) : 0;
     }
@@ -231,9 +227,10 @@ private function getProjectStatusData($query = null)
         $totalQuantity = $projects->sum('total_quantity');
         $completedQuantity = 0;
         
+        // استخدام completed_quantity المخزن من البنود بدلاً من daily_progress
         foreach ($projects as $project) {
-            if ($project->dailyProgress) {
-                $completedQuantity += $project->dailyProgress->sum('quantity');
+            if ($project->items) {
+                $completedQuantity += $project->items->sum('completed_quantity');
             }
         }
 
