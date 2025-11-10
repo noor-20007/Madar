@@ -37,16 +37,46 @@
 
         <!-- Filter Form -->
         <form method="GET" action="{{ route('projects.progress', $project->id) }}"
-            class="row g-2 align-items-end mb-4 no-print">
+            class="row g-3 align-items-end mb-4 no-print">
+            
+            <!-- Hidden Date Inputs (to preserve date filtering) -->
+            <input type="hidden" name="from_date" value="{{ request('from_date', $fromDate) }}">
+            <input type="hidden" name="to_date" value="{{ request('to_date', $toDate) }}">
+
+            <!-- Category Filter -->
             <div class="col-md-3">
-                <label class="form-label fw-semibold">{{ __('general.from_date') }}</label>
-                <input type="date" name="from_date" class="form-control" value="{{ request('from_date', $fromDate) }}">
+                <label class="form-label fw-semibold">{{ __('general.category') }}</label>
+                <select name="category_id" class="form-select">
+                    <option value="">{{ __('general.all') }}</option>
+                    @foreach($categories ?? [] as $category)
+                        <option value="{{ $category->id }}" {{ request('category_id') == $category->id ? 'selected' : '' }}>
+                            {{ $category->name }}
+                        </option>
+                    @endforeach
+                </select>
             </div>
+
+            <!-- Status Filter -->
             <div class="col-md-3">
-                <label class="form-label fw-semibold">{{ __('general.to_date') }}</label>
-                <input type="date" name="to_date" class="form-control" value="{{ request('to_date', $toDate) }}">
+                <label class="form-label fw-semibold">{{ __('general.performance') }}</label>
+                <select name="performance" class="form-select">
+                    <option value="">{{ __('general.all') }}</option>
+                    <option value="above" {{ request('performance') == 'above' ? 'selected' : '' }}>{{ __('general.above_expected') }}</option>
+                    <option value="equal" {{ request('performance') == 'equal' ? 'selected' : '' }}>{{ __('general.equal_expected') }}</option>
+                    <option value="below" {{ request('performance') == 'below' ? 'selected' : '' }}>{{ __('general.below_expected') }}</option>
+                </select>
             </div>
-            <div class="col-md-2 d-flex gap-2">
+
+            <!-- Search Filter -->
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">{{ __('general.search') }}</label>
+                <input type="text" name="search" class="form-control" 
+                       placeholder="{{ __('general.item_name') }}" 
+                       value="{{ request('search') }}">
+            </div>
+
+            <!-- Buttons -->
+            <div class="col-md-3 d-flex gap-2">
                 <button type="submit" class="btn btn-primary">
                     <i class="fas fa-filter me-1"></i>{{ __('general.filter') }}
                 </button>
@@ -56,65 +86,16 @@
             </div>
         </form>
 
-        <!-- Working Zone -->
-        <div class="working-zone-display no-print mb-4 p-3 border rounded">
-            <i class="fas fa-map-marker-alt me-2"></i>
-            <strong>{{ __('general.working_zone') }}:</strong> {{ $project->working_zone ?? __('general.all') }}
-        </div>
 
-        <!-- Report Period -->
-        <div class="alert alert-info no-print mb-4">
-            <i class="fas fa-calendar-alt me-2"></i>
-            <strong>{{ __('general.report_period') }}:</strong>
-            {{ \Carbon\Carbon::parse($fromDate)->format('d-M-Y') }}
-            {{ __('general.to') }}
-            {{ \Carbon\Carbon::parse($toDate)->format('d-M-Y') }}
-        </div>
+
+  
 
         <!-- Print Header (Only visible when printing) -->
-        <div class="print-only mb-4">
-            <div class="text-center">
-                <h2 class="mb-2">{{ __('general.progress_report') }}</h2>
-                <h4 class="text-muted mb-3">{{ $project->name }}</h4>
-                <p><strong>{{ __('general.working_zone') }}:</strong> {{ $project->working_zone ?? __('general.all') }}
-                </p>
-                <p><strong>{{ __('general.report_period') }}:</strong>
-                    {{ \Carbon\Carbon::parse($fromDate)->format('d-M-Y') }} {{ __('general.to') }}
-                    {{ \Carbon\Carbon::parse($toDate)->format('d-M-Y') }}</p>
-                <p><strong>{{ __('general.print_date') }}:</strong> {{ \Carbon\Carbon::now()->format('d-M-Y H:i') }}</p>
-            </div>
-            <hr>
+        <div class="print-only mb-3">
+            <h3 class="text-center mb-3">{{ $project->name }}</h3>
         </div>
 
-        <!-- Performance Indicators -->
-        <div class="row no-print mb-4">
-            <div class="col-md-12">
-                <div class="card">
-                    <div class="card-header">
-                        <h5 class="card-title">{{ __('general.performance_indicators') }}</h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="d-flex gap-4">
-                            <div class="d-flex align-items-center">
-                                <span class="key-color me-2" style="background-color: #dcfce7;"></span>
-                                <span>{{ __('general.above_expected') }}</span>
-                                <i class="fas fa-arrow-up text-success ms-2"></i>
-                            </div>
-                            <div class="d-flex align-items-center">
-                                <span class="key-color me-2" style="background-color: #fee2e2;"></span>
-                                <span>{{ __('general.below_expected') }}</span>
-                                <i class="fas fa-arrow-down text-danger ms-2"></i>
-                            </div>
-                            <div class="d-flex align-items-center">
-                                <span class="key-color me-2" style="background-color: #fef3c7;"></span>
-                                <span>{{ __('general.equal_expected') }}</span>
-                                <i class="fas fa-equals text-warning ms-2"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+
 
         <!-- Progress Table -->
         <div class="card printable-area">
@@ -128,10 +109,16 @@
                                 <th rowspan="2" class="totalQty-header">{{ __('general.total_quantity') }}</th>
                                 <th rowspan="2" class="unit-header">{{ __('general.unit') }}</th>
                                 <th colspan="4" class="prev-header">{{ __('general.previous') }}</th>
-                                <th colspan="4" class="curr-header">{{ __('general.current') }}</th>
+                                <th colspan="4" class="curr-header">
+                                    {{ __('general.current') }}
+                                    @if ($isTodayHoliday ?? false)
+                                        <span class="badge bg-danger ms-2" style="font-size: 0.75rem;">OFF</span>
+                                    @endif
+                                </th>
                                 <th colspan="4" class="comp-header">{{ __('general.completed') }}</th>
-                                <th colspan="2" class="remaining-header">{{ __('general.remaining') }}</th>
-                                <th rowspan="2" class="target-header">{{ __('general.target_completion_date') }}</th>
+                                <th colspan="4" class="remaining-header">{{ __('general.remaining') }}</th>
+                                <th rowspan="2" class="start-date-header">{{ __('start_date') }}</th>
+                                <th rowspan="2" class="target-header">{{ __('end_date') }}</th>
                             </tr>
                             <tr class="table-header">
                                 <th class="planned-cell">{{ __('general.planned_qty') }}</th>
@@ -149,6 +136,8 @@
                                 <th class="actual-cell">{{ __('general.actual_qty') }}</th>
                                 <th class="actual-cell">{{ __('general.actual_percent') }}</th>
 
+                                <th class="planned-cell">{{ __('general.planned_qty') }}</th>
+                                <th class="planned-cell">{{ __('general.planned_percent') }}</th>
                                 <th class="remaining-cell">{{ __('general.qty_remaining') }}</th>
                                 <th class="remaining-cell">{{ __('general.percent_remaining') }}</th>
                             </tr>
@@ -164,8 +153,22 @@
                                     <!-- Previous -->
                                     <td class="prev-planned planned-cell">{{ number_format($item->planned_until_from_date, 2) }}</td>
                                     <td class="prev-planned-percent planned-cell">{{ $item->planned_until_from_date_percentage }}%</td>
-                                    <td class="prev-actual actual-cell">{{ number_format($item->previous_progress, 2) }}</td>
-                                    <td class="prev-actual actual-cell">{{ $item->previous_progress_percentage }}%</td>
+                                    <td class="prev-actual actual-cell {{ $item->previous_qty_class }}">
+                                        <div class="d-flex align-items-center justify-content-center">
+                                            {{ number_format($item->previous_progress, 2) }}
+                                            @if ($item->planned_until_from_date > 0)
+                                                <i class="fas {{ $item->previous_qty_icon }} {{ $item->previous_qty_color }} ms-1"></i>
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td class="prev-actual actual-cell {{ $item->previous_qty_class }}">
+                                        <div class="d-flex align-items-center justify-content-center">
+                                            {{ $item->previous_progress_percentage }}%
+                                            @if ($item->planned_until_from_date > 0)
+                                                <i class="fas {{ $item->previous_qty_icon }} {{ $item->previous_qty_color }} ms-1"></i>
+                                            @endif
+                                        </div>
+                                    </td>
 
                                     <!-- Current -->
                                     <td class="curr-planned planned-cell">{{ number_format($item->planned_today, 2) }}</td>
@@ -190,12 +193,51 @@
                                     <!-- Completed -->
                                     <td class="comp-planned planned-cell">{{ number_format($item->planned_total_quantity, 2) }}</td>
                                     <td class="comp-planned-percent planned-cell">{{ $item->planned_total_percentage }}%</td>
-                                    <td class="comp-actual actual-cell">{{ number_format($item->total_completed, 2) }}</td>
-                                    <td class="comp-actual actual-cell">{{ $item->total_completed_percentage }}%</td>
+                                    <td class="comp-actual actual-cell {{ $item->completed_qty_class }}">
+                                        <div class="d-flex align-items-center justify-content-center">
+                                            {{ number_format($item->total_completed, 2) }}
+                                            @if ($item->planned_total_quantity > 0)
+                                                <i class="fas {{ $item->completed_qty_icon }} {{ $item->completed_qty_color }} ms-1"></i>
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td class="comp-actual actual-cell {{ $item->completed_qty_class }}">
+                                        <div class="d-flex align-items-center justify-content-center">
+                                            {{ $item->total_completed_percentage }}%
+                                            @if ($item->planned_total_quantity > 0)
+                                                <i class="fas {{ $item->completed_qty_icon }} {{ $item->completed_qty_color }} ms-1"></i>
+                                            @endif
+                                        </div>
+                                    </td>
 
                                     <!-- Remaining -->
-                                    <td class="remaining-cell">{{ number_format($item->remaining, 2) }}</td>
-                                    <td class="remaining-cell">{{ $item->remaining_percentage }}%</td>
+                                    <td class="remaining-planned planned-cell">{{ number_format($item->remaining_planned ?? 0, 2) }}</td>
+                                    <td class="remaining-planned-percent planned-cell">{{ $item->remaining_planned_percentage ?? 0 }}%</td>
+                                    <td class="remaining-cell {{ $item->remaining_qty_class }}">
+                                        <div class="d-flex align-items-center justify-content-center">
+                                            {{ number_format($item->remaining, 2) }}
+                                            @if ($item->remaining_planned > 0)
+                                                <i class="fas {{ $item->remaining_qty_icon }} {{ $item->remaining_qty_color }} ms-1"></i>
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td class="remaining-cell {{ $item->remaining_qty_class }}">
+                                        <div class="d-flex align-items-center justify-content-center">
+                                            {{ $item->remaining_percentage }}%
+                                            @if ($item->remaining_planned > 0)
+                                                <i class="fas {{ $item->remaining_qty_icon }} {{ $item->remaining_qty_color }} ms-1"></i>
+                                            @endif
+                                        </div>
+                                    </td>
+
+                                    <!-- Start Date -->
+                                    <td class="start-date-cell">
+                                        @if ($item->start_date)
+                                            {{ \Carbon\Carbon::parse($item->start_date)->format('d-M-y') }}
+                                        @else
+                                            {{ __('general.na') }}
+                                        @endif
+                                    </td>
 
                                     <!-- Target Date -->
                                     <td class="target-date-cell">
@@ -248,6 +290,9 @@
                                         class="form-control form-control-color p-0"></td>
                             </tr>
                             <tr>
+                                <td><label>{{ __('general.start_date') }}</label></td>
+                                <td><input type="color" id="startDateHeaderColor" value="#34d399"
+                                        class="form-control form-control-color p-0"></td>
                                 <td><label>{{ __('general.target_header') }}</label></td>
                                 <td><input type="color" id="targetHeaderColor" value="#f472b6"
                                         class="form-control form-control-color p-0"></td>
@@ -289,6 +334,11 @@
                                 <td><label>{{ __('general.remaining_cell') }}</label></td>
                                 <td><input type="color" id="remainingColor" value="#f3f4f6"
                                         class="form-control form-control-color p-0"></td>
+                                <td><label>{{ __('general.start_date') }}</label></td>
+                                <td><input type="color" id="startDateColor" value="#d1fae5"
+                                        class="form-control form-control-color p-0"></td>
+                            </tr>
+                            <tr>
                                 <td><label>{{ __('general.target_cell') }}</label></td>
                                 <td><input type="color" id="targetColor" value="#fde68a"
                                         class="form-control form-control-color p-0"></td>
@@ -304,17 +354,23 @@
     <style>
         /* Print Styles */
         @media print {
+            @page {
+                size: A4 landscape;
+                margin: 10mm;
+            }
+
             body {
                 margin: 0;
                 padding: 0;
-                font-size: 10px;
-                line-height: 1.2;
+                font-size: 8px;
+                line-height: 1;
                 width: 100%;
             }
 
             .container-fluid {
                 width: 100%;
-                padding: 0 5px;
+                max-width: 100%;
+                padding: 0;
                 margin: 0;
             }
 
@@ -326,19 +382,28 @@
                 display: block !important;
             }
 
+            .print-only h3 {
+                font-size: 14px;
+                margin-bottom: 10px;
+                font-weight: bold;
+            }
+
             .progress-table {
                 width: 100% !important;
-                font-size: 8px !important;
+                font-size: 6px !important;
                 page-break-inside: auto;
                 border-collapse: collapse;
+                table-layout: auto;
             }
 
             .progress-table th,
             .progress-table td {
-                padding: 3px 2px !important;
-                border: 1px solid #000 !important;
+                padding: 2px 1px !important;
+                border: 0.5px solid #000 !important;
                 text-align: center;
                 word-wrap: break-word;
+                white-space: normal;
+                overflow-wrap: break-word;
             }
 
             .progress-table thead {
@@ -355,6 +420,10 @@
                 box-shadow: none !important;
                 margin: 0;
                 padding: 0;
+            }
+
+            .card-body {
+                padding: 0 !important;
             }
 
             .printable-area {
@@ -397,29 +466,6 @@
                 box-shadow: none !important;
             }
 
-            /* تنسيق للعناوين عند الطباعة */
-            .print-header {
-                text-align: center;
-                margin-bottom: 10px;
-                padding-bottom: 5px;
-                border-bottom: 1px solid #000;
-            }
-
-            .print-header h2 {
-                font-size: 16px;
-                margin: 0 0 5px 0;
-            }
-
-            .print-header h4 {
-                font-size: 12px;
-                margin: 0 0 5px 0;
-            }
-
-            .print-header p {
-                font-size: 9px;
-                margin: 2px 0;
-            }
-
             /* تجنب تقسيم الصفوف بين صفحات */
             tr {
                 page-break-inside: avoid;
@@ -427,21 +473,13 @@
 
             /* اتجاه النص للطباعة */
             .activity-cell {
-                text-align: right;
-                font-size: 7px;
+                text-align: center;
+                font-size: 6px;
             }
 
-            /* توحيد ألوان الخلايا عند الطباعة */
-            .planned-cell {
-                background-color: #fef9c3 !important;
-                -webkit-print-color-adjust: exact;
-                color-adjust: exact;
-            }
-
-            .actual-cell {
-                background-color: #dcfce7 !important;
-                -webkit-print-color-adjust: exact;
-                color-adjust: exact;
+            /* جعل الأيقونات أصغر */
+            .fas {
+                font-size: 5px;
             }
         }
 
@@ -456,6 +494,9 @@
             text-align: center;
             padding: 8px 6px;
             font-size: 0.85rem;
+            word-wrap: break-word;
+            white-space: normal;
+            overflow-wrap: break-word;
         }
 
         .progress-table tbody tr:hover {
@@ -473,6 +514,9 @@
         .activity-cell {
             text-align: right;
             padding-right: 10px;
+            word-wrap: break-word;
+            white-space: normal;
+            min-width: 150px;
         }
 
         .above-expected {
@@ -541,6 +585,7 @@
                 planned: document.getElementById('plannedColor').value,
                 actual: document.getElementById('actualColor').value,
                 remaining: document.getElementById('remainingColor')?.value || '#f3f4f6',
+                startDate: document.getElementById('startDateColor')?.value || '#d1fae5',
                 target: document.getElementById('targetColor')?.value || '#fde68a'
             };
 
@@ -551,6 +596,7 @@
                 curr: document.getElementById('currHeaderColor').value,
                 comp: document.getElementById('compHeaderColor').value,
                 remaining: document.getElementById('remainingHeaderColor').value,
+                startDate: document.getElementById('startDateHeaderColor').value,
                 target: document.getElementById('targetHeaderColor').value
             };
 
@@ -571,6 +617,8 @@
 
             document.querySelectorAll('.remaining-cell, .remaining-header')
                 .forEach(el => el.style.backgroundColor = colors.remaining);
+            document.querySelectorAll('.start-date-cell, .start-date-header')
+                .forEach(el => el.style.backgroundColor = colors.startDate);
             document.querySelectorAll('.target-date-cell, .target-header')
                 .forEach(el => el.style.backgroundColor = colors.target);
 
@@ -578,6 +626,7 @@
             document.querySelectorAll('.prev-header').forEach(el => el.style.backgroundColor = headerColors.prev);
             document.querySelectorAll('.curr-header').forEach(el => el.style.backgroundColor = headerColors.curr);
             document.querySelectorAll('.comp-header').forEach(el => el.style.backgroundColor = headerColors.comp);
+            document.querySelectorAll('.start-date-header').forEach(el => el.style.backgroundColor = headerColors.startDate);
         }
 
         // Print function
