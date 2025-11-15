@@ -425,10 +425,7 @@
                                         </span>
                                     </div>
                                     <div class="d-flex gap-3">
-                                        <small class="text-muted">
-                                            <i class="fas fa-boxes me-1"></i>
-                                            إجمالي: {{ number_format($subprojectData['total_quantity'], 2) }}
-                                        </small>
+                                     
                                         <small class="text-muted">
                                             <i class="fas fa-percentage me-1"></i>
                                             متوسط: {{ $subprojectData['avg_completion'] }}%
@@ -449,10 +446,7 @@
                                         </span>
                                     </div>
                                     <div class="d-flex gap-3">
-                                        <small class="text-muted">
-                                            <i class="fas fa-boxes me-1"></i>
-                                            إجمالي: {{ number_format($subprojectData['total_quantity'], 2) }}
-                                        </small>
+                                   
                                         @if($subprojectData['avg_completion'] ?? null)
                                         <small class="text-muted">
                                             <i class="fas fa-percentage me-1"></i>
