@@ -281,6 +281,24 @@
     .dark-mode .filter-card {
         background: #1e2125;
     }
+    
+    /* Subproject Section */
+    .subproject-section {
+        background: #f0f0f0 !important;
+        border-bottom: 2px solid #667eea !important;
+        padding: 15px 25px !important;
+        margin-top: 0 !important;
+        transition: all 0.2s ease;
+    }
+    
+    .subproject-section:hover {
+        background: #e8e8e8 !important;
+    }
+    
+    .dark-mode .subproject-section {
+        background: #2d3238 !important;
+        border-bottom-color: #667eea !important;
+    }
 </style>
 @endpush
 
@@ -378,10 +396,7 @@
                             <i class="fas fa-list-ol"></i>
                             <span>{{ $data['records_count'] }} سجل</span>
                         </div>
-                        <div class="stat-item">
-                            <i class="fas fa-boxes"></i>
-                            <span>إجمالي الكمية: {{ number_format($data['total_quantity'], 2) }}</span>
-                        </div>
+                      
                         <div class="stat-item">
                             <i class="fas fa-percentage"></i>
                             <span>متوسط الإنجاز: {{ $data['avg_completion'] }}%</span>
@@ -395,8 +410,63 @@
 
                 <!-- Project Body (Progress Records) -->
                 <div class="collapse show project-card-body" id="project-{{ $projectId }}">
-                    @foreach($data['records'] as $progress)
-                        <div class="progress-item" data-searchable="{{ strtolower($progress->projectItem->workItem->name ?? '') }} {{ strtolower($progress->employee->name ?? '') }} {{ strtolower($progress->notes ?? '') }}">
+                    @foreach($data['subprojects'] as $subprojectName => $subprojectData)
+                        <!-- Subproject Section -->
+                        @if($subprojectData['subproject'] ?? null)
+                            <div class="subproject-section">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <i class="fas fa-layer-group text-primary"></i>
+                                        <h6 class="mb-0 fw-bold" style="color: #667eea;">
+                                            {{ $subprojectData['display_name'] }}
+                                        </h6>
+                                        <span class="badge bg-primary ms-2">
+                                            {{ $subprojectData['records_count'] }} سجل
+                                        </span>
+                                    </div>
+                                    <div class="d-flex gap-3">
+                                        <small class="text-muted">
+                                            <i class="fas fa-boxes me-1"></i>
+                                            إجمالي: {{ number_format($subprojectData['total_quantity'], 2) }}
+                                        </small>
+                                        <small class="text-muted">
+                                            <i class="fas fa-percentage me-1"></i>
+                                            متوسط: {{ $subprojectData['avg_completion'] }}%
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        @else
+                            <div class="subproject-section" style="background: #f9f9f9; border-bottom: 2px solid #dee2e6;">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <i class="fas fa-layer-group text-secondary"></i>
+                                        <h6 class="mb-0 fw-bold text-muted">
+                                            {{ $subprojectData['display_name'] ?? 'بدون مشروع فرعي' }}
+                                        </h6>
+                                        <span class="badge bg-secondary ms-2">
+                                            {{ $subprojectData['records_count'] }} سجل
+                                        </span>
+                                    </div>
+                                    <div class="d-flex gap-3">
+                                        <small class="text-muted">
+                                            <i class="fas fa-boxes me-1"></i>
+                                            إجمالي: {{ number_format($subprojectData['total_quantity'], 2) }}
+                                        </small>
+                                        @if($subprojectData['avg_completion'] ?? null)
+                                        <small class="text-muted">
+                                            <i class="fas fa-percentage me-1"></i>
+                                            متوسط: {{ $subprojectData['avg_completion'] }}%
+                                        </small>
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
+
+                        <!-- Records for this subproject -->
+                        @foreach($subprojectData['records'] as $progress)
+                        <div class="progress-item" data-searchable="{{ strtolower($progress->projectItem->workItem->name ?? '') }} {{ strtolower($progress->projectItem->subproject->name ?? '') }} {{ strtolower($progress->employee->name ?? '') }} {{ strtolower($progress->notes ?? '') }}">
                             <div class="item-header">
                                 <div class="flex-grow-1">
                                     <div class="item-title">
@@ -405,6 +475,13 @@
                                     </div>
                                     
                                     <div class="item-meta">
+                                        @if($progress->projectItem->subproject ?? null)
+                                            <span class="meta-badge" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                                                <i class="fas fa-layer-group"></i>
+                                                {{ $progress->projectItem->subproject->name }}
+                                            </span>
+                                        @endif
+                                        
                                         @if($progress->projectItem->workItem->category ?? null)
                                             <span class="meta-badge">
                                                 <i class="fas fa-folder"></i>
@@ -468,10 +545,24 @@
                                             </span>
                                         </div>
                                         
+                                        @php
+                                            $item = $progress->projectItem;
+                                            // المتبقي من المشروع ككل (الباقي لإكمال البند بالكامل)
+                                            $totalCompleted = $item->dailyProgresses->sum('quantity');
+                                            $remainingTotal = $item->total_quantity - $totalCompleted;
+                                            
+                                            // المتبقي من اليوم (إذا كان هناك daily_quantity مخطط)
+                                            $todayQuantity = $item->dailyProgresses->where('progress_date', $progress->progress_date)->sum('quantity');
+                                            $remainingToday = $item->daily_quantity ? max(0, $item->daily_quantity - $todayQuantity) : null;
+                                        @endphp
                                         <small class="text-muted" style="font-size: 0.75rem;">
                                             <i class="fas fa-info-circle me-1"></i>
-                                            المتبقي: {{ number_format($progress->projectItem->total_quantity - $progress->projectItem->completed_quantity, 2) }} 
-                                            من {{ number_format($progress->projectItem->total_quantity, 2) }}
+                                            المتبقي الكلي: {{ number_format($remainingTotal, 2) }} 
+                                            من {{ number_format($item->total_quantity, 2) }}
+                                            @if($remainingToday !== null)
+                                                | المتبقي اليوم: {{ number_format($remainingToday, 2) }}
+                                                من {{ number_format($item->daily_quantity, 2) }}
+                                            @endif
                                         </small>
                                     </div>
                                     
@@ -504,7 +595,10 @@
                                 </div>
                             </div>
                         </div>
+                        @endforeach
+                        <!-- End of records for this subproject -->
                     @endforeach
+                    <!-- End of subprojects loop -->
                 </div>
             </div>
         @empty

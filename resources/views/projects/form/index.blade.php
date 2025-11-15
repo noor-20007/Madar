@@ -17,6 +17,22 @@
     $clients = $clients ?? collect([]);
     $employees = $employees ?? collect([]);
     $projectTypes = $projectTypes ?? collect([]);
+    
+    // Convert subprojects to array with all fields including unit
+    $subprojectsArray = [];
+    if (isset($subprojects) && $subprojects) {
+        foreach ($subprojects as $subproject) {
+            $subprojectsArray[] = [
+                'id' => $subproject->id ?? null,
+                'name' => $subproject->name ?? '',
+                'start_date' => $subproject->start_date ? $subproject->start_date->format('Y-m-d') : null,
+                'end_date' => $subproject->end_date ? $subproject->end_date->format('Y-m-d') : null,
+                'total_quantity' => $subproject->total_quantity ?? 0,
+                'unit' => $subproject->unit ?? null,
+                'description' => $subproject->description ?? null,
+            ];
+        }
+    }
 @endphp
 
 <script>
@@ -24,7 +40,7 @@
                                     'workItems' => $workItems ?? [],
                                     'project' => $project ?? null,
                                     'projectItems' => $projectItems ?? [],
-                                    'subprojects' => $subprojects ?? []
+                                    'subprojects' => $subprojectsArray
                                 ]); ?>;
 </script>
 

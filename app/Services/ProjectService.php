@@ -335,34 +335,56 @@ class ProjectService
 
     protected function createSubprojects(Project $project, array $subprojects): void
     {
+        Log::info('===== CREATE SUBPROJECTS =====');
+        Log::info('Subprojects data received:', $subprojects);
+        
         foreach ($subprojects as $subprojectData) {
             if (!empty($subprojectData['name'])) {
-                Subproject::create([
+                $dataToCreate = [
                     'project_id' => $project->id,
                     'name' => $subprojectData['name'],
                     'start_date' => $subprojectData['start_date'] ?? null,
                     'end_date' => $subprojectData['end_date'] ?? null,
                     'total_quantity' => $subprojectData['total_quantity'] ?? 0,
-                ]);
+                    'unit' => $subprojectData['unit'] ?? null,
+                ];
+                
+                Log::info('Creating subproject:', $dataToCreate);
+                $created = Subproject::create($dataToCreate);
+                Log::info('Subproject created:', $created->toArray());
             }
         }
     }
 
     protected function updateSubprojects(Project $project, array $subprojects): void
     {
+        Log::info('===== UPDATE SUBPROJECTS =====');
+        Log::info('Project ID: ' . $project->id);
+        Log::info('Subprojects data received:', $subprojects);
+        
         foreach ($subprojects as $subprojectData) {
             if (!empty($subprojectData['name'])) {
-                Subproject::updateOrCreate(
+                $dataToUpdate = [
+                    'start_date' => $subprojectData['start_date'] ?? null,
+                    'end_date' => $subprojectData['end_date'] ?? null,
+                    'total_quantity' => $subprojectData['total_quantity'] ?? 0,
+                    'unit' => $subprojectData['unit'] ?? null,
+                ];
+                
+                Log::info('Updating/Creating subproject:', [
+                    'name' => $subprojectData['name'],
+                    'data' => $dataToUpdate
+                ]);
+                
+                $subproject = Subproject::updateOrCreate(
                     [
                         'project_id' => $project->id,
                         'name' => $subprojectData['name']
                     ],
-                    [
-                        'start_date' => $subprojectData['start_date'] ?? null,
-                        'end_date' => $subprojectData['end_date'] ?? null,
-                        'total_quantity' => $subprojectData['total_quantity'] ?? 0,
-                    ]
+                    $dataToUpdate
                 );
+                
+                Log::info('Subproject updated/created:', $subproject->toArray());
             }
         }
     }

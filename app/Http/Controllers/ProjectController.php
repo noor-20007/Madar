@@ -188,6 +188,9 @@ class ProjectController extends Controller
 
             // Get categories for filter dropdown
             $data['categories'] = \App\Models\WorkItemCategory::orderBy('name')->get();
+            
+            // Get subprojects for filter dropdown
+            $data['subprojects'] = $project->subprojects()->orderBy('name')->get();
 
             return view('projects.progress', $data);
 
@@ -510,6 +513,12 @@ class ProjectController extends Controller
                 }, $validated['items'] ?? [], array_keys($validated['items'] ?? []))
             ]);
             
+            // 🔍 Debug: Log received subprojects
+            \Log::info('Subprojects received from form:', [
+                'count' => count($validated['subprojects'] ?? []),
+                'subprojects' => $validated['subprojects'] ?? []
+            ]);
+            
             $this->projectService->updateProject($project, $validated);
 
             // Clear progress report cache after updating project
@@ -683,6 +692,23 @@ class ProjectController extends Controller
                 'workItem' => $workItem
             ]);
 
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 404);
+        }
+    }
+
+    /**
+     * الحصول على المشاريع الفرعية للمشروع
+     */
+    public function getSubprojects(Project $project)
+    {
+        try {
+            $subprojects = $project->subprojects()->select('id', 'name')->orderBy('name')->get();
+            
+            return response()->json($subprojects);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
@@ -869,6 +895,55 @@ class ProjectController extends Controller
         if ($request->filled('category_id')) {
             $items = $items->filter(function ($item) use ($request) {
                 return $item->workItem && $item->workItem->category_id == $request->category_id;
+            });
+        }
+
+        // Filter by subproject
+        if ($request->filled('subproject_name')) {
+            $subprojectName = $request->subproject_name;
+            $items = $items->filter(function ($item) use ($subprojectName) {
+                if ($subprojectName === 'null') {
+                    return empty($item->subproject_name);
+                }
+                return $item->subproject_name == $subprojectName;
+            });
+        }
+
+        // Filter by start date from
+        if ($request->filled('start_date_from')) {
+            $startDateFrom = Carbon::parse($request->start_date_from);
+            $items = $items->filter(function ($item) use ($startDateFrom) {
+                if (!$item->start_date) return false;
+                return Carbon::parse($item->start_date)->gte($startDateFrom);
+            });
+        }
+
+        // Filter by start date to
+        if ($request->filled('start_date_to')) {
+            $startDateTo = Carbon::parse($request->start_date_to);
+            $items = $items->filter(function ($item) use ($startDateTo) {
+                if (!$item->start_date) return false;
+                return Carbon::parse($item->start_date)->lte($startDateTo);
+            });
+        }
+
+        // Filter by end date from
+        if ($request->filled('end_date_from')) {
+            $endDateFrom = Carbon::parse($request->end_date_from);
+            $items = $items->filter(function ($item) use ($endDateFrom) {
+                $endDate = $item->end_date ?? $item->planned_end_date;
+                if (!$endDate) return false;
+                return Carbon::parse($endDate)->gte($endDateFrom);
+            });
+        }
+
+        // Filter by end date to
+        if ($request->filled('end_date_to')) {
+            $endDateTo = Carbon::parse($request->end_date_to);
+            $items = $items->filter(function ($item) use ($endDateTo) {
+                $endDate = $item->end_date ?? $item->planned_end_date;
+                if (!$endDate) return false;
+                return Carbon::parse($endDate)->lte($endDateTo);
             });
         }
 

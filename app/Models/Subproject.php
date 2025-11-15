@@ -14,6 +14,7 @@ class Subproject extends Model
         'start_date',
         'end_date',
         'total_quantity',
+        'unit',
         'description',
     ];
 

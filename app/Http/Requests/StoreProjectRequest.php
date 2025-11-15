@@ -46,6 +46,7 @@ class StoreProjectRequest extends FormRequest
             'subprojects.*.start_date' => 'nullable|date',
             'subprojects.*.end_date' => 'nullable|date',
             'subprojects.*.total_quantity' => 'nullable|numeric',
+            'subprojects.*.unit' => 'nullable|string|max:50',
         ];
     }
 
