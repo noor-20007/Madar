@@ -223,7 +223,7 @@
                 @csrf
 
                 <div class="row mb-4">
-                    <div class="col-md-6 mb-3">
+                    <div class="col-md-4 mb-3">
                         <label class="form-label fw-bold">
                             <i class="fas fa-project-diagram me-2"></i>{{ __('general.project') }}
                         </label>
@@ -235,7 +235,16 @@
                         </select>
                     </div>
 
-                    <div class="col-md-6 mb-3">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="fas fa-layer-group me-2"></i>المشروع الفرعي
+                        </label>
+                        <select name="subproject_id" id="subproject_id" class="form-select shadow-sm">
+                            <option value="">جميع المشاريع الفرعية</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4 mb-3">
                         <label class="form-label fw-bold">{{ __('general.date') }}</label>
                         <div class="input-group">
                             <span class="input-group-text bg-light"><i class="fas fa-calendar-day"></i></span>
@@ -246,16 +255,28 @@
 
                 <!-- جدول البنود -->
                 <div class="mb-4" id="items_table_wrapper" style="display:none;">
-                    <!-- مربع البحث -->
-                    <div class="mb-3">
-                        <div class="input-group">
-                            <span class="input-group-text bg-light"><i class="fas fa-search"></i></span>
-                            <input type="text" id="items_search" class="form-control" placeholder="ابحث في البنود (الاسم، الوحدة، الفئة، الملاحظات)...">
-                            <button type="button" id="clear_search" class="btn btn-outline-secondary">
-                                <i class="fas fa-times"></i>
-                            </button>
+                    <!-- مربع البحث والفلاتر -->
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-search"></i></span>
+                                <input type="text" id="items_search" class="form-control" placeholder="ابحث في البنود (الاسم، الوحدة، الفئة، المشروع الفرعي، الملاحظات)...">
+                                <button type="button" id="clear_search" class="btn btn-outline-secondary">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <small class="text-muted mt-1 d-block" id="search_counter" style="display:none;"></small>
                         </div>
-                        <small class="text-muted mt-1 d-block" id="search_counter" style="display:none;"></small>
+                        <div class="col-md-4">
+                            <div class="btn-group w-100" role="group">
+                                <button type="button" class="btn btn-outline-primary active" id="view_flat">
+                                    <i class="fas fa-list me-1"></i> عرض عادي
+                                </button>
+                                <button type="button" class="btn btn-outline-primary" id="view_grouped">
+                                    <i class="fas fa-layer-group me-1"></i> حسب المشروع الفرعي
+                                </button>
+                            </div>
+                        </div>
                     </div>
                     
                     <div class="table-responsive">
@@ -263,6 +284,7 @@
                             <thead class="table-primary">
                                 <tr>
                                     <th>{{ __('general.work_item') }}</th>
+                                    <th width="180">المشروع الفرعي</th>
                                     <th width="200">{{ __('general.enter_quantity') }}</th>
                                 </tr>
                             </thead>
@@ -304,6 +326,60 @@
         const noResultsText = isArabic ? 'لا توجد نتائج' : 'No results found';
         const searchingText = isArabic ? 'جاري البحث...' : 'Searching...';
         
+        let currentViewMode = 'flat'; // flat or grouped
+        let allItemsData = []; // Store all items data
+        
+        // Setup group toggle functionality (only once, using event delegation)
+        function setupGroupToggle() {
+            // Remove any existing listeners first
+            $(document).off('click', '.group-header');
+            
+            // Add listener with event delegation (works for dynamically added elements)
+            $(document).on('click', '.group-header', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                console.log('🔵 Group header clicked!');
+                
+                const $header = $(this);
+                const groupName = $header.data('group');
+                console.log('📦 Group name:', groupName);
+                
+                const $groupItems = $(`.group-item[data-group="${groupName}"]`);
+                console.log('📋 Found items:', $groupItems.length);
+                
+                const $toggle = $header.find('.group-toggle');
+                console.log('🔽 Toggle element:', $toggle.length);
+                
+                if ($groupItems.length === 0) {
+                    console.warn('⚠️ No items found for group:', groupName);
+                    return;
+                }
+                
+                // Check if items are currently visible (check first item)
+                const isVisible = $groupItems.first().is(':visible');
+                console.log('👁️ Is visible:', isVisible);
+                
+                // Toggle visibility with smooth animation
+                if (isVisible) {
+                    // Currently open, so close it
+                    console.log('⬆️ Closing group...');
+                    $groupItems.slideUp(300);
+                    $toggle.removeClass('fa-chevron-up').addClass('fa-chevron-down');
+                } else {
+                    // Currently closed, so open it
+                    console.log('⬇️ Opening group...');
+                    $groupItems.slideDown(300);
+                    $toggle.removeClass('fa-chevron-down').addClass('fa-chevron-up');
+                }
+            });
+            
+            console.log('✅ Group toggle setup complete');
+        }
+        
+        // Initialize group toggle on page load
+        setupGroupToggle();
+        
         // تهيئة Select2 للمشاريع مع البحث
         $('#project_id').select2({
             placeholder: '{{ __("general.select_project") }}',
@@ -321,6 +397,42 @@
             minimumResultsForSearch: 0
         });
         
+        // تهيئة Select2 للمشاريع الفرعية
+        $('#subproject_id').select2({
+            placeholder: 'جميع المشاريع الفرعية',
+            allowClear: true,
+            width: '100%',
+            dir: isArabic ? 'rtl' : 'ltr',
+            language: {
+                noResults: function() {
+                    return noResultsText;
+                },
+                searching: function() {
+                    return searchingText;
+                }
+            },
+            minimumResultsForSearch: 0
+        });
+        
+        // View mode toggle
+        $('#view_flat').on('click', function() {
+            if (currentViewMode !== 'flat') {
+                currentViewMode = 'flat';
+                $('#view_flat').addClass('active');
+                $('#view_grouped').removeClass('active');
+                renderItems(allItemsData, 'flat');
+            }
+        });
+        
+        $('#view_grouped').on('click', function() {
+            if (currentViewMode !== 'grouped') {
+                currentViewMode = 'grouped';
+                $('#view_grouped').addClass('active');
+                $('#view_flat').removeClass('active');
+                renderItems(allItemsData, 'grouped');
+            }
+        });
+        
         // عند اختيار المشروع
         $('#project_id').on('change', function() {
             var projectId = $(this).val();
@@ -329,55 +441,281 @@
             $('#items_search').val('');
             $('#search_counter').hide();
             
+            // تحميل المشاريع الفرعية
             if (projectId) {
+                // تحميل المشاريع الفرعية
+                $.get('/api/projects/' + projectId + '/subprojects', function(subprojects) {
+                    $('#subproject_id').empty().append('<option value="">جميع المشاريع الفرعية</option>');
+                    $.each(subprojects, function(index, subproject) {
+                        $('#subproject_id').append('<option value="' + subproject.id + '">' + subproject.name + '</option>');
+                    });
+                    $('#subproject_id').trigger('change');
+                }).fail(function() {
+                    $('#subproject_id').empty().append('<option value="">جميع المشاريع الفرعية</option>');
+                });
+                
+                // تحميل البنود
                 $.get('/api/project-items/' + projectId, function(data) {
+                    allItemsData = data; // Store data
                     $('#items_table_body').empty();
                     if (data.length > 0) {
                         $('#items_table_wrapper').show();
-                        $.each(data, function(index, item) {
-                            var totalQty = parseFloat(item.total_quantity) || 0;
-                            var completedQty = parseFloat(item.completed_quantity) || 0;
-                            var remainingQty = totalQty - completedQty;
+                        renderItems(data, currentViewMode);
+                    } else {
+                        $('#items_table_wrapper').hide();
+                    }
+                }).fail(function() {
+                    $('#items_table_wrapper').hide();
+                    alert('حدث خطأ أثناء تحميل البنود. يرجى المحاولة مرة أخرى.');
+                });
+            } else {
+                $('#items_table_wrapper').hide();
+                $('#items_table_body').empty();
+                $('#subproject_id').empty().append('<option value="">جميع المشاريع الفرعية</option>');
+            }
+        });
+        
+        // عند اختيار المشروع الفرعي - فلترة البنود
+        $('#subproject_id').on('change', function() {
+            var subprojectId = $(this).val();
+            
+            if (allItemsData.length > 0) {
+                // فلترة البيانات حسب المشروع الفرعي
+                let filteredData = allItemsData;
+                
+                if (subprojectId) {
+                    // الحصول على اسم المشروع الفرعي المختار
+                    const selectedSubprojectName = $(this).find('option:selected').text();
+                    
+                    // فلترة البنود حسب المشروع الفرعي
+                    filteredData = allItemsData.filter(function(item) {
+                        // البحث عن subproject_id في البيانات
+                        // إذا كان item يحتوي على subproject_id، قارنه
+                        // وإلا قارن بالاسم
+                        if (item.subproject_id) {
+                            return item.subproject_id == subprojectId;
+                        } else if (item.subproject_name) {
+                            return item.subproject_name === selectedSubprojectName;
+                        }
+                        return false;
+                    });
+                }
+                
+                // إعادة عرض البنود المفلترة
+                renderItems(filteredData, currentViewMode);
+            }
+        });
+        
+        // Function to render items
+        function renderItems(data, mode) {
+            $('#items_table_body').empty();
+            
+            if (mode === 'grouped') {
+                renderGroupedItems(data);
+            } else {
+                renderFlatItems(data);
+            }
+            
+            setupItemInteractions();
+            setupItemsSearch();
+        }
+        
+        // Render flat view
+        function renderFlatItems(data) {
+            $.each(data, function(index, item) {
+                const row = createItemRow(item);
+                $('#items_table_body').append(row);
+            });
+        }
+        
+        // Render grouped view
+        function renderGroupedItems(data) {
+            // Group items by subproject
+            const grouped = {};
+            
+            $.each(data, function(index, item) {
+                const subprojectName = item.subproject_name || 'بدون تصنيف';
+                if (!grouped[subprojectName]) {
+                    grouped[subprojectName] = [];
+                }
+                grouped[subprojectName].push(item);
+            });
+            
+            // Render each group
+            const sortedGroups = Object.keys(grouped).sort();
+            
+            $.each(sortedGroups, function(index, groupName) {
+                const items = grouped[groupName];
+                
+                // Group header
+                const groupColor = groupName === 'بدون تصنيف' 
+                    ? 'linear-gradient(135deg, #6c757d 0%, #495057 100%)'
+                    : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+                
+                // Escape HTML to prevent XSS
+                const escapeHtml = (text) => {
+                    const map = {
+                        '&': '&amp;',
+                        '<': '&lt;',
+                        '>': '&gt;',
+                        '"': '&quot;',
+                        "'": '&#039;'
+                    };
+                    return text ? text.replace(/[&<>"']/g, m => map[m]) : '';
+                };
+                
+                const escapedGroupName = escapeHtml(groupName);
+                
+                // Use original groupName in data-group attribute (not escaped) to match items
+                const groupHeader = `
+                      <tr class="group-header" style="background: ${groupColor}; cursor: pointer;" data-group="${groupName.replace(/"/g, '&quot;')}">
+                          <td colspan="3" class="fw-bold py-3">
+                             <div class="d-flex align-items-center justify-content-between" style="color: black;">
+                                <div>
+                                    <i class="fas fa-layer-group me-2"></i>
+                                    ${escapedGroupName}
+                                    <span class="badge bg-light text-dark ms-2">${items.length} بند</span>
+                                </div>
+                                <i class="fas fa-chevron-down group-toggle"></i>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                const $groupHeaderRow = $(groupHeader);
+                $('#items_table_body').append($groupHeaderRow);
+                
+                // Add click handler directly to this header
+                // Store the original groupName in a closure to use in the handler
+                const headerGroupName = groupName;
+                
+                $groupHeaderRow.on('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    const $header = $(this);
+                    
+                    // Find all items with matching data-group attribute
+                    // Use the original groupName (not escaped) since items use the original value
+                    const $groupItems = $('.group-item').filter(function() {
+                        const itemGroupName = $(this).attr('data-group') || $(this).data('group');
+                        return itemGroupName === headerGroupName;
+                    });
+                    
+                    const $toggle = $header.find('.group-toggle');
+                    
+                    if ($groupItems.length === 0) {
+                        console.warn('⚠️ No items found for group:', headerGroupName);
+                        console.log('🔍 Searching for items with data-group:', headerGroupName);
+                        console.log('📋 All group items:', $('.group-item').map(function() {
+                            return $(this).attr('data-group');
+                        }).get());
+                        return;
+                    }
+                    
+                    // Check if items are currently visible (check first item)
+                    const isVisible = $groupItems.first().is(':visible');
+                    
+                    // Toggle visibility with smooth animation
+                    if (isVisible) {
+                        // Currently open, so close it
+                        $groupItems.slideUp(300);
+                        $toggle.removeClass('fa-chevron-up').addClass('fa-chevron-down');
+                    } else {
+                        // Currently closed, so open it
+                        $groupItems.slideDown(300);
+                        $toggle.removeClass('fa-chevron-down').addClass('fa-chevron-up');
+                    }
+                });
+                
+                // Group items
+                $.each(items, function(i, item) {
+                    const row = createItemRow(item);
+                    $(row).addClass('group-item').attr('data-group', groupName);
+                    // Hide items by default (accordion starts collapsed)
+                    $(row).hide();
+                    $('#items_table_body').append(row);
+                });
+            });
+            
+            // Group toggle functionality - setup once using event delegation
+            // This will work for dynamically added elements
+            setupGroupToggle();
+        }
+        
+        // Create item row
+        function createItemRow(item) {
+            var totalQty = parseFloat(item.total_quantity) || 0;
+            var completedQty = parseFloat(item.completed_quantity) || 0;
+            var remainingQty = totalQty - completedQty;
+            var todayExecuted = parseFloat(item.today_executed_quantity) || 0;
 
-                            var categoryHtml = item.work_item.category ? `<small class="text-muted d-block"><i class="fas fa-folder me-1"></i>${item.work_item.category.name}</small>` : '';
-                            var unitHtml = item.work_item.unit ? `<small class="text-muted d-block"><i class="fas fa-ruler me-1"></i>${item.work_item.unit}</small>` : '';
-                            var notesHtml = item.notes ? `<small class="text-muted d-block"><i class="fas fa-sticky-note me-1"></i>${item.notes.substring(0, 50)}${item.notes.length > 50 ? '...' : ''}</small>` : '';
-                            var estimatedDailyHtml = item.estimated_daily_qty ? `<small class="d-block mt-1"><span class="badge bg-info"><i class="fas fa-chart-line me-1"></i>${translations.expectedDaily}: ${parseFloat(item.estimated_daily_qty).toFixed(2)} ${item.work_item.unit || ''}/${translations.day}</span></small>` : '';
-                            
-                            var row = `
-                                <tr>
-                                    <td>
-                                        <div class="fw-bold text-dark">${item.work_item.name}</div>
-                                        ${categoryHtml}
-                                        ${unitHtml}
-                                        ${notesHtml}
-                                        ${estimatedDailyHtml}
-                                    </td>
-                                    <td>
-                                        <input type="number"
-                                            name="quantities[${item.id}]"
-                                            class="form-control quantity-input shadow-sm"
-                                            step="0.01"
-                                            min="0"
-                                            value="0"
-                                            data-remaining="${remainingQty}"
-                                            data-total="${totalQty}"
-                                            data-estimated="${item.estimated_daily_qty || 0}"
-                                            data-item-name="${item.work_item.name}"
-                                            data-unit="${item.work_item.unit}">
-                                        <div class="warning-text-${item.id} warning-text" style="display:none;">
-                                            <i class="fas fa-exclamation-triangle me-1"></i>
-                                            <strong>تحذير:</strong> تجاوزت الكمية المتبقية
-                                        </div>
-                                        <div class="comparison-text-${item.id} comparison-text" style="display:none;"></div>
-                                    </td>
-                                </tr>
-                            `;
-                            $('#items_table_body').append(row);
-                        });
-
-                        // التحقق من الكمية المدخلة والمقارنة مع المتوقع
-                        $('.quantity-input').on('input', function() {
+            var categoryHtml = item.work_item.category ? `<small class="text-muted d-block"><i class="fas fa-folder me-1"></i>${item.work_item.category.name}</small>` : '';
+            var unitHtml = item.work_item.unit ? `<small class="text-muted d-block"><i class="fas fa-ruler me-1"></i>${item.work_item.unit}</small>` : '';
+            var notesHtml = item.notes ? `<small class="text-muted d-block"><i class="fas fa-sticky-note me-1"></i>${item.notes.substring(0, 50)}${item.notes.length > 50 ? '...' : ''}</small>` : '';
+            var estimatedDailyHtml = item.estimated_daily_qty ? `<small class="d-block mt-1"><span class="badge bg-info"><i class="fas fa-chart-line me-1"></i>${translations.expectedDaily}: ${parseFloat(item.estimated_daily_qty).toFixed(2)} ${item.work_item.unit || ''}/${translations.day}</span></small>` : '';
+            
+            // Today's executed quantity
+            var todayExecutedHtml = '';
+            if (todayExecuted > 0) {
+                todayExecutedHtml = `<small class="d-block mt-1"><span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>منفذ اليوم: ${todayExecuted.toFixed(2)} ${item.work_item.unit || ''}</span></small>`;
+            }
+            
+            // Subproject display
+            var subprojectHtml = '';
+            if (item.subproject_name) {
+                subprojectHtml = `
+                    <div class="text-center">
+                        <span class="badge bg-gradient subproject-badge" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: black; padding: 0.5rem 1rem; font-size: 0.85rem;">
+                            <i class="fas fa-layer-group me-1"></i>
+                            ${item.subproject_name}
+                        </span>
+                    </div>
+                `;
+            } else {
+                subprojectHtml = '<div class="text-center"><small class="text-muted">-</small></div>';
+            }
+            
+            var row = `
+                <tr data-subproject="${item.subproject_name || ''}">
+                    <td>
+                        <div class="fw-bold text-dark">${item.work_item.name}</div>
+                        ${categoryHtml}
+                        ${unitHtml}
+                        ${notesHtml}
+                        ${estimatedDailyHtml}
+                        ${todayExecutedHtml}
+                    </td>
+                    <td>
+                        ${subprojectHtml}
+                    </td>
+                    <td>
+                        <input type="number"
+                            name="quantities[${item.id}]"
+                            class="form-control quantity-input shadow-sm"
+                            step="0.01"
+                            min="0"
+                            value="0"
+                            data-remaining="${remainingQty}"
+                            data-total="${totalQty}"
+                            data-estimated="${item.estimated_daily_qty || 0}"
+                            data-today-executed="${todayExecuted}"
+                            data-item-name="${item.work_item.name}"
+                            data-unit="${item.work_item.unit}">
+                        <div class="warning-text-${item.id} warning-text" style="display:none;">
+                            <i class="fas fa-exclamation-triangle me-1"></i>
+                            <strong>تحذير:</strong> تجاوزت الكمية المتبقية
+                        </div>
+                        <div class="comparison-text-${item.id} comparison-text" style="display:none;"></div>
+                    </td>
+                </tr>
+            `;
+            return row;
+        }
+        
+        // Setup item interactions
+        function setupItemInteractions() {
+            // التحقق من الكمية المدخلة والمقارنة مع المتوقع
+            $('.quantity-input').off('input').on('input', function() {
                             var inputVal = parseFloat($(this).val()) || 0;
                             var remaining = parseFloat($(this).data('remaining')) || 0;
                             var totalQty = parseFloat($(this).data('total')) || 0;
@@ -474,9 +812,9 @@
                                 comparisonText.html(infoHtml).css('display', 'block');
                             }
                         });
-
-                        // التنقل بالـ Enter
-                        $('.quantity-input').on('keydown', function(e) {
+            
+            // التنقل بالـ Enter
+            $('.quantity-input').off('keydown').on('keydown', function(e) {
                             if (e.key === 'Enter') {
                                 e.preventDefault();
                                 var inputs = $('.quantity-input');
@@ -490,44 +828,38 @@
                             }
                         });
 
-                        // تحديد النص عند التركيز
-                        $('.quantity-input').on('focus', function() {
-                            $(this).select();
-                        });
-                        
-                        // وظائف البحث
-                        setupItemsSearch();
-                    } else {
-                        $('#items_table_wrapper').hide();
-                    }
-                }).fail(function() {
-                    $('#items_table_wrapper').hide();
-                    alert('حدث خطأ أثناء تحميل البنود. يرجى المحاولة مرة أخرى.');
-                });
-            } else {
-                $('#items_table_wrapper').hide();
-                $('#items_table_body').empty();
-            }
-        });
+            // تحديد النص عند التركيز
+            $('.quantity-input').off('focus').on('focus', function() {
+                $(this).select();
+            });
+        }
         
-        // دالة إعداد البحث
+        // Setup search function
         function setupItemsSearch() {
-            $('#items_search').on('input', function() {
+            $('#items_search').off('input').on('input', function() {
                 const searchTerm = $(this).val().toLowerCase().trim();
                 const rows = $('#items_table_body tr');
                 let visibleCount = 0;
                 
                 rows.each(function() {
                     const row = $(this);
+                    
+                    // Skip group headers
+                    if (row.hasClass('group-header')) {
+                        return;
+                    }
+                    
                     const itemName = row.find('.fw-bold').text().toLowerCase();
                     const categoryText = row.find('.fa-folder').parent().text().toLowerCase();
                     const unitText = row.find('.fa-ruler').parent().text().toLowerCase();
                     const notesText = row.find('.fa-sticky-note').parent().text().toLowerCase();
+                    const subprojectText = row.find('.subproject-badge').text().toLowerCase();
                     
                     const matchesSearch = itemName.includes(searchTerm) || 
                                         categoryText.includes(searchTerm) || 
                                         unitText.includes(searchTerm) || 
-                                        notesText.includes(searchTerm);
+                                        notesText.includes(searchTerm) ||
+                                        subprojectText.includes(searchTerm);
                     
                     if (matchesSearch || searchTerm === '') {
                         row.show();
@@ -546,7 +878,7 @@
             });
             
             // مسح البحث
-            $('#clear_search').on('click', function() {
+            $('#clear_search').off('click').on('click', function() {
                 $('#items_search').val('');
                 $('#items_table_body tr').show();
                 $('#search_counter').hide();

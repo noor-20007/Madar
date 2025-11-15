@@ -44,7 +44,7 @@
             <input type="hidden" name="to_date" value="{{ request('to_date', $toDate) }}">
 
             <!-- Category Filter -->
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label fw-semibold">{{ __('general.category') }}</label>
                 <select name="category_id" class="form-select">
                     <option value="">{{ __('general.all') }}</option>
@@ -56,9 +56,49 @@
                 </select>
             </div>
 
+            <!-- Subproject Filter -->
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">المشروع الفرعي</label>
+                <select name="subproject_name" class="form-select">
+                    <option value="">{{ __('general.all') }}</option>
+                    @foreach($subprojects ?? [] as $subproject)
+                        <option value="{{ $subproject->name }}" {{ request('subproject_name') == $subproject->name ? 'selected' : '' }}>
+                            {{ $subproject->name }}
+                        </option>
+                    @endforeach
+                    <option value="null" {{ request('subproject_name') == 'null' ? 'selected' : '' }}>بدون مشروع فرعي</option>
+                </select>
+            </div>
+
+            <!-- Start Date Filter -->
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">{{ __('start_date') }} من</label>
+                <input type="date" name="start_date_from" class="form-control" 
+                       value="{{ request('start_date_from') }}">
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">{{ __('start_date') }} إلى</label>
+                <input type="date" name="start_date_to" class="form-control" 
+                       value="{{ request('start_date_to') }}">
+            </div>
+
+            <!-- End Date Filter -->
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">{{ __('end_date') }} من</label>
+                <input type="date" name="end_date_from" class="form-control" 
+                       value="{{ request('end_date_from') }}">
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">{{ __('end_date') }} إلى</label>
+                <input type="date" name="end_date_to" class="form-control" 
+                       value="{{ request('end_date_to') }}">
+            </div>
+
             <!-- Status Filter -->
-            <div class="col-md-3">
-                <label class="form-label fw-semibold">{{ __('general.performance') }}</label>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">{{ __('performance') }}</label>
                 <select name="performance" class="form-select">
                     <option value="">{{ __('general.all') }}</option>
                     <option value="above" {{ request('performance') == 'above' ? 'selected' : '' }}>{{ __('general.above_expected') }}</option>
@@ -68,7 +108,7 @@
             </div>
 
             <!-- Search Filter -->
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label fw-semibold">{{ __('general.search') }}</label>
                 <input type="text" name="search" class="form-control" 
                        placeholder="{{ __('general.item_name') }}" 
@@ -76,7 +116,7 @@
             </div>
 
             <!-- Buttons -->
-            <div class="col-md-3 d-flex gap-2">
+            <div class="col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-primary">
                     <i class="fas fa-filter me-1"></i>{{ __('general.filter') }}
                 </button>

@@ -166,6 +166,7 @@ Route::get('/lang/{locale}', [LocalizationController::class, 'switch'])->name('l
 Route::prefix('api')->middleware('auth')->group(function () {
     Route::get('/project-items/{project}', [App\Http\Controllers\ProjectItemController::class, 'getByProject']);
     Route::get('/daily-progress/executed-today', [App\Http\Controllers\DailyProgressController::class, 'executedToday']);
+    Route::get('/projects/{project}/subprojects', [App\Http\Controllers\ProjectController::class, 'getSubprojects']);
 });
 
 // Activity Log Routes

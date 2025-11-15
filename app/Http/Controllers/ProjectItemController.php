@@ -70,9 +70,25 @@ class ProjectItemController extends Controller
 
     public function getByProject($projectId)
     {
+        $today = now()->format('Y-m-d');
+        
         $items = ProjectItem::with('workItem.category')
             ->where('project_id', $projectId)
-            ->get();
+            ->get()
+            ->map(function ($item) use ($today) {
+                // Get today's executed quantity
+                $todayQuantity = \App\Models\DailyProgress::where('project_item_id', $item->id)
+                    ->whereDate('progress_date', $today)
+                    ->whereNull('deleted_at')
+                    ->sum('quantity');
+                
+                // Add today's quantity to the item
+                $itemArray = $item->toArray();
+                $itemArray['today_executed_quantity'] = $todayQuantity;
+                
+                return $itemArray;
+            });
+        
         return response()->json($items);
     }
 

@@ -38,6 +38,11 @@ class ProjectItem extends Model
         return $this->belongsTo(WorkItem::class)->withTrashed();
     }
 
+    public function subproject()
+    {
+        return $this->belongsTo(Subproject::class, 'subproject_name', 'name');
+    }
+
     public function dailyProgresses()
     {
         return $this->hasMany(DailyProgress::class);

@@ -26,7 +26,7 @@ class DailyProgressController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        $query = DailyProgress::with(['project', 'projectItem.workItem.category', 'employee']);
+        $query = DailyProgress::with(['project', 'projectItem.dailyProgresses', 'projectItem.workItem.category', 'projectItem.subproject', 'employee']);
 
         // لو الموظف مش أدمن -> يقيد العرض على سجلاته هو فقط
         if (!$user->hasRole('admin') && !$user->hasRole('manager')) {
@@ -65,16 +65,46 @@ class DailyProgressController extends Controller
         // جلب البيانات وتجميعها حسب المشروع
         $allProgress = $query->orderBy('progress_date', 'desc')->get();
         
-        // تجميع البيانات حسب المشروع مع حساب الإحصائيات
+        // تجميع البيانات حسب المشروع ثم حسب subproject
         $groupedProgress = $allProgress->groupBy('project_id')->map(function ($items) {
+            $firstItem = $items->first();
+            $project = $firstItem->project ?? null;
+            
+            if (!$project) {
+                return null;
+            }
+            
+            // تجميع السجلات حسب subproject داخل المشروع
+            $subprojectsGrouped = $items->groupBy(function ($item) {
+                return $item->projectItem->subproject_name ?? 'بدون مشروع فرعي';
+            })->map(function ($subItems, $subprojectName) {
+                $firstSubItem = $subItems->first();
+                $subproject = $firstSubItem->projectItem->subproject ?? null;
+                $subprojectNameValue = $firstSubItem->projectItem->subproject_name ?? null;
+                
+                return [
+                    'subproject' => $subproject,
+                    'subproject_name' => $subprojectNameValue ?: $subprojectName,
+                    'display_name' => $subproject ? $subproject->name : ($subprojectNameValue ?: $subprojectName),
+                    'records' => $subItems,
+                    'total_quantity' => $subItems->sum('quantity'),
+                    'records_count' => $subItems->count(),
+                    'latest_date' => $subItems->max('progress_date'),
+                    'avg_completion' => round($subItems->avg('completion_percentage') ?: 0, 2)
+                ];
+            });
+            
             return [
-                'project' => $items->first()->project,
-                'records' => $items,
+                'project' => $project,
+                'subprojects' => $subprojectsGrouped,
                 'total_quantity' => $items->sum('quantity'),
                 'records_count' => $items->count(),
                 'latest_date' => $items->max('progress_date'),
-                'avg_completion' => round($items->avg('completion_percentage'), 2)
+                'avg_completion' => round($items->avg('completion_percentage') ?: 0, 2)
             ];
+        })->filter(function ($group) {
+            // تصفية المجموعات التي لا تحتوي على مشروع (في حالة وجود بيانات غير متسقة)
+            return $group !== null && $group['project'] !== null;
         });
 
         return view('daily-progress.index', compact('groupedProgress', 'projects'));
@@ -85,22 +115,27 @@ class DailyProgressController extends Controller
     {
         $user = Auth::user();
 
-        // جلب المشاريع حسب الصلاحيات
+        // جلب المشاريع النشطة وغير المحذوفة فقط
         if ($user->hasRole('admin') || $user->hasRole('manager')) {
-            // الأدمن والمدير يشوفوا كل المشاريع
-            $projects = Project::where('status', '!=', 'completed')
+            // الأدمن والمدير يشوفوا كل المشاريع النشطة
+            $projects = Project::active()
+                ->published()
                 ->select('id', 'name')
+                ->orderBy('name')
                 ->get();
         } else {
             // الحصول على employee_id من جدول employees
             $employee = Employee::where('user_id', $user->id)->first();
             
             if ($employee) {
+                // جلب المشاريع النشطة المرتبطة بالموظف فقط
                 $projects = Project::whereHas('employees', function ($query) use ($employee) {
                         $query->where('employee_id', $employee->id);
                     })
-                    ->where('status', '!=', 'completed')
+                    ->active()
+                    ->published()
                     ->select('id', 'name')
+                    ->orderBy('name')
                     ->get();
             } else {
                 // إذا لم يكن له سجل موظف، عرض قائمة فارغة

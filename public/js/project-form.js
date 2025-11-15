@@ -62,6 +62,16 @@
             state.projectItems = window.projectFormData.projectItems || [];
             state.subprojects = window.projectFormData.subprojects || [];
             
+            // Debug: Log subprojects data
+            if (state.subprojects && state.subprojects.length > 0) {
+                console.log('📦 Loaded subprojects:', state.subprojects.map(sp => ({
+                    id: sp.id,
+                    name: sp.name,
+                    unit: sp.unit,
+                    total_quantity: sp.total_quantity
+                })));
+            }
+            
             // Debug: Log project items data
             if (state.projectItems && state.projectItems.length > 0) {
                 console.log('📦 Loaded project items:', state.projectItems.map(item => ({
@@ -86,6 +96,30 @@
         if (elements.form) {
             elements.form.addEventListener('submit', function(e) {
                 console.log('🚀 ===== FORM SUBMIT START =====');
+                
+                // Update all subproject units and quantities before submit
+                document.querySelectorAll('.category-group-row').forEach(groupRow => {
+                    const categoryHeader = groupRow.querySelector('.category-header');
+                    if (!categoryHeader) return;
+                    
+                    const categoryName = categoryHeader.dataset.category;
+                    const categoryId = 'cat_' + categoryName.replace(/[^a-zA-Z0-9]/g, '_');
+                    
+                    // Update quantity
+                    const qtyManualInput = groupRow.querySelector(`.subproject-quantity-input-${categoryId}`);
+                    const qtyHiddenInput = groupRow.querySelector(`.subproject-quantity-${categoryId}`);
+                    if (qtyManualInput && qtyHiddenInput) {
+                        qtyHiddenInput.value = qtyManualInput.value || 0;
+                    }
+                    
+                    // Update unit
+                    const unitManualInput = groupRow.querySelector(`.subproject-unit-input-${categoryId}`);
+                    const unitHiddenInput = groupRow.querySelector(`.subproject-unit-${categoryId}`);
+                    if (unitManualInput && unitHiddenInput) {
+                        unitHiddenInput.value = unitManualInput.value || '';
+                        console.log(`📦 Updated subproject unit: ${categoryName} = "${unitManualInput.value}"`);
+                    }
+                });
                 
                 // 🔍 Log all item IDs being sent
                 const itemIdInputs = elements.form.querySelectorAll('input[name*="[id]"]:not([name*="work_item_id"])');
@@ -152,6 +186,7 @@
                 let itemsWithIds = 0;
                 let itemsNew = 0;
                 let predecessorCount = 0;
+                let subprojectUnitsCount = 0;
                 
                 for (let [key, value] of formData.entries()) {
                     if (key.includes('[id]') && !key.includes('work_item_id')) {
@@ -162,11 +197,16 @@
                         predecessorCount++;
                         console.log(`  🔗 Predecessor: ${key} = "${value}"`);
                     }
+                    if (key.includes('[unit]') && key.includes('subprojects')) {
+                        subprojectUnitsCount++;
+                        console.log(`  📦 Subproject Unit: ${key} = "${value}"`);
+                    }
                 }
                 
                 console.log(`\n📊 Summary:`);
                 console.log(`  - Items with IDs (existing): ${itemsWithIds}`);
                 console.log(`  - Predecessors being sent: ${predecessorCount}`);
+                console.log(`  - Subproject units being sent: ${subprojectUnitsCount}`);
                 console.log('🚀 ===== FORM SUBMIT END =====\n');
             });
         }
@@ -1826,41 +1866,64 @@
                 qtyHiddenInput.value = qtyManualInput.value || 0;
             }
             
-            // Update unit display next to quantity input
-            const quantityDataItem = qtyManualInput?.closest('.data-item');
-            if (quantityDataItem) {
-                // Remove old unit span if exists
-                const oldUnitSpan = quantityDataItem.querySelector('.unit-display');
-                if (oldUnitSpan) oldUnitSpan.remove();
-                
-                // Add new unit span if unit exists
-                if (totals.unit) {
-                    const unitSpan = document.createElement('span');
-                    unitSpan.className = 'text-white ms-1 unit-display';
-                    unitSpan.textContent = totals.unit;
-                    quantityDataItem.appendChild(unitSpan);
-                }
+            // Update hidden unit input from manual input field
+            const unitManualInput = groupRow.querySelector(`.subproject-unit-input-${categoryId}`);
+            const unitHiddenInput = groupRow.querySelector(`.subproject-unit-${categoryId}`);
+            if (unitManualInput && unitHiddenInput) {
+                unitHiddenInput.value = unitManualInput.value || '';
             }
         });
     }
     
     function loadSubprojectQuantities() {
-        // Load manual quantities from state.subprojects (loaded from database)
+        // Load manual quantities and units from state.subprojects (loaded from database)
         if (!state.subprojects || state.subprojects.length === 0) {
+            console.log('⚠️ No subprojects to load');
             return;
         }
+        
+        console.log('📦 Loading subproject quantities and units:', state.subprojects);
         
         state.subprojects.forEach(subproject => {
             const categoryId = 'cat_' + subproject.name.replace(/[^a-zA-Z0-9]/g, '_');
             const qtyInput = document.querySelector(`.subproject-quantity-input-${categoryId}`);
             const qtyHidden = document.querySelector(`.subproject-quantity-${categoryId}`);
+            const unitInput = document.querySelector(`.subproject-unit-input-${categoryId}`);
+            const unitHidden = document.querySelector(`.subproject-unit-${categoryId}`);
             
-            if (qtyInput && subproject.total_quantity) {
+            console.log(`🔍 Loading subproject: ${subproject.name}`, {
+                categoryId,
+                hasQtyInput: !!qtyInput,
+                hasQtyHidden: !!qtyHidden,
+                hasUnitInput: !!unitInput,
+                hasUnitHidden: !!unitHidden,
+                unit: subproject.unit,
+                total_quantity: subproject.total_quantity
+            });
+            
+            if (qtyInput && subproject.total_quantity !== null && subproject.total_quantity !== undefined) {
                 qtyInput.value = parseFloat(subproject.total_quantity).toFixed(2);
+                console.log(`  ✅ Updated quantity input: ${qtyInput.value}`);
             }
             
-            if (qtyHidden && subproject.total_quantity) {
+            if (qtyHidden && subproject.total_quantity !== null && subproject.total_quantity !== undefined) {
                 qtyHidden.value = subproject.total_quantity;
+                console.log(`  ✅ Updated quantity hidden: ${qtyHidden.value}`);
+            }
+            
+            // Load unit value (even if empty string, to clear any auto-calculated value)
+            if (unitInput !== null) {
+                unitInput.value = subproject.unit || '';
+                console.log(`  ✅ Updated unit input: "${unitInput.value}"`);
+            } else {
+                console.warn(`  ⚠️ Unit input not found for ${subproject.name}`);
+            }
+            
+            if (unitHidden !== null) {
+                unitHidden.value = subproject.unit || '';
+                console.log(`  ✅ Updated unit hidden: "${unitHidden.value}"`);
+            } else {
+                console.warn(`  ⚠️ Unit hidden not found for ${subproject.name}`);
             }
         });
     }
@@ -1873,6 +1936,20 @@
         
         // Calculate subproject totals
         const subprojectTotals = calculateSubprojectTotals(rows);
+        
+        // Check if subproject exists in database and use saved unit if available
+        // This ensures that saved units are used instead of auto-calculated ones
+        const savedSubproject = state.subprojects?.find(sp => sp.name === categoryName);
+        if (savedSubproject) {
+            // Use saved unit if available, otherwise keep auto-calculated unit
+            if (savedSubproject.unit !== null && savedSubproject.unit !== undefined) {
+                subprojectTotals.unit = savedSubproject.unit;
+            }
+            // Also use saved quantity if available
+            if (savedSubproject.total_quantity !== null && savedSubproject.total_quantity !== undefined) {
+                subprojectTotals.totalQty = parseFloat(savedSubproject.total_quantity);
+            }
+        }
         
         groupDiv.innerHTML = `
             <td colspan="14" class="p-0">
@@ -1900,7 +1977,12 @@
                                            style="width: 100px; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: white; font-weight: bold;"
                                            value="${subprojectTotals.totalQty.toFixed(2)}"
                                            data-category-id="${categoryId}">
-                                    ${subprojectTotals.unit ? `<span class="text-white ms-1 unit-display">${escapeHtml(subprojectTotals.unit)}</span>` : ''}
+                                    <input type="text" 
+                                           class="form-control form-control-sm d-inline-block subproject-unit-input-${categoryId}" 
+                                           style="width: 80px; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: white; font-weight: bold; margin-left: 5px;"
+                                           placeholder="الوحدة"
+                                           value="${subprojectTotals.unit ? escapeHtml(subprojectTotals.unit) : ''}"
+                                           data-category-id="${categoryId}">
                                 </div>
                                 <div class="vr bg-white opacity-25"></div>
                                 <div class="data-item" title="من ${subprojectTotals.startDate || '-'} إلى ${subprojectTotals.endDate || '-'}">
@@ -1929,6 +2011,7 @@
                     <input type="hidden" class="subproject-start-date-${categoryId}" name="subprojects[${categoryId}][start_date]" value="${subprojectTotals.startDate || ''}">
                     <input type="hidden" class="subproject-end-date-${categoryId}" name="subprojects[${categoryId}][end_date]" value="${subprojectTotals.endDate || ''}">
                     <input type="hidden" class="subproject-quantity-${categoryId}" name="subprojects[${categoryId}][total_quantity]" value="${subprojectTotals.totalQty}">
+                    <input type="hidden" class="subproject-unit-${categoryId}" name="subprojects[${categoryId}][unit]" value="${subprojectTotals.unit ? escapeHtml(subprojectTotals.unit) : ''}">
                     
                     <div class="category-body">
                         <!-- Bulk Actions Toolbar for Subproject -->
@@ -2045,6 +2128,22 @@
             
             // Prevent event propagation to avoid toggling category
             quantityInput.addEventListener('click', function(e) {
+                e.stopPropagation();
+            });
+        }
+        
+        // Add event listener for manual unit input
+        const unitInput = groupDiv.querySelector(`.subproject-unit-input-${categoryId}`);
+        if (unitInput) {
+            unitInput.addEventListener('input', function() {
+                const hiddenInput = groupDiv.querySelector(`.subproject-unit-${categoryId}`);
+                if (hiddenInput) {
+                    hiddenInput.value = this.value;
+                }
+            });
+            
+            // Prevent event propagation to avoid toggling category
+            unitInput.addEventListener('click', function(e) {
                 e.stopPropagation();
             });
         }
