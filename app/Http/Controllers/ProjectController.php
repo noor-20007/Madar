@@ -158,6 +158,176 @@ class ProjectController extends Controller
     }
 
     /**
+     * عرض لوحة تحكم المشروع
+     */
+    public function dashboard(Project $project)
+    {
+        $project = $this->projectRepository->getProjectWithProgress($project);
+
+        // Group items by subproject
+        $itemsBySubproject = $project->items->groupBy(function ($item) {
+            return $item->subproject_name ?? 'default';
+        });
+
+        // Calculate overall progress
+        $overallProgress = $project->overall_progress;
+
+        // Calculate additional statistics
+        $totalItems = $project->items->count();
+        $totalEmployees = $project->employees->count();
+        
+        // Calculate days passed and remaining
+        $projectStartDate = $project->start_date ? Carbon::parse($project->start_date) : Carbon::today();
+        $projectEndDate = $project->end_date ? Carbon::parse($project->end_date) : Carbon::today()->addMonth();
+        $today = Carbon::today();
+        
+        $daysPassed = $today->gte($projectStartDate) ? $projectStartDate->diffInDays($today) : 0;
+        $daysRemaining = $today->lte($projectEndDate) ? $today->diffInDays($projectEndDate) : 0;
+
+        // Get recent progress grouped by date
+        $recentProgress = \App\Models\DailyProgress::whereHas('projectItem', function ($query) use ($project) {
+                $query->where('project_id', $project->id);
+            })
+            ->with(['projectItem.workItem.category', 'employee'])
+            ->orderBy('progress_date', 'desc')
+            ->orderBy('created_at', 'desc')
+            ->limit(30)
+            ->get()
+            ->groupBy(function ($progress) {
+                $date = $progress->progress_date;
+                return $date instanceof \Carbon\Carbon ? $date->format('Y-m-d') : Carbon::parse($date)->format('Y-m-d');
+            });
+
+        // Get chart data
+        $chartData = $this->getProjectChartData($project);
+
+        // Project status with color, icon, and message
+        $projectStatus = $this->getProjectStatusInfo($project->status);
+
+        return view('projects.dashboard', compact(
+            'project',
+            'itemsBySubproject',
+            'overallProgress',
+            'totalItems',
+            'totalEmployees',
+            'daysPassed',
+            'daysRemaining',
+            'recentProgress',
+            'chartData',
+            'projectStatus'
+        ));
+    }
+
+    /**
+     * الحصول على معلومات حالة المشروع
+     */
+    private function getProjectStatusInfo($status)
+    {
+        $statuses = [
+            'active' => [
+                'color' => 'success',
+                'icon' => 'play-circle',
+                'message' => __('general.active')
+            ],
+            'completed' => [
+                'color' => 'primary',
+                'icon' => 'check-circle',
+                'message' => __('general.completed')
+            ],
+            'pending' => [
+                'color' => 'warning',
+                'icon' => 'clock',
+                'message' => __('general.pending')
+            ],
+            'suspended' => [
+                'color' => 'danger',
+                'icon' => 'pause-circle',
+                'message' => __('general.suspended')
+            ],
+        ];
+
+        return $statuses[$status] ?? [
+            'color' => 'secondary',
+            'icon' => 'question-circle',
+            'message' => __('general.unknown')
+        ];
+    }
+
+    /**
+     * الحصول على بيانات المخططات للمشروع
+     */
+    private function getProjectChartData(Project $project)
+    {
+        // Get daily progress data for the last 30 days
+        $startDate = Carbon::today()->subDays(30)->format('Y-m-d');
+        $endDate = Carbon::today()->format('Y-m-d');
+
+        $dailyProgress = DB::table('daily_progress')
+            ->join('project_items', 'daily_progress.project_item_id', '=', 'project_items.id')
+            ->where('project_items.project_id', $project->id)
+            ->whereBetween('daily_progress.progress_date', [$startDate, $endDate])
+            ->whereNull('daily_progress.deleted_at')
+            ->select(
+                DB::raw('DATE(daily_progress.progress_date) as date'),
+                DB::raw('SUM(daily_progress.quantity) as total_quantity')
+            )
+            ->groupBy(DB::raw('DATE(daily_progress.progress_date)'))
+            ->orderBy('date')
+            ->get();
+
+        // Get work items progress data
+        $project->load('items.workItem');
+        $workItems = [];
+        $completionPercentages = [];
+        
+        foreach ($project->items as $item) {
+            if ($item->workItem) {
+                $workItems[] = $item->workItem->name;
+                $percentage = $item->total_quantity > 0 
+                    ? round(($item->completed_quantity / $item->total_quantity) * 100, 2)
+                    : 0;
+                $completionPercentages[] = $percentage;
+            }
+        }
+
+        // Get weekly progress (last 7 days grouped by week day)
+        $weeklyProgress = DB::table('daily_progress')
+            ->join('project_items', 'daily_progress.project_item_id', '=', 'project_items.id')
+            ->where('project_items.project_id', $project->id)
+            ->whereBetween('daily_progress.progress_date', [$startDate, $endDate])
+            ->whereNull('daily_progress.deleted_at')
+            ->select(
+                DB::raw('DAYOFWEEK(daily_progress.progress_date) as day_of_week'),
+                DB::raw('SUM(daily_progress.quantity) as total_quantity')
+            )
+            ->groupBy(DB::raw('DAYOFWEEK(daily_progress.progress_date)'))
+            ->orderBy('day_of_week')
+            ->get()
+            ->pluck('total_quantity', 'day_of_week')
+            ->toArray();
+
+        // Fill missing days with 0
+        $weeklyProgressArray = [];
+        $dayNames = ['', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+        for ($i = 1; $i <= 7; $i++) {
+            $weeklyProgressArray[] = (float) ($weeklyProgress[$i] ?? 0);
+        }
+
+        return [
+            'daily' => $dailyProgress->map(function ($item) {
+                return [
+                    'date' => Carbon::parse($item->date)->format('Y-m-d'),
+                    'quantity' => (float) $item->total_quantity
+                ];
+            })->toArray(),
+            'work_items' => $workItems,
+            'completion_percentages' => $completionPercentages,
+            'weekly_progress' => $weeklyProgressArray,
+            'day_names' => array_slice($dayNames, 1) // Remove empty first element
+        ];
+    }
+
+    /**
      * عرض صفحة التقدم اليومي للمشروع
      */
     public function progress(Project $project, ProjectProgressRequest $request)

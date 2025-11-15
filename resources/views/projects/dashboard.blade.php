@@ -562,12 +562,17 @@
                                         @foreach ($progresses as $progress)
                                             <div class="d-flex align-items-center mb-2 p-2 bg-light rounded">
                                                 <div class="flex-shrink-0">
-                                                    <img src="https://ui-avatars.com/api/?name={{ urlencode($progress->employee->name) }}&background=4f46e5&color=fff"
-                                                        alt="{{ $progress->employee->name }}" class="employee-avatar">
+                                                    @if($progress->employee ?? null)
+                                                        <img src="https://ui-avatars.com/api/?name={{ urlencode($progress->employee->name) }}&background=4f46e5&color=fff"
+                                                            alt="{{ $progress->employee->name }}" class="employee-avatar">
+                                                    @else
+                                                        <img src="https://ui-avatars.com/api/?name=Unknown&background=6c757d&color=fff"
+                                                            alt="Unknown" class="employee-avatar">
+                                                    @endif
                                                 </div>
                                                 <div class="flex-grow-1 ms-3">
-                                                    <div class="fw-medium">{{ $progress->employee->name }}</div>
-                                                    <div class="fw-semibold text-dark">{{ $progress->projectItem->workItem->name }}</div>
+                                                    <div class="fw-medium">{{ $progress->employee->name ?? 'موظف غير معروف' }}</div>
+                                                    <div class="fw-semibold text-dark">{{ $progress->projectItem->workItem->name ?? '-' }}</div>
                                                     @if($progress->projectItem->workItem->category ?? null)
                                                         <small class="text-muted d-block"><i class="fas fa-folder me-1"></i>{{ $progress->projectItem->workItem->category->name }}</small>
                                                     @endif
@@ -578,7 +583,7 @@
                                                 <div class="text-end">
                                                     <div class="fw-bold text-primary">{{ $progress->quantity }}</div>
                                                     <small
-                                                        class="text-muted">{{ $progress->projectItem->workItem->unit }}</small>
+                                                        class="text-muted">{{ $progress->projectItem->workItem->unit ?? '' }}</small>
                                                 </div>
                                             </div>
                                         @endforeach
