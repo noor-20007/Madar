@@ -38,6 +38,7 @@ class StoreProjectRequest extends FormRequest
             'items.*.dependency_type' => 'nullable|in:end_to_start,start_to_start',
             'items.*.lag' => 'nullable|integer',
             'items.*.notes' => 'nullable|string',
+            'items.*.is_measurable' => 'nullable|boolean',
             'items.*.subproject_name' => 'nullable|string|max:255',
             'employees' => $isDraft ? 'nullable|array' : 'required|array|min:1',
             'employees.*' => 'nullable|exists:employees,id',

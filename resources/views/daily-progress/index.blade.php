@@ -490,6 +490,18 @@
                                             </span>
                                         @endif
                                         
+                                        @if($progress->projectItem->is_measurable ?? false)
+                                            <span class="meta-badge" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white;" title="قابل للقياس">
+                                                <i class="fas fa-check-circle"></i>
+                                                قابل للقياس
+                                            </span>
+                                        @else
+                                            <span class="meta-badge" style="background: linear-gradient(135deg, #6c757d 0%, #495057 100%); color: white;" title="غير قابل للقياس">
+                                                <i class="fas fa-times-circle"></i>
+                                                غير قابل للقياس
+                                            </span>
+                                        @endif
+                                        
                                         <span class="meta-badge">
                                             <i class="fas fa-calendar"></i>
                                             {{ \Carbon\Carbon::parse($progress->progress_date)->format('d-m-Y') }}

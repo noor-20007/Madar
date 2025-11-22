@@ -9,7 +9,7 @@
 @section('title', __('projects.list'))
 
 @section('content')
-    <div class="m-2 d-flex justify-content-between align-items-center">
+    <div class="m-2 d-flex justify-content-between align-items-center mb-4">
         <div class="d-flex align-items-center gap-3">
             <h5 class="mb-0">{{ __('projects.list') }}</h5>
 
@@ -31,123 +31,395 @@
         @endcan
     </div>
 
-    <div class="card border-0 rounded-0">
-        <div class="card-header border-0">
-            <div class="table-responsive" style="overflow-x: auto;">
-                <table id="myTable" class="table table-striped mb-0 w-100" style="min-width: 100%;">
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>{{ __('projects.name') }}</th>
-                            <th>{{ __('projects.client') }}</th>
-                            <th>{{ __('general.status') }}</th>
-                            <th>{{ __('general.type_of_project') }}</th>
-                            <th>{{ __('projects.start_date') }}</th>
-                            <th>{{ __('projects.end_date') }}</th>
-                            @canany(['projects-view', 'projects-edit', 'projects-progress', 'projects-delete'])
-                                <th>{{ __('projects.actions') }}</th>
-                            @endcanany
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($projects as $project)
-                            <tr>
-                                <td>{{ $loop->iteration }}</td>
-                                <td>{{ $project->name }}</td>
-                                <td>{{ $project->client->name }}</td>
-                                <td>
-                                    @switch($project->status)
-                                        @case('active')
-                                            <span class="badge bg-success">{{ __('general.active') }}</span>
-                                        @break
+    <!-- Filters Section -->
+    <div class="card shadow-sm border-0 mb-4" style="border-radius: 20px;">
+        <div class="card-body p-4">
+            <div class="row g-3 align-items-end">
+                <!-- Search Input -->
+                <div class="col-lg-4 col-md-6 col-sm-12">
+                    <label class="form-label text-muted small mb-2">
+                        <i class="fas fa-search me-2"></i>{{ __('general.search') }}
+                    </label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0" style="border-radius: 12px 0 0 12px;">
+                            <i class="fas fa-search text-muted"></i>
+                        </span>
+                        <input type="text" 
+                               id="projectSearch" 
+                               class="form-control border-0 bg-light" 
+                               placeholder="{{ __('general.search_by_name_or_client') }}"
+                               style="border-radius: 0 12px 12px 0;">
+                    </div>
+                </div>
 
-                                        @case('completed')
-                                            <span class="badge bg-secondary">{{ __('general.completed') }}</span>
-                                        @break
+                <!-- Status Filter -->
+                <div class="col-lg-2 col-md-6 col-sm-12">
+                    <label class="form-label text-muted small mb-2">
+                        <i class="fas fa-filter me-2"></i>{{ __('general.status') }}
+                    </label>
+                    <select id="projectStatusFilter" class="form-select border-0 bg-light" style="border-radius: 12px;">
+                        <option value="all">{{ __('general.all_statuses') }}</option>
+                        <option value="active">{{ __('general.active') }}</option>
+                        <option value="completed">{{ __('general.completed') }}</option>
+                        <option value="pending">{{ __('general.pending') }}</option>
+                    </select>
+                </div>
 
-                                        @case('pending')
-                                            <span class="badge bg-warning">{{ __('general.pending') }}</span>
-                                        @break
-                                    @endswitch
-                                </td>
-                                <td>
-                                    {{ $project->type ? $project->type->name : __('general.not_specified') }}
-                                </td>
-                                <td>{{ $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('d-m-Y') : '' }}
-                                </td>
-                                <td>
-                                    {{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('d-m-Y') : __('general.in_progress') }}
-                                </td>
-
-                                @canany(abilities: ['projects-view', 'projects-edit', 'projects-progress',
-                                    'projects-delete'])
-                                    <td>
-                                        @can('projects-view')
-                                            <a href="{{ route('projects.dashboard', $project->id) }}"
-                                                class="btn btn-icon-square-sm btn-primary" style='font-size:10px;'
-                                                title="{{ __('general.view') }}">
-                                                <i class="fas fa-eye"></i>
-                                            </a>
-                                        @endcan
-                                        @can('projects-edit')
-                                            <a href="{{ route('projects.edit', $project) }}"
-                                                class="btn btn-icon-square-sm btn-success" style='font-size:10px;'
-                                                title="{{ __('general.edit') }}">
-                                                <i class="fas fa-edit"></i>
-                                            </a>
-                                        @endcan
-                                        @can('projects-progress')
-                                            <a href="{{ route('projects.progress', $project) }}"
-                                                class="btn btn-icon-square-sm btn-info" style='font-size:10px;'
-                                                title="{{ __('general.progress_report') }}">
-                                                <i class="fas fa-chart-bar"></i>
-                                            </a>
-                                        @endcan
-                                        @can('projects-gantt')
-                                            <a href="{{ route('projects.gantt', $project) }}"
-                                                class="btn btn-sm btn-outline-primary" title="{{ __('general.gantt_chart') }}">
-                                                <i class="fas fa-chart-gantt"></i>
-                                            </a>
-                                        @endcan
-                                        @can('projects-save-as-template')
-                                            <button type="button" class="btn btn-icon-square-sm btn-outline-info save-as-template-btn"
-                                                data-project-id="{{ $project->id }}"
-                                                data-project-name="{{ $project->name }}"
-                                                style='font-size:10px;'
-                                                title="{{ __('general.save_as_template') }}">
-                                                <i class="fas fa-layer-group"></i>
-                                            </button>
-                                        @endcan
-                                        @can('projects-copy')
-                                            <button type="button" class="btn btn-icon-square-sm btn-outline-secondary copy-project-btn"
-                                                data-project-id="{{ $project->id }}"
-                                                data-project-name="{{ $project->name }}"
-                                                style='font-size:10px;'
-                                                title="{{ __('general.copy_project') }}">
-                                                <i class="fas fa-copy"></i>
-                                            </button>
-                                        @endcan
-                                        @can('projects-delete')
-                                            <form action="{{ route('projects.destroy', $project) }}" method="POST"
-                                                class="d-inline">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="btn btn-danger btn-icon-square-sm "
-                                                    style='font-size:10px;'
-                                                    onclick="return confirm('{{ __('projects.confirm_delete') }}')"
-                                                    title="{{ __('general.delete') }}">
-                                                    <i class="fas fa-trash"></i>
-                                                </button>
-                                            </form>
-                                        @endcan
-                                    </td>
-                                @endcanany
-                            </tr>
+                <!-- Type Filter -->
+                <div class="col-lg-3 col-md-6 col-sm-12">
+                    <label class="form-label text-muted small mb-2">
+                        <i class="fas fa-tag me-2"></i>{{ __('general.type_of_project') }}
+                    </label>
+                    <select id="projectTypeFilter" class="form-select border-0 bg-light" style="border-radius: 12px;">
+                        <option value="all">{{ __('general.all_types') }}</option>
+                        @php
+                            $uniqueTypes = $projects->pluck('type')->filter()->unique('id');
+                        @endphp
+                        @foreach($uniqueTypes as $type)
+                            @if($type)
+                                <option value="{{ $type->name }}">{{ $type->name }}</option>
+                            @endif
                         @endforeach
-                    </tbody>
-                </table>
+                    </select>
+                </div>
+
+                <!-- Client Filter -->
+                <div class="col-lg-2 col-md-6 col-sm-12">
+                    <label class="form-label text-muted small mb-2">
+                        <i class="fas fa-building me-2"></i>{{ __('projects.client') }}
+                    </label>
+                    <select id="projectClientFilter" class="form-select border-0 bg-light" style="border-radius: 12px;">
+                        <option value="all">{{ __('general.all_clients') }}</option>
+                        @php
+                            $uniqueClients = $projects->pluck('client')->filter()->unique('id');
+                        @endphp
+                        @foreach($uniqueClients as $client)
+                            @if($client)
+                                <option value="{{ $client->name }}">{{ $client->name }}</option>
+                            @endif
+                        @endforeach
+                    </select>
+                </div>
+
+                <!-- Clear Filters & Results Count -->
+                <div class="col-lg-1 col-md-6 col-sm-12">
+                    <button type="button" 
+                            id="clearFilters" 
+                            class="btn btn-outline-secondary w-100" 
+                            title="{{ __('general.clear_filters') }}"
+                            style="border-radius: 12px;">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <div class="text-center mt-2">
+                        <small class="text-muted">
+                            <span id="filterResults">{{ $projects->count() }}</span> 
+                            <span>{{ __('general.results') }}</span>
+                        </small>
+                    </div>
+                </div>
             </div>
         </div>
+    </div>
+
+    <div class="row g-4 m-2">
+        @foreach ($projects as $project)
+            <div class="col-lg-6 col-md-6 col-sm-12">
+                <div class="card h-100 shadow-lg border-0 project-card" 
+                     style="cursor: pointer; 
+                            border-radius: 25px; 
+                            overflow: hidden;
+                            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                            background: #ffffff;
+                            box-shadow: 0 8px 20px rgba(0,0,0,0.12), 0 2px 6px rgba(0,0,0,0.08);"
+                     onmouseover="this.style.transform='translateY(-8px) scale(1.02)'; this.style.boxShadow='0 15px 35px rgba(0,0,0,0.2), 0 5px 15px rgba(0,0,0,0.1)'"
+                     onmouseout="this.style.transform='translateY(0) scale(1)'; this.style.boxShadow='0 8px 20px rgba(0,0,0,0.12), 0 2px 6px rgba(0,0,0,0.08)'"
+                     data-project-id="{{ $project->id }}"
+                     data-project-name="{{ $project->name }}"
+                     data-project-description="{{ $project->description ?? '' }}"
+                     data-project-client="{{ $project->client->name }}"
+                     data-project-status="{{ $project->status }}"
+                     data-project-type="{{ $project->type ? $project->type->name : __('general.not_specified') }}"
+                     data-project-start-date="{{ $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('d-m-Y') : '' }}"
+                     data-project-end-date="{{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('d-m-Y') : __('general.in_progress') }}"
+                     data-project-working-zone="{{ $project->working_zone ?? '' }}"
+                     data-project-working-days="{{ $project->working_days ?? '' }}"
+                     data-project-daily-hours="{{ $project->daily_work_hours ?? '' }}"
+                     data-project-weekly-holidays="{{ $project->weekly_holidays ?? '' }}"
+                     data-project-items-count="{{ $project->projectItems->count() ?? 0 }}"
+                     data-project-subprojects-count="{{ $project->subprojects->count() ?? 0 }}"
+                     data-project-employees-count="{{ $project->employees->count() ?? 0 }}"
+                     data-project-progress="{{ $project->overall_progress ?? 0 }}"
+                     data-project-created="{{ $project->created_at ? \Carbon\Carbon::parse($project->created_at)->format('d-m-Y') : '' }}">
+                    <div class="card-header border-0"
+                         style="background: linear-gradient(135deg, 
+                         @switch($project->status)
+                             @case('active') #28a745 @break
+                             @case('completed') #6c757d @break
+                             @case('pending') #ffc107 @break
+                         @endswitch
+                         , 
+                         @switch($project->status)
+                             @case('active') #20c997 @break
+                             @case('completed') #5a6268 @break
+                             @case('pending') #ffb300 @break
+                         @endswitch
+                         );
+                         border-radius: 25px 25px 0 0;
+                         padding: 1.5rem;
+                         position: relative;
+                         overflow: hidden;">
+                        <div style="position: absolute; top: -50%; right: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%); pointer-events: none;"></div>
+                        <div class="d-flex justify-content-between align-items-start mb-2" style="position: relative; z-index: 1;">
+                            <div class="flex-grow-1">
+                                <h5 class="mb-2 fw-bold text-white" style="text-shadow: 0 2px 4px rgba(0,0,0,0.2); font-size: 1.3rem;">{{ $project->name }}</h5>
+                                <small class="text-white-50 d-flex align-items-center mb-3" style="opacity: 0.9;">
+                                    <i class="fas fa-building me-2"></i>
+                                    {{ $project->client->name }}
+                                </small>
+                                
+                                @if($project->subprojects->count() > 0)
+                                    <button type="button" 
+                                            class="btn btn-sm btn-outline-light mt-2 view-subprojects-btn"
+                                            data-project-id="{{ $project->id }}"
+                                            onclick="event.stopPropagation();"
+                                            style="border-radius: 12px;
+                                                   padding: 0.35rem 0.75rem;
+                                                   font-size: 0.75rem;
+                                                   border: 1px solid rgba(255,255,255,0.4);
+                                                   backdrop-filter: blur(10px);
+                                                   transition: all 0.3s ease;"
+                                            onmouseover="this.style.background='rgba(255,255,255,0.3)'; this.style.transform='translateY(-2px)'"
+                                            onmouseout="this.style.background='transparent'; this.style.transform='translateY(0)'">
+                                        <i class="fas fa-sitemap me-1"></i>
+                                        {{ __('general.subprojects') }} ({{ $project->subprojects->count() }})
+                                    </button>
+                                @endif
+                            </div>
+                            <div>
+                                @switch($project->status)
+                                    @case('active')
+                                        <span class="badge text-white px-3 py-2" 
+                                              style="background: rgba(255,255,255,0.25); 
+                                                     backdrop-filter: blur(10px);
+                                                     border-radius: 15px;
+                                                     border: 1px solid rgba(255,255,255,0.3);
+                                                     font-weight: 600;
+                                                     box-shadow: 0 2px 8px rgba(0,0,0,0.15);">
+                                            <i class="fas fa-check-circle me-1"></i>{{ __('general.active') }}
+                                        </span>
+                                    @break
+
+                                    @case('completed')
+                                        <span class="badge text-white px-3 py-2" 
+                                              style="background: rgba(255,255,255,0.25); 
+                                                     backdrop-filter: blur(10px);
+                                                     border-radius: 15px;
+                                                     border: 1px solid rgba(255,255,255,0.3);
+                                                     font-weight: 600;
+                                                     box-shadow: 0 2px 8px rgba(0,0,0,0.15);">
+                                            <i class="fas fa-check-double me-1"></i>{{ __('general.completed') }}
+                                        </span>
+                                    @break
+
+                                    @case('pending')
+                                        <span class="badge text-white px-3 py-2" 
+                                              style="background: rgba(255,255,255,0.25); 
+                                                     backdrop-filter: blur(10px);
+                                                     border-radius: 15px;
+                                                     border: 1px solid rgba(255,255,255,0.3);
+                                                     font-weight: 600;
+                                                     box-shadow: 0 2px 8px rgba(0,0,0,0.15);">
+                                            <i class="fas fa-clock me-1"></i>{{ __('general.pending') }}
+                                        </span>
+                                    @break
+                                @endswitch
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body p-4" style="background: linear-gradient(to bottom, #ffffff 0%, #f8f9fa 100%);">
+                        <!-- Progress Bar -->
+                        @php
+                            $progress = $project->overall_progress ?? 0;
+                        @endphp
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="text-muted small fw-semibold">
+                                    <i class="fas fa-tasks me-2"></i>
+                                    {{ __('general.progress') }}
+                                </span>
+                                <span class="fw-bold" 
+                                      style="font-size: 1.2rem;
+                                             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                                             -webkit-background-clip: text;
+                                             -webkit-text-fill-color: transparent;
+                                             background-clip: text;">
+                                    {{ $progress }}%
+                                </span>
+                            </div>
+                            <div class="progress" 
+                                 style="height: 12px; 
+                                        border-radius: 15px; 
+                                        background: #e9ecef;
+                                        box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+                                        overflow: hidden;">
+                                <div class="progress-bar 
+                                    @if($progress >= 75) bg-success
+                                    @elseif($progress >= 50) bg-info
+                                    @elseif($progress >= 25) bg-warning
+                                    @else bg-danger
+                                    @endif" 
+                                    role="progressbar" 
+                                    style="width: {{ $progress }}%; 
+                                           border-radius: 15px;
+                                           transition: width 0.6s ease;
+                                           box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+                                           background: linear-gradient(90deg, 
+                                           @if($progress >= 75) #28a745, #20c997
+                                           @elseif($progress >= 50) #17a2b8, #138496
+                                           @elseif($progress >= 25) #ffc107, #ffb300
+                                           @else #dc3545, #c82333
+                                           @endif
+                                           );" 
+                                    aria-valuenow="{{ $progress }}" 
+                                    aria-valuemin="0" 
+                                    aria-valuemax="100">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Project Info Grid -->
+                        <div class="row g-3 mb-3">
+                            <div class="col-6">
+                                <div class="p-3 rounded-3 info-card" 
+                                     style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+                                            border-radius: 15px;
+                                            border: 1px solid rgba(0,0,0,0.05);
+                                            transition: all 0.3s ease;
+                                            cursor: default;"
+                                     onmouseover="this.style.transform='translateY(-3px)'; this.style.boxShadow='0 4px 12px rgba(102,126,234,0.15)'"
+                                     onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+                                    <div class="d-flex align-items-center text-muted mb-2">
+                                        <i class="fas fa-tag me-2" style="color: #667eea;"></i>
+                                        <small class="fw-semibold">{{ __('general.type_of_project') }}</small>
+                                    </div>
+                                    <div class="fw-bold" style="color: #2d3748;">
+                                        {{ $project->type ? $project->type->name : __('general.not_specified') }}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-3 rounded-3 info-card" 
+                                     style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+                                            border-radius: 15px;
+                                            border: 1px solid rgba(0,0,0,0.05);
+                                            transition: all 0.3s ease;
+                                            cursor: default;"
+                                     onmouseover="this.style.transform='translateY(-3px)'; this.style.boxShadow='0 4px 12px rgba(72,187,120,0.15)'"
+                                     onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+                                    <div class="d-flex align-items-center text-muted mb-2">
+                                        <i class="fas fa-list-ul me-2" style="color: #48bb78;"></i>
+                                        <small class="fw-semibold">{{ __('general.items') }}</small>
+                                    </div>
+                                    <div class="fw-bold" style="color: #2d3748; font-size: 1.1rem;">
+                                        {{ $project->projectItems->count() ?? 0 }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dates -->
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <div class="p-3 rounded-3 info-card" 
+                                     style="background: linear-gradient(135deg, #fff5f5 0%, #fed7d7 100%);
+                                            border-radius: 15px;
+                                            border: 1px solid rgba(245,101,101,0.2);
+                                            transition: all 0.3s ease;
+                                            cursor: default;"
+                                     onmouseover="this.style.transform='translateY(-3px)'; this.style.boxShadow='0 4px 12px rgba(245,101,101,0.2)'"
+                                     onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+                                    <div class="d-flex align-items-center text-muted mb-2">
+                                        <i class="fas fa-calendar-alt me-2" style="color: #f56565;"></i>
+                                        <small class="fw-semibold">{{ __('projects.start_date') }}</small>
+                                    </div>
+                                    <div class="fw-semibold small" style="color: #742a2a;">
+                                        {{ $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('d-m-Y') : __('general.not_specified') }}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-3 rounded-3 info-card" 
+                                     style="background: linear-gradient(135deg, #e6fffa 0%, #b2f5ea 100%);
+                                            border-radius: 15px;
+                                            border: 1px solid rgba(56,178,172,0.2);
+                                            transition: all 0.3s ease;
+                                            cursor: default;"
+                                     onmouseover="this.style.transform='translateY(-3px)'; this.style.boxShadow='0 4px 12px rgba(56,178,172,0.2)'"
+                                     onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+                                    <div class="d-flex align-items-center text-muted mb-2">
+                                        <i class="fas fa-calendar-check me-2" style="color: #38b2ac;"></i>
+                                        <small class="fw-semibold">{{ __('projects.end_date') }}</small>
+                                    </div>
+                                    <div class="fw-semibold small" style="color: #234e52;">
+                                        {{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('d-m-Y') : __('general.in_progress') }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white border-0 d-flex justify-content-between align-items-center"
+                         style="border-radius: 0 0 25px 25px;
+                                padding: 1.25rem 1.5rem;
+                                background: linear-gradient(to bottom, #f8f9fa 0%, #ffffff 100%) !important;
+                                border-top: 1px solid rgba(0,0,0,0.05);">
+                        <button type="button" class="btn btn-primary btn-sm view-details-btn"
+                                data-project-id="{{ $project->id }}"
+                                style="border-radius: 12px;
+                                       padding: 0.5rem 1.25rem;
+                                       font-weight: 600;
+                                       box-shadow: 0 4px 12px rgba(0,123,255,0.3);
+                                       transition: all 0.3s ease;
+                                       border: none;
+                                       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);"
+                                onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 16px rgba(0,123,255,0.4)'"
+                                onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(0,123,255,0.3)'">
+                            <i class="fas fa-info-circle me-1"></i>
+                            {{ __('general.view_details') }}
+                        </button>
+                        <div class="d-flex gap-2">
+                            @can('projects-view')
+                                <a href="{{ route('projects.dashboard', $project->id) }}"
+                                    class="btn btn-sm btn-outline-primary"
+                                    title="{{ __('general.view') }}"
+                                    onclick="event.stopPropagation();"
+                                    style="border-radius: 10px;
+                                           padding: 0.4rem 0.8rem;
+                                           transition: all 0.3s ease;
+                                           border-width: 2px;"
+                                    onmouseover="this.style.transform='translateY(-2px) scale(1.05)'; this.style.boxShadow='0 4px 12px rgba(0,123,255,0.2)'"
+                                    onmouseout="this.style.transform='translateY(0) scale(1)'; this.style.boxShadow='none'">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            @endcan
+                            @can('projects-edit')
+                                <a href="{{ route('projects.edit', $project) }}"
+                                    class="btn btn-sm btn-outline-success"
+                                    title="{{ __('general.edit') }}"
+                                    onclick="event.stopPropagation();"
+                                    style="border-radius: 10px;
+                                           padding: 0.4rem 0.8rem;
+                                           transition: all 0.3s ease;
+                                           border-width: 2px;"
+                                    onmouseover="this.style.transform='translateY(-2px) scale(1.05)'; this.style.boxShadow='0 4px 12px rgba(40,167,69,0.2)'"
+                                    onmouseout="this.style.transform='translateY(0) scale(1)'; this.style.boxShadow='none'">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                            @endcan
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endforeach
     </div>
 
     <!-- Save as Template Modal -->
@@ -198,9 +470,361 @@
         </div>
     </div>
 
+    <!-- Project Details Modal -->
+    <div class="modal fade" id="projectDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h4 class="modal-title" id="modal_project_name">
+                        <i class="fas fa-project-diagram me-2"></i>
+                        {{ __('general.project_details') }}
+                    </h4>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4" id="projectDetailsContent">
+                    <!-- Content will be loaded dynamically -->
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">{{ __('general.loading') }}...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>{{ __('general.close') }}
+                    </button>
+                    <div id="modalActionButtons" class="d-flex gap-2">
+                        <!-- Action buttons will be loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subprojects Modal -->
+    <div class="modal fade" id="subprojectsModal" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content" style="border-radius: 20px; overflow: hidden;">
+                <div class="modal-header bg-gradient text-white" 
+                     style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <h4 class="modal-title" id="subprojectsModalTitle">
+                        <i class="fas fa-sitemap me-2"></i>
+                        {{ __('general.subprojects') }}
+                    </h4>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4" id="subprojectsContent">
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">{{ __('general.loading') }}...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius: 12px;">
+                        <i class="fas fa-times me-1"></i>{{ __('general.close') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             let currentProjectId = null;
+            
+            // Store translations in variables
+            const translations = {
+                active: '{{ __('general.active') }}',
+                completed: '{{ __('general.completed') }}',
+                pending: '{{ __('general.pending') }}',
+                progress: '{{ __('general.progress') }}',
+                basicInfo: '{{ __('general.basic_information') }}',
+                statistics: '{{ __('general.statistics') }}',
+                typeOfProject: '{{ __('general.type_of_project') }}',
+                startDate: '{{ __('projects.start_date') }}',
+                endDate: '{{ __('projects.end_date') }}',
+                workingZone: '{{ __('general.working_zone') }}',
+                createdAt: '{{ __('general.created_at') }}',
+                notSpecified: '{{ __('general.not_specified') }}',
+                inProgress: '{{ __('general.in_progress') }}',
+                items: '{{ __('general.items') }}',
+                subprojects: '{{ __('general.subprojects') }}',
+                employees: '{{ __('general.employees') }}',
+                workingDays: '{{ __('general.working_days') }}',
+                dailyWorkHours: '{{ __('general.daily_work_hours') }}',
+                hours: '{{ __('general.hours') }}',
+                description: '{{ __('general.description') }}',
+                view: '{{ __('general.view') }}',
+                edit: '{{ __('general.edit') }}',
+                progressReport: '{{ __('general.progress_report') }}',
+                ganttChart: '{{ __('general.gantt_chart') }}'
+            };
+            
+            // Handle project card clicks and view details button
+            document.querySelectorAll('.project-card, .view-details-btn').forEach(element => {
+                element.addEventListener('click', function(e) {
+                    // Don't trigger if clicking on action buttons
+                    if (e.target.closest('a, button:not(.view-details-btn), form')) {
+                        return;
+                    }
+                    
+                    const card = this.closest('.project-card') || this.closest('.card');
+                    if (!card) return;
+                    
+                    const projectId = card.getAttribute('data-project-id');
+                    if (!projectId) return;
+                    
+                    // Get all project data from data attributes
+                    const projectData = {
+                        id: projectId,
+                        name: card.getAttribute('data-project-name'),
+                        description: card.getAttribute('data-project-description'),
+                        client: card.getAttribute('data-project-client'),
+                        status: card.getAttribute('data-project-status'),
+                        type: card.getAttribute('data-project-type'),
+                        startDate: card.getAttribute('data-project-start-date'),
+                        endDate: card.getAttribute('data-project-end-date'),
+                        workingZone: card.getAttribute('data-project-working-zone'),
+                        workingDays: card.getAttribute('data-project-working-days'),
+                        dailyHours: card.getAttribute('data-project-daily-hours'),
+                        weeklyHolidays: card.getAttribute('data-project-weekly-holidays'),
+                        itemsCount: card.getAttribute('data-project-items-count'),
+                        subprojectsCount: card.getAttribute('data-project-subprojects-count'),
+                        employeesCount: card.getAttribute('data-project-employees-count'),
+                        progress: card.getAttribute('data-project-progress'),
+                        created: card.getAttribute('data-project-created')
+                    };
+                    
+                    // Fill modal with project data
+                    fillProjectDetailsModal(projectData, translations);
+                    
+                    // Show modal
+                    const modal = new bootstrap.Modal(document.getElementById('projectDetailsModal'));
+                    modal.show();
+                });
+            });
+            
+            // Function to fill project details modal
+            function fillProjectDetailsModal(data, t) {
+                // Update modal title
+                document.getElementById('modal_project_name').innerHTML = 
+                    '<i class="fas fa-project-diagram me-2"></i>' + data.name;
+                
+                // Get status badge HTML
+                let statusBadge = '';
+                switch(data.status) {
+                    case 'active':
+                        statusBadge = '<span class="badge bg-success px-3 py-2"><i class="fas fa-check-circle me-1"></i>' + t.active + '</span>';
+                        break;
+                    case 'completed':
+                        statusBadge = '<span class="badge bg-secondary px-3 py-2"><i class="fas fa-check-double me-1"></i>' + t.completed + '</span>';
+                        break;
+                    case 'pending':
+                        statusBadge = '<span class="badge bg-warning text-dark px-3 py-2"><i class="fas fa-clock me-1"></i>' + t.pending + '</span>';
+                        break;
+                }
+                
+                // Calculate progress color
+                const progress = parseFloat(data.progress) || 0;
+                let progressColor = 'bg-danger';
+                if (progress >= 75) progressColor = 'bg-success';
+                else if (progress >= 50) progressColor = 'bg-info';
+                else if (progress >= 25) progressColor = 'bg-warning';
+                
+                // Build modal content
+                const content = `
+                    <div class="row g-4">
+                        <!-- Header Section -->
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <h5 class="mb-2">${data.name}</h5>
+                                    <p class="text-muted mb-0">
+                                        <i class="fas fa-building me-2"></i>${data.client}
+                                    </p>
+                                </div>
+                                ${statusBadge}
+                            </div>
+                        </div>
+                        
+                        <!-- Progress Section -->
+                        <div class="col-12">
+                            <div class="card border-0 bg-light">
+                                <div class="card-body p-4">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h6 class="mb-0">
+                                            <i class="fas fa-chart-line me-2 text-primary"></i>
+                                            ${t.progress}
+                                        </h6>
+                                        <h4 class="mb-0 fw-bold text-primary">${progress}%</h4>
+                                    </div>
+                                    <div class="progress" style="height: 20px; border-radius: 10px;">
+                                        <div class="progress-bar ${progressColor}" 
+                                             role="progressbar" 
+                                             style="width: ${progress}%" 
+                                             aria-valuenow="${progress}" 
+                                             aria-valuemin="0" 
+                                             aria-valuemax="100">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Main Information -->
+                        <div class="col-md-6">
+                            <div class="card border-0 h-100">
+                                <div class="card-header bg-white border-bottom">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-info-circle me-2 text-primary"></i>
+                                        ${t.basicInfo}
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <small class="text-muted d-block mb-1">
+                                            <i class="fas fa-tag me-2"></i>${t.typeOfProject}
+                                        </small>
+                                        <div class="fw-semibold">${data.type || t.notSpecified}</div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <small class="text-muted d-block mb-1">
+                                            <i class="fas fa-calendar-alt me-2"></i>${t.startDate}
+                                        </small>
+                                        <div class="fw-semibold">${data.startDate || t.notSpecified}</div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <small class="text-muted d-block mb-1">
+                                            <i class="fas fa-calendar-check me-2"></i>${t.endDate}
+                                        </small>
+                                        <div class="fw-semibold">${data.endDate || t.inProgress}</div>
+                                    </div>
+                                    ${data.workingZone ? `
+                                    <div class="mb-3">
+                                        <small class="text-muted d-block mb-1">
+                                            <i class="fas fa-map-marker-alt me-2"></i>${t.workingZone}
+                                        </small>
+                                        <div class="fw-semibold">${data.workingZone}</div>
+                                    </div>
+                                    ` : ''}
+                                    ${data.created ? `
+                                    <div class="mb-3">
+                                        <small class="text-muted d-block mb-1">
+                                            <i class="fas fa-calendar-plus me-2"></i>${t.createdAt}
+                                        </small>
+                                        <div class="fw-semibold">${data.created}</div>
+                                    </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Statistics -->
+                        <div class="col-md-6">
+                            <div class="card border-0 h-100">
+                                <div class="card-header bg-white border-bottom">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-chart-bar me-2 text-primary"></i>
+                                        ${t.statistics}
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row g-3">
+                                        <div class="col-6">
+                                            <div class="text-center p-3 bg-light rounded">
+                                                <i class="fas fa-list-ul fa-2x text-primary mb-2"></i>
+                                                <h4 class="mb-0 fw-bold">${data.itemsCount || 0}</h4>
+                                                <small class="text-muted">${t.items}</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="text-center p-3 bg-light rounded">
+                                                <i class="fas fa-sitemap fa-2x text-success mb-2"></i>
+                                                <h4 class="mb-0 fw-bold">${data.subprojectsCount || 0}</h4>
+                                                <small class="text-muted">${t.subprojects}</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="text-center p-3 bg-light rounded">
+                                                <i class="fas fa-users fa-2x text-info mb-2"></i>
+                                                <h4 class="mb-0 fw-bold">${data.employeesCount || 0}</h4>
+                                                <small class="text-muted">${t.employees}</small>
+                                            </div>
+                                        </div>
+                                        ${data.workingDays ? `
+                                        <div class="col-6">
+                                            <div class="text-center p-3 bg-light rounded">
+                                                <i class="fas fa-calendar-week fa-2x text-warning mb-2"></i>
+                                                <h4 class="mb-0 fw-bold">${data.workingDays}</h4>
+                                                <small class="text-muted">${t.workingDays}</small>
+                                            </div>
+                                        </div>
+                                        ` : ''}
+                                    </div>
+                                    ${data.dailyHours ? `
+                                    <div class="mt-3 p-3 bg-light rounded">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="text-muted">
+                                                <i class="fas fa-clock me-2"></i>${t.dailyWorkHours}
+                                            </span>
+                                            <span class="fw-bold">${data.dailyHours} ${t.hours}</span>
+                                        </div>
+                                    </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Description -->
+                        ${data.description ? `
+                        <div class="col-12">
+                            <div class="card border-0">
+                                <div class="card-header bg-white border-bottom">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-align-left me-2 text-primary"></i>
+                                        ${t.description}
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <p class="mb-0">${data.description}</p>
+                                </div>
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+                
+                // Update modal content
+                document.getElementById('projectDetailsContent').innerHTML = content;
+                
+                // Update action buttons
+                const actionButtons = document.getElementById('modalActionButtons');
+                let buttonsHtml = '';
+                
+                // Check permissions and add buttons
+                @php
+                    $canView = auth()->user()->can('projects-view');
+                    $canEdit = auth()->user()->can('projects-edit');
+                    $canProgress = auth()->user()->can('projects-progress');
+                    $canGantt = auth()->user()->can('projects-gantt');
+                @endphp
+                
+                @if($canView)
+                    buttonsHtml += `<a href="/projects/${data.id}/dashboard" class="btn btn-primary"><i class="fas fa-eye me-1"></i>${t.view}</a>`;
+                @endif
+                @if($canEdit)
+                    buttonsHtml += `<a href="/projects/${data.id}/edit" class="btn btn-success"><i class="fas fa-edit me-1"></i>${t.edit}</a>`;
+                @endif
+                @if($canProgress)
+                    buttonsHtml += `<a href="/projects/${data.id}/progress" class="btn btn-info"><i class="fas fa-chart-bar me-1"></i>${t.progressReport}</a>`;
+                @endif
+                @if($canGantt)
+                    buttonsHtml += `<a href="/projects/${data.id}/gantt" class="btn btn-outline-primary"><i class="fas fa-chart-gantt me-1"></i>${t.ganttChart}</a>`;
+                @endif
+                
+                actionButtons.innerHTML = buttonsHtml;
+            }
             
             // Handle save as template button clicks
             document.querySelectorAll('.save-as-template-btn').forEach(btn => {
@@ -356,5 +980,262 @@
                 });
             });
         });
+        
+        // Handle subprojects button clicks
+        document.querySelectorAll('.view-subprojects-btn').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const projectId = this.getAttribute('data-project-id');
+                if (!projectId) return;
+                
+                currentProjectId = projectId;
+                loadSubprojects(projectId);
+                
+                const modal = new bootstrap.Modal(document.getElementById('subprojectsModal'));
+                modal.show();
+            });
+        });
+        
+        // Load subprojects data
+        function loadSubprojects(projectId) {
+            const content = document.getElementById('subprojectsContent');
+            content.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">{{ __('general.loading') }}...</span></div></div>';
+            
+            fetch(`/api/projects/${projectId}/subprojects`, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.subprojects) {
+                    renderSubprojects(data.subprojects);
+                } else {
+                    content.innerHTML = '<div class="alert alert-warning text-center">{{ __('general.no_subprojects_found') }}</div>';
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                content.innerHTML = '<div class="alert alert-danger text-center">{{ __('general.error_loading_subprojects') }}</div>';
+            });
+        }
+        
+        // Render subprojects
+        function renderSubprojects(subprojects) {
+            const content = document.getElementById('subprojectsContent');
+            
+            if (subprojects.length === 0) {
+                content.innerHTML = '<div class="alert alert-info text-center" style="border-radius: 15px;">{{ __('general.no_subprojects_found') }}</div>';
+                return;
+            }
+            
+            // Calculate total weighted progress
+            const totalWeightedProgress = subprojects.reduce((sum, sp) => sum + (sp.weighted_progress || 0), 0);
+            
+            let html = `
+                <div class="row g-4 mb-4">
+                    <div class="col-12">
+                        <div class="card border-0 shadow-sm" style="border-radius: 15px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                            <div class="card-body text-white p-4">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h5 class="mb-1"><i class="fas fa-chart-line me-2"></i>{{ __('general.total_weighted_progress') }}</h5>
+                                        <p class="mb-0 text-white-50">{{ __('general.total_weighted_progress_description') }}</p>
+                                    </div>
+                                    <div class="text-end">
+                                        <h2 class="mb-0 fw-bold">${totalWeightedProgress.toFixed(2)}%</h2>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="row g-3">
+            `;
+            
+            subprojects.forEach(subproject => {
+                const progress = subproject.progress || 0;
+                const weight = subproject.weight || 0;
+                const weightedProgress = subproject.weighted_progress || 0;
+                
+                let progressColor = 'bg-danger';
+                if (progress >= 75) progressColor = 'bg-success';
+                else if (progress >= 50) progressColor = 'bg-info';
+                else if (progress >= 25) progressColor = 'bg-warning';
+                
+                html += `
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm h-100" style="border-radius: 15px;">
+                            <div class="card-header bg-white border-0 pb-2" style="border-radius: 15px 15px 0 0;">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h6 class="mb-0 fw-bold">
+                                        <i class="fas fa-sitemap me-2 text-primary"></i>
+                                        ${subproject.name}
+                                    </h6>
+                                </div>
+                            </div>
+                            <div class="card-body p-4">
+                                <!-- Progress Bar -->
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="text-muted small">
+                                            <i class="fas fa-tasks me-1"></i>{{ __('general.progress') }}
+                                        </span>
+                                        <span class="fw-bold">${progress.toFixed(2)}%</span>
+                                    </div>
+                                    <div class="progress" style="height: 12px; border-radius: 10px;">
+                                        <div class="progress-bar ${progressColor}" 
+                                             role="progressbar" 
+                                             style="width: ${progress}%" 
+                                             aria-valuenow="${progress}" 
+                                             aria-valuemin="0" 
+                                             aria-valuemax="100">
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Weight and Weighted Progress -->
+                                <div class="row g-3 mb-3">
+                                    <div class="col-6">
+                                        <div class="p-3 bg-light rounded-3">
+                                            <div class="d-flex align-items-center text-muted mb-1">
+                                                <i class="fas fa-weight me-2"></i>
+                                                <small class="fw-semibold">{{ __('general.weight') }}</small>
+                                            </div>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <input type="number" 
+                                                       class="form-control form-control-sm weight-input" 
+                                                       data-subproject-id="${subproject.id}"
+                                                       value="${weight}"
+                                                       min="0"
+                                                       max="100"
+                                                       step="0.1"
+                                                       style="border-radius: 8px; border: 2px solid #e9ecef;"
+                                                       onchange="this.style.borderColor='#28a745'">
+                                                <span class="text-muted small">%</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="p-3 bg-light rounded-3">
+                                            <div class="d-flex align-items-center text-muted mb-1">
+                                                <i class="fas fa-chart-bar me-2"></i>
+                                                <small class="fw-semibold">{{ __('general.weighted_progress') }}</small>
+                                            </div>
+                                            <div class="fw-bold text-primary" style="font-size: 1.1rem;">
+                                                ${weightedProgress.toFixed(2)}%
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Details -->
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <small class="text-muted d-block mb-1">
+                                            <i class="fas fa-list-ul me-1"></i>{{ __('general.total') }}
+                                        </small>
+                                        <div class="fw-semibold">${subproject.total_quantity || 0}</div>
+                                    </div>
+                                    <div class="col-6">
+                                        <small class="text-muted d-block mb-1">
+                                            <i class="fas fa-check-circle me-1"></i>{{ __('general.completed') }}
+                                        </small>
+                                        <div class="fw-semibold">${subproject.completed_quantity || 0}</div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Update Button -->
+                                <div class="mt-3">
+                                    <button type="button" 
+                                            class="btn btn-primary btn-sm w-100 update-weight-btn"
+                                            data-subproject-id="${subproject.id}"
+                                            style="border-radius: 10px; font-weight: 600;"
+                                            onclick="updateSubprojectWeight(${subproject.id}, ${subproject.id})">
+                                        <i class="fas fa-save me-1"></i>{{ __('general.update_weight') }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            content.innerHTML = html;
+        }
+        
+        // Update subproject weight
+        function updateSubprojectWeight(subprojectId) {
+            const input = document.querySelector(`.weight-input[data-subproject-id="${subprojectId}"]`);
+            if (!input || !currentProjectId) return;
+            
+            const weight = parseFloat(input.value);
+            if (isNaN(weight) || weight < 0 || weight > 100) {
+                alert('{{ __('general.weight_must_be_between_0_and_100') }}');
+                return;
+            }
+            
+            const btn = document.querySelector(`.update-weight-btn[data-subproject-id="${subprojectId}"]`);
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>{{ __('general.updating') }}...';
+            btn.disabled = true;
+            
+            fetch(`/api/projects/${currentProjectId}/subprojects/${subprojectId}/update-weight`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ weight: weight })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Update the weighted progress in the UI
+                    const card = input.closest('.card');
+                    const weightedProgressElement = card.querySelector('.fw-bold.text-primary');
+                    if (weightedProgressElement && data.subproject) {
+                        weightedProgressElement.textContent = data.subproject.weighted_progress.toFixed(2) + '%';
+                    }
+                    
+                    // Reset input border
+                    input.style.borderColor = '#e9ecef';
+                    
+                    // Show success message
+                    const alert = document.createElement('div');
+                    alert.className = 'alert alert-success alert-dismissible fade show';
+                    alert.style.borderRadius = '10px';
+                    const successMsg = data.message || '{{ __('general.weight_updated_successfully') }}';
+                    alert.innerHTML = '<i class="fas fa-check-circle me-2"></i>' + successMsg + '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+                    card.querySelector('.card-body').insertBefore(alert, card.querySelector('.card-body').firstChild);
+                    
+                    setTimeout(() => {
+                        alert.remove();
+                    }, 3000);
+                    
+                    // Recalculate total weighted progress
+                    loadSubprojects(currentProjectId);
+                } else {
+                    alert(data.message || '{{ __('general.error_occurred') }}');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('{{ __('general.error_occurred') }}');
+            })
+            .finally(() => {
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
+            });
+        }
+        
+        // Make function globally available
+        window.updateSubprojectWeight = updateSubprojectWeight;
     </script>
+
+    <!-- Projects Filter Script -->
+    <script src="{{ asset('js/projects-filter.js') }}"></script>
 @endsection

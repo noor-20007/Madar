@@ -26,6 +26,7 @@ class ProjectItem extends Model
         'item_order',
         'predecessor',
         'dependency_type',
+        'is_measurable',
     ];
 
     public function project()

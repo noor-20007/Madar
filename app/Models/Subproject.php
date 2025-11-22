@@ -16,6 +16,7 @@ class Subproject extends Model
         'total_quantity',
         'unit',
         'description',
+        'weight',
     ];
 
     protected $casts = [

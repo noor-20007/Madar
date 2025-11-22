@@ -64,6 +64,19 @@
                                 @if($dailyProgress->projectItem->workItem->unit ?? null)
                                     <small class="text-muted d-block"><i class="fas fa-ruler me-1"></i>{{ $dailyProgress->projectItem->workItem->unit }}</small>
                                 @endif
+                                @if($dailyProgress->projectItem->is_measurable ?? false)
+                                    <small class="d-block mt-1">
+                                        <span class="badge" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white;" title="قابل للقياس">
+                                            <i class="fas fa-check-circle me-1"></i>قابل للقياس
+                                        </span>
+                                    </small>
+                                @else
+                                    <small class="d-block mt-1">
+                                        <span class="badge" style="background: linear-gradient(135deg, #6c757d 0%, #495057 100%); color: white;" title="غير قابل للقياس">
+                                            <i class="fas fa-times-circle me-1"></i>غير قابل للقياس
+                                        </span>
+                                    </small>
+                                @endif
                                 @if($dailyProgress->projectItem->notes ?? null)
                                     <small class="text-muted d-block"><i class="fas fa-sticky-note me-1"></i>{{ Str::limit($dailyProgress->projectItem->notes, 50) }}</small>
                                 @endif

@@ -164,10 +164,92 @@ class ProjectController extends Controller
     {
         $project = $this->projectRepository->getProjectWithProgress($project);
 
-        // Group items by subproject
+        // Load relationships
+        $project->load([
+            'subprojects',
+            'items.workItem.category',
+            'items.subproject',
+            'client',
+            'employees',
+            'type'
+        ]);
+
+        // Group items by subproject and then by category
         $itemsBySubproject = $project->items->groupBy(function ($item) {
-            return $item->subproject_name ?? 'default';
+            return $item->subproject_name ?? __('general.uncategorized');
         });
+
+        // Create hierarchical structure: Subprojects → Categories → Items
+        $hierarchicalData = [];
+        
+        // Get all subprojects
+        $subprojects = $project->subprojects;
+        
+        foreach ($subprojects as $subproject) {
+            $subprojectItems = $project->items->where('subproject_name', $subproject->name);
+            
+            // Calculate subproject progress
+            $totalQuantity = $subprojectItems->sum('total_quantity');
+            $completedQuantity = $subprojectItems->sum('completed_quantity');
+            $progress = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100, 2) : 0;
+            
+            // Group items by category
+            $itemsByCategory = $subprojectItems->groupBy(function ($item) {
+                return $item->workItem->category->name ?? __('general.uncategorized');
+            });
+            
+            $hierarchicalData[$subproject->name] = [
+                'subproject' => $subproject,
+                'progress' => $progress,
+                'total_quantity' => $totalQuantity,
+                'completed_quantity' => $completedQuantity,
+                'weight' => $subproject->weight ?? 0,
+                'categories' => $itemsByCategory->map(function ($categoryItems, $categoryName) {
+                    $catTotal = $categoryItems->sum('total_quantity');
+                    $catCompleted = $categoryItems->sum('completed_quantity');
+                    $catProgress = $catTotal > 0 ? round(($catCompleted / $catTotal) * 100, 2) : 0;
+                    
+                    return [
+                        'name' => $categoryName,
+                        'items' => $categoryItems,
+                        'progress' => $catProgress,
+                        'total_quantity' => $catTotal,
+                        'completed_quantity' => $catCompleted,
+                        'count' => $categoryItems->count()
+                    ];
+                })
+            ];
+        }
+        
+        // Handle items without subproject
+        $itemsWithoutSubproject = $project->items->whereNull('subproject_name');
+        if ($itemsWithoutSubproject->isNotEmpty()) {
+            $itemsByCategory = $itemsWithoutSubproject->groupBy(function ($item) {
+                return $item->workItem->category->name ?? __('general.uncategorized');
+            });
+            
+            $hierarchicalData[__('general.uncategorized')] = [
+                'subproject' => null,
+                'progress' => 0,
+                'total_quantity' => $itemsWithoutSubproject->sum('total_quantity'),
+                'completed_quantity' => $itemsWithoutSubproject->sum('completed_quantity'),
+                'weight' => 0,
+                'categories' => $itemsByCategory->map(function ($categoryItems, $categoryName) {
+                    $catTotal = $categoryItems->sum('total_quantity');
+                    $catCompleted = $categoryItems->sum('completed_quantity');
+                    $catProgress = $catTotal > 0 ? round(($catCompleted / $catTotal) * 100, 2) : 0;
+                    
+                    return [
+                        'name' => $categoryName,
+                        'items' => $categoryItems,
+                        'progress' => $catProgress,
+                        'total_quantity' => $catTotal,
+                        'completed_quantity' => $catCompleted,
+                        'count' => $categoryItems->count()
+                    ];
+                })
+            ];
+        }
 
         // Calculate overall progress
         $overallProgress = $project->overall_progress;
@@ -207,6 +289,7 @@ class ProjectController extends Controller
         return view('projects.dashboard', compact(
             'project',
             'itemsBySubproject',
+            'hierarchicalData',
             'overallProgress',
             'totalItems',
             'totalEmployees',
@@ -871,14 +954,40 @@ class ProjectController extends Controller
     }
 
     /**
-     * الحصول على المشاريع الفرعية للمشروع
+     * جلب المشاريع الفرعية مع نسبة الإنجاز
      */
     public function getSubprojects(Project $project)
     {
         try {
-            $subprojects = $project->subprojects()->select('id', 'name')->orderBy('name')->get();
-            
-            return response()->json($subprojects);
+            $subprojects = $project->subprojects()->with('projectItems')->get()->map(function ($subproject) {
+                $items = $subproject->projectItems;
+                
+                // Calculate progress
+                $totalQuantity = $items->sum('total_quantity');
+                $completedQuantity = $items->sum('completed_quantity');
+                $progress = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100, 2) : 0;
+                
+                // Calculate weighted progress (progress * weight)
+                $weight = $subproject->weight ?? 0;
+                $weightedProgress = $progress * ($weight / 100);
+                
+                return [
+                    'id' => $subproject->id,
+                    'name' => $subproject->name,
+                    'weight' => $weight,
+                    'progress' => $progress,
+                    'weighted_progress' => round($weightedProgress, 2),
+                    'total_quantity' => $totalQuantity,
+                    'completed_quantity' => $completedQuantity,
+                    'start_date' => $subproject->start_date?->format('Y-m-d'),
+                    'end_date' => $subproject->end_date?->format('Y-m-d'),
+                ];
+            });
+
+            return response()->json([
+                'success' => true,
+                'subprojects' => $subprojects,
+            ]);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
@@ -1117,16 +1226,18 @@ class ProjectController extends Controller
             });
         }
 
-        // Filter by performance status
-        if ($request->filled('performance')) {
-            $performanceFilter = $request->performance;
-            $items = $items->filter(function ($item) use ($performanceFilter) {
-                $status = match (true) {
-                    $item->current_progress > $item->planned_today => 'above',
-                    $item->current_progress < $item->planned_today => 'below',
+        // Filter by remaining performance
+        if ($request->filled('remaining_performance')) {
+            $remainingPerformanceFilter = $request->remaining_performance;
+            $items = $items->filter(function ($item) use ($remainingPerformanceFilter) {
+                // أقل متبقي من المتوقع = أفضل (above)
+                // أكثر متبقي من المتوقع = أسوأ (below)
+                $remainingStatus = match (true) {
+                    $item->remaining < $item->remaining_planned => 'above', // أقل متبقي = أفضل
+                    $item->remaining > $item->remaining_planned => 'below', // أكثر متبقي = أسوأ
                     default => 'equal',
                 };
-                return $status === $performanceFilter;
+                return $remainingStatus === $remainingPerformanceFilter;
             });
         }
 
@@ -1142,5 +1253,38 @@ class ProjectController extends Controller
         $project->setRelation('items', $items->values());
 
         return $project;
+    }
+
+    /**
+     * تحديث وزن المشروع الفرعي
+     */
+    public function updateSubprojectWeight(Request $request, Project $project, $subprojectId)
+    {
+        $request->validate([
+            'weight' => 'required|numeric|min:0|max:100',
+        ]);
+
+        $subproject = $project->subprojects()->findOrFail($subprojectId);
+        $subproject->weight = $request->weight;
+        $subproject->save();
+
+        // Recalculate weighted progress
+        $items = $subproject->projectItems;
+        $totalQuantity = $items->sum('total_quantity');
+        $completedQuantity = $items->sum('completed_quantity');
+        $progress = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100, 2) : 0;
+        $weightedProgress = $progress * ($request->weight / 100);
+
+        return response()->json([
+            'success' => true,
+            'message' => __('general.weight_updated_successfully'),
+            'subproject' => [
+                'id' => $subproject->id,
+                'name' => $subproject->name,
+                'weight' => $subproject->weight,
+                'progress' => $progress,
+                'weighted_progress' => round($weightedProgress, 2),
+            ],
+        ]);
     }
 }

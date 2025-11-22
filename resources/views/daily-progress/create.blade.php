@@ -651,6 +651,12 @@
 
             var categoryHtml = item.work_item.category ? `<small class="text-muted d-block"><i class="fas fa-folder me-1"></i>${item.work_item.category.name}</small>` : '';
             var unitHtml = item.work_item.unit ? `<small class="text-muted d-block"><i class="fas fa-ruler me-1"></i>${item.work_item.unit}</small>` : '';
+            var measurableHtml = '';
+            if (item.is_measurable) {
+                measurableHtml = `<small class="d-block mt-1"><span class="badge" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white;"><i class="fas fa-check-circle me-1"></i>قابل للقياس</span></small>`;
+            } else {
+                measurableHtml = `<small class="d-block mt-1"><span class="badge" style="background: linear-gradient(135deg, #6c757d 0%, #495057 100%); color: white;"><i class="fas fa-times-circle me-1"></i>غير قابل للقياس</span></small>`;
+            }
             var notesHtml = item.notes ? `<small class="text-muted d-block"><i class="fas fa-sticky-note me-1"></i>${item.notes.substring(0, 50)}${item.notes.length > 50 ? '...' : ''}</small>` : '';
             var estimatedDailyHtml = item.estimated_daily_qty ? `<small class="d-block mt-1"><span class="badge bg-info"><i class="fas fa-chart-line me-1"></i>${translations.expectedDaily}: ${parseFloat(item.estimated_daily_qty).toFixed(2)} ${item.work_item.unit || ''}/${translations.day}</span></small>` : '';
             
@@ -681,6 +687,7 @@
                         <div class="fw-bold text-dark">${item.work_item.name}</div>
                         ${categoryHtml}
                         ${unitHtml}
+                        ${measurableHtml}
                         ${notesHtml}
                         ${estimatedDailyHtml}
                         ${todayExecutedHtml}

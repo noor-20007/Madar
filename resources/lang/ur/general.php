@@ -819,4 +819,19 @@ return [
     'connection_error' => 'کنکشن میں خرابی واقع ہوئی',
     'form_submission_error' => 'فارم جمع کرانے میں خرابی واقع ہوئی',
     'saving' => 'محفوظ ہو رہا ہے...',
+    
+    // Dashboard Components
+    'customize_view' => 'منظر کو اپنی مرضی کے مطابق بنائیں',
+    'hierarchical_view' => 'ہیرارکی منظر',
+    'statistics_cards' => 'اعداد و شمار کے کارڈ',
+    'progress_chart' => 'پروگریس چارٹ',
+    'print' => 'پرنٹ کریں',
+    'search' => 'تلاش کریں',
+    'no_items_found' => 'کوئی آئٹم نہیں ملا',
+    
+    // Actions
+    'update' => 'اپ ڈیٹ کریں',
+    'update_weight' => 'وزن اپ ڈیٹ کریں',
+    'weight_updated_successfully' => 'وزن کامیابی سے اپ ڈیٹ ہو گیا',
+    'chart_updated_successfully' => 'چارٹ کامیابی سے اپ ڈیٹ ہو گیا',
 ];

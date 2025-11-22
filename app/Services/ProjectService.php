@@ -167,6 +167,7 @@ class ProjectService
                     'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
                     'lag' => (int)$lag,
                     'notes' => $item['notes'] ?? null,
+                    'is_measurable' => isset($item['is_measurable']) ? (bool)$item['is_measurable'] : false,
                     'subproject_name' => $item['subproject_name'] ?? null,
                     'item_order' => $order++,
                 ];
@@ -195,6 +196,7 @@ class ProjectService
                     'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
                     'lag' => (int)$lag,
                     'notes' => $item['notes'] ?? null,
+                    'is_measurable' => isset($item['is_measurable']) ? (bool)$item['is_measurable'] : false,
                     'subproject_name' => $item['subproject_name'] ?? null,
                     'item_order' => $order++,
                 ];
@@ -286,6 +288,7 @@ class ProjectService
                 'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
                 'lag' => (int)$lag,
                 'notes' => $item['notes'] ?? null,
+                'is_measurable' => isset($item['is_measurable']) ? (bool)$item['is_measurable'] : false,
                 'subproject_name' => $item['subproject_name'] ?? null,
                 'item_order' => $order++,
             ]);
@@ -464,6 +467,7 @@ class ProjectService
                         'dependency_type' => $item->dependency_type ?? 'end_to_start',
                         'lag' => $item->lag ?? 0,
                         'notes' => $item->notes,
+                        'is_measurable' => $item->is_measurable ?? false,
                         'item_order' => $item->item_order ?? 0,
                         'start_date' => $item->start_date,
                         'end_date' => $item->end_date,

@@ -82,6 +82,11 @@ class DailyProgressController extends Controller
                 $subproject = $firstSubItem->projectItem->subproject ?? null;
                 $subprojectNameValue = $firstSubItem->projectItem->subproject_name ?? null;
                 
+                // تصفية السجلات للبنود القابلة للقياس فقط لحساب متوسط الإنجاز
+                $measurableItems = $subItems->filter(function ($item) {
+                    return $item->projectItem->is_measurable ?? false;
+                });
+                
                 return [
                     'subproject' => $subproject,
                     'subproject_name' => $subprojectNameValue ?: $subprojectName,
@@ -90,8 +95,15 @@ class DailyProgressController extends Controller
                     'total_quantity' => $subItems->sum('quantity'),
                     'records_count' => $subItems->count(),
                     'latest_date' => $subItems->max('progress_date'),
-                    'avg_completion' => round($subItems->avg('completion_percentage') ?: 0, 2)
+                    'avg_completion' => $measurableItems->count() > 0 
+                        ? round($measurableItems->avg('completion_percentage') ?: 0, 2)
+                        : 0
                 ];
+            });
+            
+            // تصفية السجلات للبنود القابلة للقياس فقط لحساب متوسط الإنجاز على مستوى المشروع
+            $measurableProjectItems = $items->filter(function ($item) {
+                return $item->projectItem->is_measurable ?? false;
             });
             
             return [
@@ -100,7 +112,9 @@ class DailyProgressController extends Controller
                 'total_quantity' => $items->sum('quantity'),
                 'records_count' => $items->count(),
                 'latest_date' => $items->max('progress_date'),
-                'avg_completion' => round($items->avg('completion_percentage') ?: 0, 2)
+                'avg_completion' => $measurableProjectItems->count() > 0
+                    ? round($measurableProjectItems->avg('completion_percentage') ?: 0, 2)
+                    : 0
             ];
         })->filter(function ($group) {
             // تصفية المجموعات التي لا تحتوي على مشروع (في حالة وجود بيانات غير متسقة)
