@@ -536,6 +536,7 @@
                             <th style="min-width: 300px;">{{ __('general.item_name') }}</th>
                             <th style="min-width: 200px;">المشروع الفرعي</th>
                             <th style="min-width: 350px;">{{ __('general.notes') }}</th>
+                            <th style="width: 100px;" class="text-center">قابل للقياس</th>
                             <th style="width: 120px;">{{ __('general.total_quantity') }}</th>
                             <th style="width: 120px;">{{ __('general.estimated_daily_qty') }}</th>
                             <th style="width: 100px;">{{ __('general.estimated_duration') }}</th>

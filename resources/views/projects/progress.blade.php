@@ -96,14 +96,14 @@
                        value="{{ request('end_date_to') }}">
             </div>
 
-            <!-- Status Filter -->
+            <!-- Remaining Performance Filter -->
             <div class="col-md-2">
-                <label class="form-label fw-semibold">{{ __('performance') }}</label>
-                <select name="performance" class="form-select">
+                <label class="form-label fw-semibold">أداء المتبقي</label>
+                <select name="remaining_performance" class="form-select">
                     <option value="">{{ __('general.all') }}</option>
-                    <option value="above" {{ request('performance') == 'above' ? 'selected' : '' }}>{{ __('general.above_expected') }}</option>
-                    <option value="equal" {{ request('performance') == 'equal' ? 'selected' : '' }}>{{ __('general.equal_expected') }}</option>
-                    <option value="below" {{ request('performance') == 'below' ? 'selected' : '' }}>{{ __('general.below_expected') }}</option>
+                    <option value="below" {{ request('remaining_performance') == 'above' ? 'selected' : '' }}>أقل من المتوقع</option>
+                    <option value="equal" {{ request('remaining_performance') == 'equal' ? 'selected' : '' }}>متساوي</option>
+                    <option value="above" {{ request('remaining_performance') == 'below' ? 'selected' : '' }}>أكبر من المتوقع</option>
                 </select>
             </div>
 

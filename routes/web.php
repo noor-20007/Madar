@@ -167,6 +167,7 @@ Route::prefix('api')->middleware('auth')->group(function () {
     Route::get('/project-items/{project}', [App\Http\Controllers\ProjectItemController::class, 'getByProject']);
     Route::get('/daily-progress/executed-today', [App\Http\Controllers\DailyProgressController::class, 'executedToday']);
     Route::get('/projects/{project}/subprojects', [App\Http\Controllers\ProjectController::class, 'getSubprojects']);
+    Route::post('/projects/{project}/subprojects/{subproject}/update-weight', [App\Http\Controllers\ProjectController::class, 'updateSubprojectWeight'])->name('projects.subprojects.update-weight');
 });
 
 // Activity Log Routes

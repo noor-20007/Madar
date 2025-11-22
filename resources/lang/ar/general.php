@@ -917,4 +917,19 @@ return [
     'no_progress_records' => 'لا توجد سجلات تقدم',
     'progress_by_item' => 'التقدم حسب البند',
     'overall_progress' => 'التقدم الإجمالي',
+    
+    // Dashboard Components
+    'customize_view' => 'تخصيص العرض',
+    'hierarchical_view' => 'العرض الهرمي',
+    'statistics_cards' => 'بطاقات الإحصائيات',
+    'progress_chart' => 'مخطط التقدم',
+    'print' => 'طباعة',
+    'search' => 'بحث',
+    'no_items_found' => 'لا توجد بنود',
+    
+    // Actions
+    'update' => 'تحديث',
+    'update_weight' => 'تحديث الوزن',
+    'weight_updated_successfully' => 'تم تحديث الوزن بنجاح',
+    'chart_updated_successfully' => 'تم تحديث المخطط بنجاح',
 ];

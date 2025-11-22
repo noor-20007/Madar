@@ -119,6 +119,14 @@
                         unitHiddenInput.value = unitManualInput.value || '';
                         console.log(`📦 Updated subproject unit: ${categoryName} = "${unitManualInput.value}"`);
                     }
+                    
+                    // Update weight
+                    const weightManualInput = groupRow.querySelector(`.subproject-weight-input-${categoryId}`);
+                    const weightHiddenInput = groupRow.querySelector(`.subproject-weight-${categoryId}`);
+                    if (weightManualInput && weightHiddenInput) {
+                        weightHiddenInput.value = weightManualInput.value || 1.00;
+                        console.log(`📦 Updated subproject weight: ${categoryName} = "${weightManualInput.value}"`);
+                    }
                 });
                 
                 // 🔍 Log all item IDs being sent
@@ -587,6 +595,9 @@
             <td>
                 <input type="text" name="items[${rowId}][notes]" class="form-control form-control-sm" value="${existingData?.notes || ''}">
             </td>
+            <td class="text-center">
+                <input type="checkbox" name="items[${rowId}][is_measurable]" class="form-check-input" value="1" ${existingData?.is_measurable !== undefined ? (existingData.is_measurable ? 'checked' : '') : 'checked'}>
+            </td>
             <td>
                 <input type="number" step="0.01" min="0" name="items[${rowId}][total_quantity]" 
                        class="form-control form-control-sm total-quantity" 
@@ -755,11 +766,13 @@
     // Duplicate Item
     // ========================================
     function duplicateItem(originalRow, item) {
+        const isMeasurableCheckbox = originalRow.querySelector('input[name*="[is_measurable]"]');
         const originalData = {
             total_quantity: originalRow.querySelector('.total-quantity')?.value || 0,
             estimated_daily_qty: originalRow.querySelector('.estimated-daily-qty')?.value || 0,
             duration: originalRow.querySelector('.duration-input')?.value || 1,
-            notes: originalRow.querySelector('textarea[name*="notes"]')?.value || '',
+            notes: originalRow.querySelector('textarea[name*="notes"]')?.value || originalRow.querySelector('input[name*="notes"]')?.value || '',
+            is_measurable: isMeasurableCheckbox?.checked !== undefined ? isMeasurableCheckbox.checked : true,
             subproject_name: originalRow.querySelector('.subproject-input')?.value || ''
         };
 
@@ -1363,6 +1376,7 @@
                 estimated_daily_qty: projectItem.estimated_daily_qty,
                 duration: projectItem.duration,
                 notes: projectItem.notes,
+                is_measurable: projectItem.is_measurable !== undefined ? projectItem.is_measurable : true,
                 subproject_name: projectItem.subproject_name,
                 lag: projectItem.lag,
                 dependency_type: projectItem.dependency_type,
@@ -1890,6 +1904,8 @@
             const qtyHidden = document.querySelector(`.subproject-quantity-${categoryId}`);
             const unitInput = document.querySelector(`.subproject-unit-input-${categoryId}`);
             const unitHidden = document.querySelector(`.subproject-unit-${categoryId}`);
+            const weightInput = document.querySelector(`.subproject-weight-input-${categoryId}`);
+            const weightHidden = document.querySelector(`.subproject-weight-${categoryId}`);
             
             console.log(`🔍 Loading subproject: ${subproject.name}`, {
                 categoryId,
@@ -1897,8 +1913,11 @@
                 hasQtyHidden: !!qtyHidden,
                 hasUnitInput: !!unitInput,
                 hasUnitHidden: !!unitHidden,
+                hasWeightInput: !!weightInput,
+                hasWeightHidden: !!weightHidden,
                 unit: subproject.unit,
-                total_quantity: subproject.total_quantity
+                total_quantity: subproject.total_quantity,
+                weight: subproject.weight
             });
             
             if (qtyInput && subproject.total_quantity !== null && subproject.total_quantity !== undefined) {
@@ -1924,6 +1943,17 @@
                 console.log(`  ✅ Updated unit hidden: "${unitHidden.value}"`);
             } else {
                 console.warn(`  ⚠️ Unit hidden not found for ${subproject.name}`);
+            }
+            
+            // Load weight value
+            if (weightInput !== null) {
+                weightInput.value = subproject.weight || 1.00;
+                console.log(`  ✅ Updated weight input: ${weightInput.value}`);
+            }
+            
+            if (weightHidden !== null) {
+                weightHidden.value = subproject.weight || 1.00;
+                console.log(`  ✅ Updated weight hidden: ${weightHidden.value}`);
             }
         });
     }
@@ -1998,6 +2028,18 @@
                                     <span class="text-white-50 small ms-2">إلى:</span>
                                     <strong class="subproject-end-display-${categoryId}">${subprojectTotals.endDate || '-'}</strong>
                                 </div>
+                                <div class="vr bg-white opacity-25"></div>
+                                <div class="data-item">
+                                    <i class="fas fa-weight text-white-50 me-1"></i>
+                                    <span class="text-white-50 small">الوزن:</span>
+                                    <input type="number" 
+                                           step="0.01" 
+                                           min="0" 
+                                           class="form-control form-control-sm d-inline-block subproject-weight-input-${categoryId}" 
+                                           style="width: 80px; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: white; font-weight: bold;"
+                                           value="${subprojectTotals.weight || 1.00}"
+                                           data-category-id="${categoryId}">
+                                </div>
                             </div>
                         </div>
                         
@@ -2012,6 +2054,7 @@
                     <input type="hidden" class="subproject-end-date-${categoryId}" name="subprojects[${categoryId}][end_date]" value="${subprojectTotals.endDate || ''}">
                     <input type="hidden" class="subproject-quantity-${categoryId}" name="subprojects[${categoryId}][total_quantity]" value="${subprojectTotals.totalQty}">
                     <input type="hidden" class="subproject-unit-${categoryId}" name="subprojects[${categoryId}][unit]" value="${subprojectTotals.unit ? escapeHtml(subprojectTotals.unit) : ''}">
+                    <input type="hidden" class="subproject-weight-${categoryId}" name="subprojects[${categoryId}][weight]" value="${subprojectTotals.weight || 1.00}">
                     
                     <div class="category-body">
                         <!-- Bulk Actions Toolbar for Subproject -->
@@ -2144,6 +2187,22 @@
             
             // Prevent event propagation to avoid toggling category
             unitInput.addEventListener('click', function(e) {
+                e.stopPropagation();
+            });
+        }
+        
+        // Add event listener for manual weight input
+        const weightInput = groupDiv.querySelector(`.subproject-weight-input-${categoryId}`);
+        if (weightInput) {
+            weightInput.addEventListener('input', function() {
+                const hiddenInput = groupDiv.querySelector(`.subproject-weight-${categoryId}`);
+                if (hiddenInput) {
+                    hiddenInput.value = this.value || 1.00;
+                }
+            });
+            
+            // Prevent event propagation to avoid toggling category
+            weightInput.addEventListener('click', function(e) {
                 e.stopPropagation();
             });
         }

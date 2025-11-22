@@ -954,4 +954,19 @@ return [
     'no_progress_records' => 'No progress records found',
     'progress_by_item' => 'Progress by Item',
     'overall_progress' => 'Overall Progress',
+    
+    // Dashboard Components
+    'customize_view' => 'Customize View',
+    'hierarchical_view' => 'Hierarchical View',
+    'statistics_cards' => 'Statistics Cards',
+    'progress_chart' => 'Progress Chart',
+    'print' => 'Print',
+    'search' => 'Search',
+    'no_items_found' => 'No items found',
+    
+    // Actions
+    'update' => 'Update',
+    'update_weight' => 'Update Weight',
+    'weight_updated_successfully' => 'Weight updated successfully',
+    'chart_updated_successfully' => 'Chart updated successfully',
 ];

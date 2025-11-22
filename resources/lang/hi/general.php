@@ -824,4 +824,19 @@ return [
     'connection_error' => 'कनेक्शन त्रुटि हुई',
     'form_submission_error' => 'फॉर्म सबमिट करते समय त्रुटि हुई',
     'saving' => 'सहेजा जा रहा है...',
+    
+    // Dashboard Components
+    'customize_view' => 'दृश्य अनुकूलित करें',
+    'hierarchical_view' => 'पदानुक्रमित दृश्य',
+    'statistics_cards' => 'आंकड़े कार्ड',
+    'progress_chart' => 'प्रगति चार्ट',
+    'print' => 'प्रिंट करें',
+    'search' => 'खोजें',
+    'no_items_found' => 'कोई आइटम नहीं मिला',
+    
+    // Actions
+    'update' => 'अपडेट करें',
+    'update_weight' => 'वजन अपडेट करें',
+    'weight_updated_successfully' => 'वजन सफलतापूर्वक अपडेट हो गया',
+    'chart_updated_successfully' => 'चार्ट सफलतापूर्वक अपडेट हो गया',
 ];

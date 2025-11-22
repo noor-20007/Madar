@@ -85,6 +85,7 @@ class ProjectItemController extends Controller
                 // Add today's quantity to the item
                 $itemArray = $item->toArray();
                 $itemArray['today_executed_quantity'] = $todayQuantity;
+                $itemArray['is_measurable'] = $item->is_measurable ?? false;
                 
                 return $itemArray;
             });
