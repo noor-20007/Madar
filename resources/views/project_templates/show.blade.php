@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="container-fluid py-4">
-    <!-- Breadcrumb -->
+    
     <nav aria-label="breadcrumb" class="mb-4">
         <ol class="breadcrumb">
             <li class="breadcrumb-item">
@@ -23,7 +23,7 @@
         </ol>
     </nav>
 
-    <!-- Header Section -->
+    
     <div class="row mb-4">
         <div class="col-12">
             <div class="card border-0 shadow-sm rounded-3">
@@ -70,9 +70,9 @@
         </div>
     </div>
 
-    <!-- Template Details -->
+    
     <div class="row mb-4">
-        <!-- Basic Information -->
+        
         <div class="col-lg-4 mb-4">
             <div class="card border-0 shadow-sm h-100 rounded-3">
                 <div class="card-header bg-light rounded-top-3 py-3">
@@ -121,7 +121,7 @@
 
     </div>
 
-    <!-- Template Items -->
+    
     <div class="row">
         <div class="col-12">
             <div class="card border-0 shadow-sm rounded-3">
@@ -299,7 +299,7 @@
         </div>
     </div>
 
-    <!-- Statistics Cards -->
+    
     @if($project_template->items->count() > 0)
     <div class="row mt-4">
         <div class="col-12">

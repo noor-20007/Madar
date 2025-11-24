@@ -1,4 +1,4 @@
-@extends('layouts.app') {{-- غيّري حسب الـ layout عندك --}}
+@extends('layouts.app') 
 
 @section('content')
     <div class="container py-5 ">
@@ -16,13 +16,13 @@
                     <div class="card-body text-center py-5">
 
                         <div class="d-flex flex-column flex-md-row justify-content-center align-items-center gap-3">
-                            <!-- زر JSON/CSV -->
+                            
                             <a href="{{ route('export.data') }}"
                                 class="btn btn-lg btn-outline-primary px-5 py-3 fw-bold shadow-sm rounded-3 hover-scale">
                                 <i class="fas fa-file-archive me-2"></i> {{ __('general.download_json_csv') }}
                             </a>
 
-                            <!-- زر SQL -->
+                            
                             <a href="{{ route('export.sql') }}"
                                 class="btn btn-lg btn-outline-success px-5 py-3 fw-bold shadow-sm rounded-3 hover-scale">
                                 <i class="fas fa-database me-2"></i> {{ __('general.download_sql') }}
@@ -36,7 +36,7 @@
         </div>
     </div>
 
-    {{-- شوية ستايل عشان شكل أرقى --}}
+    
     <style>
         .bg-gradient-primary {
             background: linear-gradient(135deg, #0061f2, #4e9efc);

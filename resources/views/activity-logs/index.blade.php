@@ -11,7 +11,7 @@
 @section('content')
 <div class="container-fluid py-4">
     <div class="card shadow-sm border-0 rounded-3">
-        <!-- Header -->
+        
         <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
             <h3 class="mb-0">
                 <i class="fas fa-history me-2"></i>{{ __('activity-logs.activity_logs') }}
@@ -19,7 +19,7 @@
           
         </div>
 
-        <!-- Filters -->
+        
         <div class="card-body pb-0">
             <form method="GET" action="{{ route('activity-logs.index') }}" id="filterForm" class="row g-3">
                 <div class="col-md-3">
@@ -79,7 +79,7 @@
             </form>
         </div>
 
-        <!-- Table -->
+        
         <div class="table-responsive mt-3">
             <table class="table table-hover align-middle">
                 <thead class="table-light text-uppercase small">
@@ -140,7 +140,7 @@
             </table>
         </div>
 
-        <!-- Pagination -->
+        
         <div class="card-footer bg-white d-flex justify-content-between">
             <div class="small text-muted">
                 {{ __('general.showing') }} {{ $activities->firstItem() ?? 0 }} {{ __('general.to') }} {{ $activities->lastItem() ?? 0 }}
@@ -281,7 +281,7 @@
             border-radius: 0.75rem !important;
         }
 
-        /* تحسينات التصميم الجديدة */
+        
         .table-responsive {
             border-radius: 0.75rem;
             overflow: hidden;
@@ -360,7 +360,7 @@
             opacity: 0.7;
         }
 
-        /* تحسينات للتصميم المتجاوب */
+        
         @media (max-width: 1200px) {
             .table-responsive {
                 font-size: 0.9rem;

@@ -104,7 +104,7 @@
                 @method('PUT')
 
                 <div class="row mb-4">
-                    <!-- اسم الموظف -->
+                    
                     <div class="col-md-6 mb-3">
                         <label class="form-label">{{ __('employees.name') }}</label>
                         <div class="input-group">
@@ -118,7 +118,7 @@
                         @enderror
                     </div>
 
-                    <!-- المنصب -->
+                    
                     <div class="col-md-6 mb-3">
                         <label class="form-label">{{ __('employees.position') }}</label>
                         <div class="input-group">
@@ -134,7 +134,7 @@
                 </div>
 
                 <div class="row mb-4">
-                    <!-- رقم الهاتف -->
+                    
                     <div class="col-md-6 mb-3">
                         <label class="form-label">{{ __('employees.phone') }}</label>
                         <div class="input-group">
@@ -148,7 +148,7 @@
                         @enderror
                     </div>
 
-                    <!-- البريد الإلكتروني -->
+                    
                     <div class="col-md-6 mb-3">
                         <label class="form-label">{{ __('employees.email') }}</label>
                         <div class="input-group">
@@ -163,7 +163,7 @@
                     </div>
                 </div>
 
-                <!-- قسم تغيير كلمة المرور -->
+                
                 <div class="row mb-4">
                     <div class="col-12">
                         <h6 class="text-muted">{{ __('employees.change_password') }}</h6>
@@ -172,7 +172,7 @@
                 </div>
 
                 <div class="row mb-4">
-                    <!-- كلمة المرور الجديدة -->
+                    
                     <div class="col-md-6 mb-3">
                         <label class="form-label">{{ __('employees.new_password') }}</label>
                         <div class="input-group">
@@ -187,7 +187,7 @@
                         <small class="form-text text-muted">{{ __('employees.password_hint') }}</small>
                     </div>
 
-                    <!-- تأكيد كلمة المرور -->
+                    
                     <div class="col-md-6 mb-3">
                         <label class="form-label">{{ __('employees.confirm_password') }}</label>
                         <div class="input-group">

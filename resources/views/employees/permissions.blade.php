@@ -18,7 +18,7 @@
         <form method="POST" action="{{ route('employees.updatePermissions', $employee->id) }}">
             @csrf
 
-            <!-- أزرار Select All / Clear All -->
+            
             <div class="mb-3">
                 <button type="button" class="btn btn-primary btn-sm me-2" id="selectAll">
                     <i class="fas fa-check-square me-1"></i> Select All
@@ -89,7 +89,7 @@
         </form>
     </div>
 
-    <!-- سكربت لتشغيل select/clear all -->
+    
     <script>
         document.getElementById('selectAll').addEventListener('click', function() {
             document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = true);

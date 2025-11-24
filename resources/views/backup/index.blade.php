@@ -15,7 +15,7 @@
 
 @section('content')
 <div class="container-fluid">
-    {{-- Page Header --}}
+    
     <div class="row mb-4">
         <div class="col-12">
             <div class="card border-0 shadow-sm">
@@ -29,7 +29,7 @@
         </div>
     </div>
 
-    {{-- Alerts --}}
+    
     @if(session('success'))
     <div class="alert alert-success alert-dismissible fade show" role="alert">
         <i class="fas fa-check-circle me-2"></i>
@@ -47,7 +47,7 @@
     @endif
 
     <div class="row">
-        {{-- Export Section --}}
+        
         <div class="col-md-6 mb-4">
             <div class="card shadow-sm h-100">
                 <div class="card-header bg-success text-white">
@@ -77,7 +77,7 @@
             </div>
         </div>
 
-        {{-- Import Section --}}
+        
         <div class="col-md-6 mb-4">
             <div class="card shadow-sm h-100">
                 <div class="card-header bg-danger text-white">
@@ -128,7 +128,7 @@
         </div>
     </div>
 
-    {{-- Existing Backups --}}
+    
     <div class="row">
         <div class="col-12">
             <div class="card shadow-sm">
@@ -193,7 +193,7 @@
     </div>
 </div>
 
-{{-- Delete Form (Hidden) --}}
+
 <form id="deleteForm" method="POST" style="display: none;">
     @csrf
     @method('DELETE')

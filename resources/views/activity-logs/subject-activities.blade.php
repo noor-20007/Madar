@@ -20,7 +20,7 @@
                 </div>
                 <div class="card-body">
 
-                    <!-- Subject Info -->
+                    
                     <div class="alert alert-info shadow-sm">
                         <div class="d-flex align-items-center">
                             <div class="me-3">
@@ -41,7 +41,7 @@
                         </div>
                     </div>
 
-                    <!-- Filter -->
+                    
                     <form method="GET" action="{{ route('activity-logs.subject-activities', [class_basename($subject), $subject->id]) }}"
                           class="row g-2 align-items-end mb-4">
                         <div class="col-md-4">
@@ -68,7 +68,7 @@
                         </div>
                     </form>
 
-                    <!-- Activities Table -->
+                    
                     <div class="table-responsive mb-4">
                         <table class="table table-hover table-bordered align-middle">
                             <thead class="table-light">
@@ -129,12 +129,12 @@
                         </table>
                     </div>
 
-                    <!-- Pagination -->
+                    
                     <div class="d-flex justify-content-center">
                         {{ $activities->links() }}
                     </div>
 
-                    <!-- Summary -->
+                    
                     <div class="alert alert-light border-start border-4 border-primary shadow-sm">
                         <strong><i class="fas fa-chart-bar text-primary"></i> {{ __('activity-logs.summary') }}:</strong>
                         {{ $activities->total() }} {{ __('activity-logs.activities_found') }} {{ __('activity-logs.for') }}
@@ -144,7 +144,7 @@
                         @endif
                     </div>
 
-                    <!-- Timeline View -->
+                    
                     @if($activities->count() > 0)
                     <div class="mt-4">
                         <h5 class="mb-3"><i class="fas fa-stream text-primary"></i> {{ __('activity-logs.timeline_view') }}</h5>

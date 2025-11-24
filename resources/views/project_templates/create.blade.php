@@ -12,7 +12,7 @@
                 @csrf
                 <input type="hidden" name="prevent_enter_submission" value="1">
 
-                {{-- Basic Template Info --}}
+                
                 <div class="row mb-4">
                     <div class="col-md-6">
                         <label class="form-label fw-semibold text-primary">
@@ -45,13 +45,13 @@
 
 
 
-                {{-- Work Items Selection with Categories --}}
+                
                 <div class="mb-4">
                     <label class="form-label fw-semibold text-primary">
                         <i class="fas fa-list-check me-1"></i>{{ __('general.select_items_for_template') }}
                     </label>
 
-                    {{-- Category Tabs --}}
+                    
                     <ul class="nav nav-tabs mb-3" id="categoryTabs" role="tablist">
                         <li class="nav-item" role="presentation">
                             <button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all"
@@ -69,11 +69,11 @@
                         @endforeach
                     </ul>
 
-                    {{-- Tab Content --}}
+                    
                     <div class="tab-content border rounded-3 p-3 bg-light shadow-sm work-items-container"
                         style="max-height: 300px; overflow-y: auto;">
 
-                        {{-- All Items Tab --}}
+                        
                         <div class="tab-pane fade show active" id="all" role="tabpanel">
                             @foreach ($workItems as $item)
                                 <div class="form-check py-2 work-item-option" data-item-id="{{ $item->id }}"
@@ -94,7 +94,7 @@
                             @endforeach
                         </div>
 
-                        {{-- Category Tabs --}}
+                        
                         @foreach ($categories as $category)
                             <div class="tab-pane fade" id="cat-{{ $category->id }}" role="tabpanel">
                                 @foreach ($category->workItems as $item)
@@ -118,7 +118,7 @@
                     <small class="text-muted">{{ __('general.select_multiple_items') }}</small>
                 </div>
 
-                {{-- Selected Items Container with Drag & Drop --}}
+                
                 <div class="mt-3">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h6 class="mb-0">{{ __('general.selected_items') }}</h6>

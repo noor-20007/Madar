@@ -265,6 +265,25 @@ class ProjectController extends Controller
         
         $daysPassed = $today->gte($projectStartDate) ? $projectStartDate->diffInDays($today) : 0;
         $daysRemaining = $today->lte($projectEndDate) ? $today->diffInDays($projectEndDate) : 0;
+        
+        // Calculate planned progress until today
+        $plannedProgressUntilToday = 0;
+        if ($project->start_date && $project->end_date) {
+            $totalDays = $projectStartDate->diffInDays($projectEndDate);
+            if ($totalDays > 0) {
+                if ($today->greaterThanOrEqualTo($projectEndDate)) {
+                    $plannedProgressUntilToday = 100;
+                } elseif ($today->greaterThanOrEqualTo($projectStartDate)) {
+                    $plannedProgressUntilToday = min(100, round(($daysPassed / $totalDays) * 100, 2));
+                }
+            }
+        }
+        
+        // Actual progress is the overall progress
+        $actualProgressUntilToday = $overallProgress;
+        
+        // Calculate difference
+        $progressDifference = $actualProgressUntilToday - $plannedProgressUntilToday;
 
         // Get recent progress grouped by date
         $recentProgress = \App\Models\DailyProgress::whereHas('projectItem', function ($query) use ($project) {
@@ -282,6 +301,12 @@ class ProjectController extends Controller
 
         // Get chart data
         $chartData = $this->getProjectChartData($project);
+        
+        // Get additional chart data for different views
+        $subprojectsChartData = $this->getSubprojectsChartData($project);
+        $categoriesChartData = $this->getCategoriesChartData($project);
+        $subprojectItemsChartData = $this->getSubprojectItemsChartData($project);
+        $categoryItemsChartData = $this->getCategoryItemsChartData($project);
 
         // Project status with color, icon, and message
         $projectStatus = $this->getProjectStatusInfo($project->status);
@@ -297,7 +322,15 @@ class ProjectController extends Controller
             'daysRemaining',
             'recentProgress',
             'chartData',
-            'projectStatus'
+            'subprojectsChartData',
+            'categoriesChartData',
+            'subprojectItemsChartData',
+            'categoryItemsChartData',
+            'projectStatus',
+            'plannedProgressUntilToday',
+            'actualProgressUntilToday',
+            'progressDifference',
+            'today'
         ));
     }
 
@@ -408,6 +441,185 @@ class ProjectController extends Controller
             'weekly_progress' => $weeklyProgressArray,
             'day_names' => array_slice($dayNames, 1) // Remove empty first element
         ];
+    }
+
+    /**
+     * الحصول على بيانات المخططات لجميع المشاريع الفرعية
+     */
+    private function getSubprojectsChartData(Project $project)
+    {
+        $subprojects = $project->subprojects;
+        $labels = [];
+        $completionPercentages = [];
+        
+        foreach ($subprojects as $subproject) {
+            $subprojectItems = $project->items->where('subproject_name', $subproject->name);
+            $totalQuantity = $subprojectItems->sum('total_quantity');
+            $completedQuantity = $subprojectItems->sum('completed_quantity');
+            $progress = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100, 2) : 0;
+            
+            $labels[] = $subproject->name;
+            $completionPercentages[] = $progress;
+        }
+        
+        // Handle items without subproject
+        $itemsWithoutSubproject = $project->items->whereNull('subproject_name');
+        if ($itemsWithoutSubproject->isNotEmpty()) {
+            $totalQuantity = $itemsWithoutSubproject->sum('total_quantity');
+            $completedQuantity = $itemsWithoutSubproject->sum('completed_quantity');
+            $progress = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100, 2) : 0;
+            
+            $labels[] = __('general.uncategorized');
+            $completionPercentages[] = $progress;
+        }
+        
+        return [
+            'labels' => $labels,
+            'completion_percentages' => $completionPercentages
+        ];
+    }
+
+    /**
+     * الحصول على بيانات المخططات لجميع الفئات
+     */
+    private function getCategoriesChartData(Project $project)
+    {
+        $project->load('items.workItem.category');
+        $categoriesData = [];
+        
+        foreach ($project->items as $item) {
+            if ($item->workItem && $item->workItem->category) {
+                $categoryName = $item->workItem->category->name;
+                if (!isset($categoriesData[$categoryName])) {
+                    $categoriesData[$categoryName] = [
+                        'total_quantity' => 0,
+                        'completed_quantity' => 0
+                    ];
+                }
+                $categoriesData[$categoryName]['total_quantity'] += $item->total_quantity;
+                $categoriesData[$categoryName]['completed_quantity'] += $item->completed_quantity;
+            }
+        }
+        
+        // Handle uncategorized items
+        $uncategorizedItems = $project->items->filter(function($item) {
+            return !$item->workItem || !$item->workItem->category;
+        });
+        
+        if ($uncategorizedItems->isNotEmpty()) {
+            $categoriesData[__('general.uncategorized')] = [
+                'total_quantity' => $uncategorizedItems->sum('total_quantity'),
+                'completed_quantity' => $uncategorizedItems->sum('completed_quantity')
+            ];
+        }
+        
+        $labels = [];
+        $completionPercentages = [];
+        
+        foreach ($categoriesData as $categoryName => $data) {
+            $labels[] = $categoryName;
+            $progress = $data['total_quantity'] > 0 
+                ? round(($data['completed_quantity'] / $data['total_quantity']) * 100, 2) 
+                : 0;
+            $completionPercentages[] = $progress;
+        }
+        
+        return [
+            'labels' => $labels,
+            'completion_percentages' => $completionPercentages
+        ];
+    }
+
+    /**
+     * الحصول على بيانات المخططات لبنود مشروع فرعي محدد
+     */
+    private function getSubprojectItemsChartData(Project $project)
+    {
+        $subprojects = $project->subprojects;
+        $dataBySubproject = [];
+        
+        foreach ($subprojects as $subproject) {
+            $subprojectItems = $project->items->where('subproject_name', $subproject->name);
+            $labels = [];
+            $completionPercentages = [];
+            
+            foreach ($subprojectItems as $item) {
+                if ($item->workItem) {
+                    $labels[] = $item->workItem->name;
+                    $percentage = $item->total_quantity > 0 
+                        ? round(($item->completed_quantity / $item->total_quantity) * 100, 2)
+                        : 0;
+                    $completionPercentages[] = $percentage;
+                }
+            }
+            
+            $dataBySubproject[$subproject->name] = [
+                'labels' => $labels,
+                'completion_percentages' => $completionPercentages
+            ];
+        }
+        
+        // Handle items without subproject
+        $itemsWithoutSubproject = $project->items->whereNull('subproject_name');
+        if ($itemsWithoutSubproject->isNotEmpty()) {
+            $labels = [];
+            $completionPercentages = [];
+            
+            foreach ($itemsWithoutSubproject as $item) {
+                if ($item->workItem) {
+                    $labels[] = $item->workItem->name;
+                    $percentage = $item->total_quantity > 0 
+                        ? round(($item->completed_quantity / $item->total_quantity) * 100, 2)
+                        : 0;
+                    $completionPercentages[] = $percentage;
+                }
+            }
+            
+            $dataBySubproject[__('general.uncategorized')] = [
+                'labels' => $labels,
+                'completion_percentages' => $completionPercentages
+            ];
+        }
+        
+        return $dataBySubproject;
+    }
+
+    /**
+     * الحصول على بيانات المخططات لبنود فئة محددة
+     */
+    private function getCategoryItemsChartData(Project $project)
+    {
+        $project->load('items.workItem.category');
+        $dataByCategory = [];
+        
+        // Group items by category
+        $itemsByCategory = $project->items->groupBy(function($item) {
+            return $item->workItem && $item->workItem->category 
+                ? $item->workItem->category->name 
+                : __('general.uncategorized');
+        });
+        
+        foreach ($itemsByCategory as $categoryName => $items) {
+            $labels = [];
+            $completionPercentages = [];
+            
+            foreach ($items as $item) {
+                if ($item->workItem) {
+                    $labels[] = $item->workItem->name;
+                    $percentage = $item->total_quantity > 0 
+                        ? round(($item->completed_quantity / $item->total_quantity) * 100, 2)
+                        : 0;
+                    $completionPercentages[] = $percentage;
+                }
+            }
+            
+            $dataByCategory[$categoryName] = [
+                'labels' => $labels,
+                'completion_percentages' => $completionPercentages
+            ];
+        }
+        
+        return $dataByCategory;
     }
 
     /**
@@ -849,11 +1061,28 @@ class ProjectController extends Controller
         try {
             $newProject = $this->projectService->copyProject($project, $request->name);
 
+            // If AJAX request, return JSON
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => __('general.project_copied_successfully'),
+                    'redirect_url' => route('projects.edit', $newProject)
+                ]);
+            }
+
             return redirect()
                 ->route('projects.edit', $newProject)
                 ->with('success', __('general.project_copied_successfully'));
 
         } catch (\Exception $e) {
+            // If AJAX request, return JSON error
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => __('general.error_copying_project') . ': ' . $e->getMessage()
+                ], 500);
+            }
+
             return back()
                 ->with('error', __('general.error_copying_project') . ': ' . $e->getMessage());
         }

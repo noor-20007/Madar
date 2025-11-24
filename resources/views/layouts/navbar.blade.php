@@ -27,14 +27,14 @@
 
             <ul class="navbar-nav">
                 @auth
-                    <!-- عرض اسم المستخدم اللي عامل تسجيل دخول -->
+                    
                     <li class="nav-item">
                         <a class="nav-link">
                             <i class="fas fa-user me-1"></i> {{ Auth::user()->name }}
                         </a>
                     </li>
 
-                    <!-- زر تسجيل الخروج -->
+                    
                     <li class="nav-item">
                         <form method="POST" action="{{ route('logout') }}" style="display:inline;">
                             @csrf
@@ -45,14 +45,14 @@
                     </li>
                 @endauth
 
-                <!-- Dark Mode Toggle -->
+                
                 <li class="nav-item">
                     <button id="darkModeToggle" class="btn btn-sm" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
                         <i class="fas fa-moon" id="darkModeIcon"></i>
                     </button>
                 </li>
 
-                <!-- اختيار اللغة -->
+                
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="#" id="languageDropdown" role="button"
                         data-bs-toggle="dropdown" aria-expanded="false">

@@ -15,15 +15,15 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
-<!-- في قسم head -->
+
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     
-    <!-- Dark Mode CSS - GitHub Style -->
+    
     <link rel="stylesheet" href="{{ asset('css/dark-mode.css') }}">
     
     @stack('styles')
     <style>
-    /* Base Sidebar Styles - Dark mode colors are in dark-mode.css */
+    
     .sidebar {
         min-height: 100vh;
         padding: 20px 0;
@@ -51,7 +51,7 @@
         margin-left: 12px;
     }
 
-        /* RTL Support for Navbar */
+        
         [dir="rtl"] .navbar-nav .dropdown-menu {
             right: auto;
             left: 0;
@@ -72,7 +72,7 @@
             margin-left: 0.5rem !important;
         }
 
-        /* Language dropdown styling */
+        
         .navbar-nav .dropdown-menu {
             min-width: 120px;
         }
@@ -83,21 +83,21 @@
             transition: background-color 0.2s ease;
         }
 
-        /* Dropdown hover and active states handled in dark-mode.css */
+        
 
-        /* RTL support for icons in dropdown */
+        
         [dir="rtl"] .dropdown-item .me-2 {
             margin-right: 0 !important;
             margin-left: 0.5rem !important;
         }
 
-        /* Ensure proper spacing for dropdown items */
+        
         .dropdown-item i {
             width: 16px;
             text-align: center;
         }
 
-        /* Sidebar Toggle Button (Floating) */
+        
         .sidebar-toggle-btn {
             position: fixed;
             top: 80px;
@@ -124,7 +124,7 @@
             box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
         }
 
-        /* Sidebar Close Button */
+        
         .sidebar-close-btn {
             transition: all 0.3s ease;
         }
@@ -142,7 +142,7 @@
             z-index: 10;
         }
 
-        /* Sidebar transition */
+        
         .sidebar {
             transition: all 0.3s ease;
             overflow: hidden;
@@ -176,7 +176,7 @@
             font-size: 20px;
         }
 
-        /* Tooltip for collapsed sidebar */
+        
         .sidebar.collapsed .nav-link:hover::after {
             content: attr(data-title);
             position: absolute;
@@ -202,7 +202,7 @@
             border-bottom: 1px solid #dee2e6;
         }
 
-        /* Main content expansion when sidebar is collapsed */
+        
         .main-content {
             transition: all 0.3s ease;
         }
@@ -217,7 +217,7 @@
             max-width: calc(100% - 60px) !important;
         }
         
-        /* Container adjustments when sidebar is closed */
+        
         .container-fluid.sidebar-closed .row {
             margin-left: 0;
             margin-right: 0;
@@ -235,7 +235,7 @@
             }
         }
 
-        /* Sidebar responsive behavior */
+        
         @media (max-width: 768px) {
             .sidebar {
                 position: fixed;
@@ -267,7 +267,7 @@
             }
         }
 
-        /* Print Styles - Hide navbar and sidebar */
+        
         @media print {
             .navbar,
             .sidebar,

@@ -1,6 +1,6 @@
 <div class="sidebar col-md-3 col-lg-2 d-md-block collapse" id="sidebarMenu">
     <div class="position-sticky pt-3">
-        {{-- زر إغلاق الـ Sidebar --}}
+        
         <div class="sidebar-header d-flex justify-content-between align-items-center px-3 pb-2 mb-2 border-bottom">
             <h6 class="mb-0">{{ __('general.menu') }}</h6>
             <button type="button" class="btn btn-sm btn-outline-secondary sidebar-close-btn" 
@@ -10,7 +10,7 @@
             </button>
         </div>
         
-        {{-- زر فتح السايدبار لما يكون مصغر --}}
+        
         <div class="sidebar-expand-btn text-center py-2" style="display: none;">
             <button type="button" class="btn btn-sm btn-primary" 
                     onclick="toggleSidebar()" 
@@ -21,7 +21,7 @@
         
         <ul class="nav flex-column">
 
-            {{-- Dashboard Link --}}
+            
             @can('dashboard-view')
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}"

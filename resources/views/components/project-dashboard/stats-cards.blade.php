@@ -1,7 +1,7 @@
-<!-- Statistics Cards -->
+
 <div class="container-fluid py-4">
     <div class="row g-4 mb-5">
-        <!-- Total Items Card -->
+        
         <div class="col-xl-3 col-md-6">
             <div class="stat-card">
                 <div class="d-flex align-items-center">
@@ -22,7 +22,7 @@
             </div>
         </div>
 
-        <!-- Overall Progress Card -->
+        
         <div class="col-xl-3 col-md-6">
             <div class="stat-card">
                 <div class="d-flex align-items-center">
@@ -42,7 +42,7 @@
             </div>
         </div>
 
-        <!-- Days Passed Card -->
+        
         <div class="col-xl-3 col-md-6">
             <div class="stat-card">
                 <div class="d-flex align-items-center">
@@ -66,7 +66,7 @@
             </div>
         </div>
 
-        <!-- Total Employees Card -->
+        
         <div class="col-xl-3 col-md-6">
             <div class="stat-card">
                 <div class="d-flex align-items-center">

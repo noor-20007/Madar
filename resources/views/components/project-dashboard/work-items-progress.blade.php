@@ -1,4 +1,4 @@
-<!-- Work Items Progress -->
+
 <div class="row g-4 mb-5">
     <div class="col-12">
         <div class="stat-card">

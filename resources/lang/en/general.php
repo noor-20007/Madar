@@ -932,6 +932,25 @@ return [
     'save-as-template' => 'Save as Template',
     'copy' => 'Copy',
     
+    // New Chart Translations
+    'subprojects_progress' => 'Subprojects Progress',
+    'categories_progress' => 'Categories Progress',
+    'items_by_subproject' => 'Items by Subproject',
+    'items_by_category' => 'Items by Category',
+    'select_subproject' => 'Select Subproject',
+    'select_category' => 'Select Category',
+    'all_subprojects' => 'All Subprojects',
+    'clear_filters' => 'Clear Filters',
+    'copy_project' => 'Copy Project',
+    'copying' => 'Copying...',
+    'project_copied_successfully' => 'Project copied successfully',
+    'project_name_required' => 'Project name is required',
+    'error_copying_project' => 'Error copying project',
+    'ahead_by' => 'Ahead by',
+    'behind_by' => 'Behind by',
+    'on_track' => 'On Track',
+    'show_planned_progress' => 'Show Planned Progress',
+    
     // JavaScript messages
     'please_enter_template_name' => 'Please enter template name',
     'template_saved_successfully' => 'Template saved successfully!',

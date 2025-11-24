@@ -13,7 +13,7 @@
         <div class="d-flex align-items-center gap-3">
             <h5 class="mb-0">{{ __('projects.list') }}</h5>
 
-            <!-- زر عرض المسودات -->
+            
             @can('projects-list')
                 <a href="{{ route('projects.drafts') }}" class="btn btn-sm btn-outline-warning">
                     <i class="fas fa-file-alt me-1"></i>
@@ -31,11 +31,11 @@
         @endcan
     </div>
 
-    <!-- Filters Section -->
+    
     <div class="card shadow-sm border-0 mb-4" style="border-radius: 20px;">
         <div class="card-body p-4">
             <div class="row g-3 align-items-end">
-                <!-- Search Input -->
+                
                 <div class="col-lg-4 col-md-6 col-sm-12">
                     <label class="form-label text-muted small mb-2">
                         <i class="fas fa-search me-2"></i>{{ __('general.search') }}
@@ -52,7 +52,7 @@
                     </div>
                 </div>
 
-                <!-- Status Filter -->
+                
                 <div class="col-lg-2 col-md-6 col-sm-12">
                     <label class="form-label text-muted small mb-2">
                         <i class="fas fa-filter me-2"></i>{{ __('general.status') }}
@@ -65,7 +65,7 @@
                     </select>
                 </div>
 
-                <!-- Type Filter -->
+                
                 <div class="col-lg-3 col-md-6 col-sm-12">
                     <label class="form-label text-muted small mb-2">
                         <i class="fas fa-tag me-2"></i>{{ __('general.type_of_project') }}
@@ -83,7 +83,7 @@
                     </select>
                 </div>
 
-                <!-- Client Filter -->
+                
                 <div class="col-lg-2 col-md-6 col-sm-12">
                     <label class="form-label text-muted small mb-2">
                         <i class="fas fa-building me-2"></i>{{ __('projects.client') }}
@@ -101,7 +101,7 @@
                     </select>
                 </div>
 
-                <!-- Clear Filters & Results Count -->
+                
                 <div class="col-lg-1 col-md-6 col-sm-12">
                     <button type="button" 
                             id="clearFilters" 
@@ -237,7 +237,7 @@
                         </div>
                     </div>
                     <div class="card-body p-4" style="background: linear-gradient(to bottom, #ffffff 0%, #f8f9fa 100%);">
-                        <!-- Progress Bar -->
+                        
                         @php
                             $progress = $project->overall_progress ?? 0;
                         @endphp
@@ -287,7 +287,7 @@
                             </div>
                         </div>
 
-                        <!-- Project Info Grid -->
+                        
                         <div class="row g-3 mb-3">
                             <div class="col-6">
                                 <div class="p-3 rounded-3 info-card" 
@@ -327,7 +327,7 @@
                             </div>
                         </div>
 
-                        <!-- Dates -->
+                        
                         <div class="row g-3">
                             <div class="col-6">
                                 <div class="p-3 rounded-3 info-card" 
@@ -415,6 +415,20 @@
                                     <i class="fas fa-edit"></i>
                                 </a>
                             @endcan
+                            <button type="button"
+                                class="btn btn-sm btn-outline-info copy-project-btn"
+                                title="{{ __('general.copy_project') }}"
+                                data-project-id="{{ $project->id }}"
+                                data-project-name="{{ $project->name }}"
+                                onclick="event.stopPropagation();"
+                                style="border-radius: 10px;
+                                       padding: 0.4rem 0.8rem;
+                                       transition: all 0.3s ease;
+                                       border-width: 2px;"
+                                onmouseover="this.style.transform='translateY(-2px) scale(1.05)'; this.style.boxShadow='0 4px 12px rgba(23,162,184,0.2)'"
+                                onmouseout="this.style.transform='translateY(0) scale(1)'; this.style.boxShadow='none'">
+                                <i class="fas fa-copy"></i>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -422,7 +436,7 @@
         @endforeach
     </div>
 
-    <!-- Save as Template Modal -->
+    
     <div class="modal fade" id="saveAsTemplateModal" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content">
@@ -448,7 +462,7 @@
         </div>
     </div>
 
-    <!-- Copy Project Modal -->
+    
     <div class="modal fade" id="copyProjectModal" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content">
@@ -470,7 +484,7 @@
         </div>
     </div>
 
-    <!-- Project Details Modal -->
+    
     <div class="modal fade" id="projectDetailsModal" tabindex="-1">
         <div class="modal-dialog modal-xl modal-dialog-scrollable">
             <div class="modal-content">
@@ -482,7 +496,7 @@
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body p-4" id="projectDetailsContent">
-                    <!-- Content will be loaded dynamically -->
+                    
                     <div class="text-center py-5">
                         <div class="spinner-border text-primary" role="status">
                             <span class="visually-hidden">{{ __('general.loading') }}...</span>
@@ -494,14 +508,14 @@
                         <i class="fas fa-times me-1"></i>{{ __('general.close') }}
                     </button>
                     <div id="modalActionButtons" class="d-flex gap-2">
-                        <!-- Action buttons will be loaded dynamically -->
+                        
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Subprojects Modal -->
+    
     <div class="modal fade" id="subprojectsModal" tabindex="-1">
         <div class="modal-dialog modal-xl modal-dialog-scrollable">
             <div class="modal-content" style="border-radius: 20px; overflow: hidden;">
@@ -635,7 +649,7 @@
                 // Build modal content
                 const content = `
                     <div class="row g-4">
-                        <!-- Header Section -->
+                        
                         <div class="col-12">
                             <div class="d-flex justify-content-between align-items-start mb-3">
                                 <div>
@@ -648,7 +662,7 @@
                             </div>
                         </div>
                         
-                        <!-- Progress Section -->
+                        
                         <div class="col-12">
                             <div class="card border-0 bg-light">
                                 <div class="card-body p-4">
@@ -672,7 +686,7 @@
                             </div>
                         </div>
                         
-                        <!-- Main Information -->
+                        
                         <div class="col-md-6">
                             <div class="card border-0 h-100">
                                 <div class="card-header bg-white border-bottom">
@@ -720,7 +734,7 @@
                             </div>
                         </div>
                         
-                        <!-- Statistics -->
+                        
                         <div class="col-md-6">
                             <div class="card border-0 h-100">
                                 <div class="card-header bg-white border-bottom">
@@ -776,7 +790,7 @@
                             </div>
                         </div>
                         
-                        <!-- Description -->
+                        
                         ${data.description ? `
                         <div class="col-12">
                             <div class="card border-0">
@@ -941,39 +955,54 @@
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'X-Requested-With': 'XMLHttpRequest'
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
                     },
                     body: JSON.stringify({
                         name: projectName
                     })
                 })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        alert(data.message || '{{ __('general.project_copied_successfully') }}');
-                        
-                        // Reset form
-                        document.getElementById('copy_project_name').value = '';
-                        
-                        // Close modal
-                        const modal = bootstrap.Modal.getInstance(document.getElementById('copyProjectModal'));
-                        modal.hide();
-                        
-                        // Redirect to drafts page if provided
-                        if (data.redirect_url) {
-                            window.location.href = data.redirect_url;
+                .then(response => {
+                    // Check if response is JSON
+                    const contentType = response.headers.get('content-type');
+                    if (contentType && contentType.includes('application/json')) {
+                        return response.json().then(data => ({ json: true, data }));
+                    } else {
+                        // If redirect, follow it
+                        return { json: false, redirect: response.url || response.redirected };
+                    }
+                })
+                .then(result => {
+                    if (result.json) {
+                        const data = result.data;
+                        if (data.success) {
+                            // Reset form
+                            document.getElementById('copy_project_name').value = '';
+                            
+                            // Close modal
+                            const modal = bootstrap.Modal.getInstance(document.getElementById('copyProjectModal'));
+                            modal.hide();
+                            
+                            // Redirect to edit page or reload
+                            if (data.redirect_url) {
+                                window.location.href = data.redirect_url;
+                            } else {
+                                window.location.reload();
+                            }
                         } else {
-                            window.location.reload();
+                            alert(data.message || '{{ __('general.error_occurred') }}');
+                            // Reset button
+                            this.innerHTML = '{{ __('general.copy_project') }}';
+                            this.disabled = false;
                         }
                     } else {
-                        alert(data.message || '{{ __('general.error_occurred') }}');
+                        // Handle redirect response
+                        window.location.reload();
                     }
                 })
                 .catch(error => {
                     console.error('Error:', error);
                     alert('{{ __('general.error_occurred') }}');
-                })
-                .finally(() => {
                     // Reset button
                     this.innerHTML = '{{ __('general.copy_project') }}';
                     this.disabled = false;
@@ -1076,7 +1105,7 @@
                                 </div>
                             </div>
                             <div class="card-body p-4">
-                                <!-- Progress Bar -->
+                                
                                 <div class="mb-3">
                                     <div class="d-flex justify-content-between align-items-center mb-2">
                                         <span class="text-muted small">
@@ -1095,7 +1124,7 @@
                                     </div>
                                 </div>
                                 
-                                <!-- Weight and Weighted Progress -->
+                                
                                 <div class="row g-3 mb-3">
                                     <div class="col-6">
                                         <div class="p-3 bg-light rounded-3">
@@ -1130,7 +1159,7 @@
                                     </div>
                                 </div>
                                 
-                                <!-- Details -->
+                                
                                 <div class="row g-2">
                                     <div class="col-6">
                                         <small class="text-muted d-block mb-1">
@@ -1146,7 +1175,7 @@
                                     </div>
                                 </div>
                                 
-                                <!-- Update Button -->
+                                
                                 <div class="mt-3">
                                     <button type="button" 
                                             class="btn btn-primary btn-sm w-100 update-weight-btn"
@@ -1236,6 +1265,6 @@
         window.updateSubprojectWeight = updateSubprojectWeight;
     </script>
 
-    <!-- Projects Filter Script -->
+    
     <script src="{{ asset('js/projects-filter.js') }}"></script>
 @endsection

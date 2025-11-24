@@ -1,4 +1,4 @@
-<!-- Actions Section -->
+
 <div class="container-fluid pt-4">
     <div class="actions-section">
         <h4 class="gradient-text fw-bold mb-3">

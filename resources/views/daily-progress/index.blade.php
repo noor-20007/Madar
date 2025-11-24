@@ -4,7 +4,7 @@
 
 @push('styles')
 <style>
-    /* Select2 Custom Styling */
+    
     .select2-container--default .select2-selection--single {
         height: calc(2.5rem + 2px) !important;
         border: 1px solid #ced4da !important;
@@ -35,7 +35,7 @@
         width: 100% !important;
     }
     
-    /* Project Cards Styling */
+    
     .project-card {
         border: none;
         border-radius: 15px;
@@ -220,7 +220,7 @@
         border-radius: 3px;
     }
     
-    /* Dark mode support */
+    
     .dark-mode .project-card {
         background: #1e2125;
     }
@@ -247,7 +247,7 @@
         color: #dee2e6;
     }
     
-    /* Responsive */
+    
     @media (max-width: 768px) {
         .project-stats {
             gap: 10px;
@@ -269,7 +269,7 @@
         }
     }
     
-    /* Filter Card */
+    
     .filter-card {
         background: white;
         border-radius: 12px;
@@ -282,7 +282,7 @@
         background: #1e2125;
     }
     
-    /* Subproject Section */
+    
     .subproject-section {
         background: #f0f0f0 !important;
         border-bottom: 2px solid #667eea !important;
@@ -304,7 +304,7 @@
 
 @section('content')
 <div class="container-fluid">
-    <!-- Header -->
+    
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h2 class="mb-1">
@@ -321,7 +321,7 @@
         </a>
     </div>
 
-    <!-- Filters -->
+    
     <div class="filter-card">
         <form method="GET" action="{{ route('daily-progress.index') }}" class="row g-3">
             <input type="hidden" name="view_all" value="{{ request('view_all') }}">
@@ -362,7 +362,7 @@
             </div>
         </form>
 
-        <!-- Search Box -->
+        
         <div class="mt-3">
             <div class="input-group">
                 <span class="input-group-text bg-light">
@@ -378,11 +378,11 @@
         </div>
     </div>
 
-    <!-- Projects Cards -->
+    
     <div id="projects-container">
         @forelse($groupedProgress as $projectId => $data)
             <div class="project-card" data-project-id="{{ $projectId }}">
-                <!-- Project Header -->
+                
                 <div class="project-card-header" data-bs-toggle="collapse" data-bs-target="#project-{{ $projectId }}">
                     <div class="project-card-title">
                         <div class="d-flex align-items-center gap-3">
@@ -408,10 +408,10 @@
                     </div>
                 </div>
 
-                <!-- Project Body (Progress Records) -->
+                
                 <div class="collapse show project-card-body" id="project-{{ $projectId }}">
                     @foreach($data['subprojects'] as $subprojectName => $subprojectData)
-                        <!-- Subproject Section -->
+                        
                         @if($subprojectData['subproject'] ?? null)
                             <div class="subproject-section">
                                 <div class="d-flex align-items-center justify-content-between">
@@ -458,7 +458,7 @@
                             </div>
                         @endif
 
-                        <!-- Records for this subproject -->
+                        
                         @foreach($subprojectData['records'] as $progress)
                         <div class="progress-item" data-searchable="{{ strtolower($progress->projectItem->workItem->name ?? '') }} {{ strtolower($progress->projectItem->subproject->name ?? '') }} {{ strtolower($progress->employee->name ?? '') }} {{ strtolower($progress->notes ?? '') }}">
                             <div class="item-header">
@@ -602,9 +602,9 @@
                             </div>
                         </div>
                         @endforeach
-                        <!-- End of records for this subproject -->
+                        
                     @endforeach
-                    <!-- End of subprojects loop -->
+                    
                 </div>
             </div>
         @empty

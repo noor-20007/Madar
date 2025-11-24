@@ -20,7 +20,7 @@
 
 @section('content')
 <div class="container-fluid">
-    {{-- Page Header --}}
+    
     <div class="row mb-4">
         <div class="col-12">
             <div class="card border-0 shadow-sm">
@@ -34,7 +34,7 @@
         </div>
     </div>
 
-    {{-- Form Container --}}
+    
     <form action="{{ route('projects.store') }}" 
           method="POST" 
           id="projectForm" 
@@ -46,7 +46,7 @@
 
 @push('styles')
 <style>
-    /* Minimal custom styles - relying on Bootstrap */
+    
     .drag-handle {
         cursor: move;
     }
@@ -63,7 +63,7 @@
         opacity: 0.4;
     }
 
-    /* Grouped View Styles */
+    
     .category-group {
         margin-bottom: 1rem;
         border: 1px solid #dee2e6;
@@ -127,7 +127,7 @@
         width: 1px;
     }
     
-    /* Subproject quantity input styling */
+    
     .category-data-inline input[type="number"] {
         padding: 0.25rem 0.5rem;
         font-size: 1rem;
@@ -182,60 +182,60 @@
         border-bottom: none;
     }
     
-    /* Fixed column widths for grouped view */
+    
     .category-items-table td:nth-child(1),
-    .category-items-table th:nth-child(1) { width: 40px !important; min-width: 40px; max-width: 40px; }   /* Checkbox */
+    .category-items-table th:nth-child(1) { width: 40px !important; min-width: 40px; max-width: 40px; }   
     
     .category-items-table td:nth-child(2),
-    .category-items-table th:nth-child(2) { width: 40px !important; min-width: 40px; max-width: 40px; }   /* Drag handle */
+    .category-items-table th:nth-child(2) { width: 40px !important; min-width: 40px; max-width: 40px; }   
     
     .category-items-table td:nth-child(3),
-    .category-items-table th:nth-child(3) { width: 50px !important; min-width: 50px; max-width: 50px; }   /* # */
+    .category-items-table th:nth-child(3) { width: 50px !important; min-width: 50px; max-width: 50px; }   
     
     .category-items-table td:nth-child(4),
-    .category-items-table th:nth-child(4) { width: 300px !important; min-width: 200px; }  /* Item name */
+    .category-items-table th:nth-child(4) { width: 300px !important; min-width: 200px; }  
     
     .category-items-table td:nth-child(5),
-    .category-items-table th:nth-child(5) { width: 200px !important; min-width: 150px; }  /* Subproject */
+    .category-items-table th:nth-child(5) { width: 200px !important; min-width: 150px; }  
     
     .category-items-table td:nth-child(6),
     .category-items-table th:nth-child(6) { 
         width: 350px !important; 
         min-width: 350px !important; 
         max-width: 350px !important;
-    }  /* Notes */
+    }  
     
     .category-items-table td:nth-child(7),
-    .category-items-table th:nth-child(7) { width: 100px !important; min-width: 90px; max-width: 100px; }  /* Is Measurable */
+    .category-items-table th:nth-child(7) { width: 100px !important; min-width: 90px; max-width: 100px; }  
     
     .category-items-table td:nth-child(8),
-    .category-items-table th:nth-child(8) { width: 120px !important; min-width: 100px; max-width: 120px; }  /* Total qty */
+    .category-items-table th:nth-child(8) { width: 120px !important; min-width: 100px; max-width: 120px; }  
     
     .category-items-table td:nth-child(9),
-    .category-items-table th:nth-child(9) { width: 120px !important; min-width: 100px; max-width: 120px; }  /* Daily qty */
+    .category-items-table th:nth-child(9) { width: 120px !important; min-width: 100px; max-width: 120px; }  
     
     .category-items-table td:nth-child(10),
-    .category-items-table th:nth-child(10) { width: 100px !important; min-width: 80px; max-width: 100px; }  /* Duration */
+    .category-items-table th:nth-child(10) { width: 100px !important; min-width: 80px; max-width: 100px; }  
     
     .category-items-table td:nth-child(11),
-    .category-items-table th:nth-child(11) { width: 150px !important; min-width: 120px; max-width: 150px; } /* Predecessor */
+    .category-items-table th:nth-child(11) { width: 150px !important; min-width: 120px; max-width: 150px; } 
     
     .category-items-table td:nth-child(12),
-    .category-items-table th:nth-child(12) { width: 150px !important; min-width: 120px; max-width: 150px; } /* Dependency type */
+    .category-items-table th:nth-child(12) { width: 150px !important; min-width: 120px; max-width: 150px; } 
     
     .category-items-table td:nth-child(13),
-    .category-items-table th:nth-child(13) { width: 100px !important; min-width: 80px; max-width: 100px; } /* Lag */
+    .category-items-table th:nth-child(13) { width: 100px !important; min-width: 80px; max-width: 100px; } 
     
     .category-items-table td:nth-child(14),
-    .category-items-table th:nth-child(14) { width: 140px !important; min-width: 120px; max-width: 140px; } /* Start date */
+    .category-items-table th:nth-child(14) { width: 140px !important; min-width: 120px; max-width: 140px; } 
     
     .category-items-table td:nth-child(15),
-    .category-items-table th:nth-child(15) { width: 140px !important; min-width: 120px; max-width: 140px; } /* End date */
+    .category-items-table th:nth-child(15) { width: 140px !important; min-width: 120px; max-width: 140px; } 
     
     .category-items-table td:nth-child(16),
-    .category-items-table th:nth-child(16) { width: 100px !important; min-width: 90px; max-width: 100px; } /* Actions */
+    .category-items-table th:nth-child(16) { width: 100px !important; min-width: 90px; max-width: 100px; } 
     
-    /* Ensure content doesn't overflow */
+    
     .category-items-table td {
         overflow: hidden;
         text-overflow: ellipsis;
@@ -243,20 +243,20 @@
         padding: 0.5rem !important;
     }
     
-    /* Allow some cells to wrap */
-    .category-items-table td:nth-child(4) {  /* Item name */
+    
+    .category-items-table td:nth-child(4) {  
         white-space: normal;
         word-wrap: break-word;
         overflow: visible;
     }
     
-    .category-items-table td:nth-child(6) { /* Notes */
+    .category-items-table td:nth-child(6) { 
         white-space: normal;
         word-wrap: break-word;
         overflow: hidden !important;
     }
     
-    /* Ensure inputs and selects fit properly */
+    
     .category-items-table input[type="text"],
     .category-items-table input[type="number"],
     .category-items-table input[type="date"],
@@ -266,7 +266,7 @@
         box-sizing: border-box;
     }
 
-    /* Color themes for different categories */
+    
     .category-header[data-category="كهرباء"],
     .category-header[data-category="electrical"] {
         background: linear-gradient(135deg, #FFB020 0%, #FF8C00 100%);
@@ -291,7 +291,7 @@
         background: linear-gradient(135deg, #9E9E9E 0%, #757575 100%);
     }
 
-    /* Empty state in grouped view */
+    
     .category-empty-state {
         padding: 2rem;
         text-align: center;
@@ -299,19 +299,19 @@
         font-style: italic;
     }
     
-    /* Required field indicators */
+    
     .form-label .text-danger {
         font-size: 1.2rem;
         margin-left: 3px;
     }
     
-    /* Validation error highlight */
+    
     .is-invalid {
         border-color: #dc3545 !important;
         box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25) !important;
     }
     
-    /* Success highlight on valid fields */
+    
     .is-valid {
         border-color: #198754 !important;
     }

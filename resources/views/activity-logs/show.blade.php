@@ -20,7 +20,7 @@
                 </div>
                 <div class="card-body">
                     <div class="row">
-                        {{-- Details Left --}}
+                        
                         <div class="col-md-6">
                             <table class="table table-borderless table-sm">
                                 <tr>
@@ -61,7 +61,7 @@
                             </table>
                         </div>
 
-                        {{-- Details Right --}}
+                        
                         <div class="col-md-6">
                             <table class="table table-borderless table-sm">
                                 <tr>
@@ -110,7 +110,7 @@
                         </div>
                     </div>
 
-                    {{-- Properties --}}
+                    
                     @if($activity->properties && count($activity->properties) > 0)
                     <div class="row mt-4">
                         <div class="col-12">
@@ -182,7 +182,7 @@
                     </div>
                     @endif
 
-                    {{-- Related subject activities --}}
+                    
                     @if($activity->subject)
                     <div class="row mt-4">
                         <div class="col-12">
@@ -195,7 +195,7 @@
                     </div>
                     @endif
 
-                    {{-- Related causer activities --}}
+                    
                     @if($activity->causer)
                     <div class="row mt-4">
                         <div class="col-12">

@@ -19,7 +19,7 @@
                     </div>
                 </div>
                 <div class="card-body">
-                    <!-- User Info -->
+                    
                     <div class="row mb-3">
                         <div class="col-md-12">
                             <div class="alert alert-info">
@@ -36,7 +36,7 @@
                         </div>
                     </div>
 
-                    <!-- Filter -->
+                    
                     <div class="row mb-3">
                         <div class="col-md-12">
                             <form method="GET" action="{{ route('activity-logs.user-activities', $user->id) }}" class="form-inline">
@@ -60,7 +60,7 @@
                         </div>
                     </div>
 
-                    <!-- Activities Table -->
+                    
                     <div class="table-responsive">
                         <table class="table table-bordered table-striped">
                             <thead>
@@ -116,12 +116,12 @@
                         </table>
                     </div>
 
-                    <!-- Pagination -->
+                    
                     <div class="d-flex justify-content-center">
                         {{ $activities->links() }}
                     </div>
 
-                    <!-- Summary -->
+                    
                     <div class="row mt-3">
                         <div class="col-md-12">
                             <div class="alert alert-light">

@@ -932,4 +932,23 @@ return [
     'update_weight' => 'تحديث الوزن',
     'weight_updated_successfully' => 'تم تحديث الوزن بنجاح',
     'chart_updated_successfully' => 'تم تحديث المخطط بنجاح',
+    
+    // New Chart Translations
+    'subprojects_progress' => 'تقدم المشاريع الفرعية',
+    'categories_progress' => 'تقدم الفئات',
+    'items_by_subproject' => 'البنود حسب المشروع الفرعي',
+    'items_by_category' => 'البنود حسب الفئة',
+    'select_subproject' => 'اختر مشروع فرعي',
+    'select_category' => 'اختر فئة',
+    'all_subprojects' => 'جميع المشاريع الفرعية',
+    'clear_filters' => 'مسح الفلاتر',
+    'copy_project' => 'نسخ المشروع',
+    'copying' => 'جاري النسخ...',
+    'project_copied_successfully' => 'تم نسخ المشروع بنجاح',
+    'project_name_required' => 'اسم المشروع مطلوب',
+    'error_copying_project' => 'حدث خطأ أثناء نسخ المشروع',
+    'ahead_by' => 'متقدم بـ',
+    'behind_by' => 'متأخر بـ',
+    'on_track' => 'في الموعد',
+    'show_planned_progress' => 'إظهار التقدم المخطط',
 ];

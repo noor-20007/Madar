@@ -11,7 +11,7 @@
 @endpush
 
 @section('content')
-    <!-- Print Header (hidden, shown only on print) -->
+    
     <div class="print-header d-none">
         <h2>{{ __('general.dashboard') }}</h2>
         <p class="print-date">{{ __('general.print_date') }}: {{ now()->format('Y-m-d H:i') }}</p>
@@ -36,12 +36,12 @@
         </div>
 
         <div class="container mb-5">
-            <!-- Filters Section -->
+            
             <div class="filter-section">
                 <div class="filter-section">
                     <form action="{{ route('dashboard') }}" method="GET" id="filterForm">
                         <div class="row g-3">
-                            <!-- فلتر الحالة -->
+                            
                             <div class="col-md-2">
                                 <label for="status" class="form-label">{{ __('general.status') }}</label>
                                 <select name="status" id="status" class="form-select">
@@ -56,7 +56,7 @@
                                 </select>
                             </div>
 
-                            <!-- فلتر الموظف -->
+                            
                             <div class="col-md-2">
                                 <label for="employee_id" class="form-label">{{ __('general.employee') }}</label>
                                 <select name="employee_id" id="employee_id" class="form-select">
@@ -70,7 +70,7 @@
                                 </select>
                             </div>
 
-                            <!-- فلتر نوع المشروع -->
+                            
                             <div class="col-md-2">
                                 <label for="type_id" class="form-label">{{ __('general.project__type') }}</label>
                                 <select name="type_id" id="type_id" class="form-select">
@@ -84,7 +84,7 @@
                                 </select>
                             </div>
 
-                            <!-- فلتر المشروع -->
+                            
                             <div class="col-md-2">
                                 <label for="project_id" class="form-label">{{ __('general.project') }}</label>
                                 <select name="project_id" id="project_id" class="form-select">
@@ -98,7 +98,7 @@
                                 </select>
                             </div>
 
-                            <!-- فلتر البند -->
+                            
                             <div class="col-md-2">
                                 <label for="item_id" class="form-label">{{ __('general.item') }}</label>
                                 <select name="item_id" id="item_id" class="form-select">
@@ -112,14 +112,14 @@
                                 </select>
                             </div>
 
-                            <!-- فلتر النطاق الزمني -->
+                            
                             <div class="col-md-2">
                                 <label for="date_range" class="form-label">{{ __('general.date_range') }}</label>
                                 <input type="number" name="date_range" id="date_range" class="form-control"
                                     placeholder="{{ __('general.last_x_days') }}" value="{{ request('date_range') }}">
                             </div>
 
-                            <!-- زر التطبيق -->
+                            
                             <div class="col-md-12 text-end mt-3">
                                 <button type="submit" class="btn btn-filter" id="applyFilters">
                                     <i class="fas fa-filter me-2"></i>{{ __('general.apply_filters') }}
@@ -135,7 +135,7 @@
             </div>
 
 
-            <!-- Stats Cards -->
+            
             <div class="row">
                 <div class="col-md-4">
                     <div class="stats-card">
@@ -149,18 +149,7 @@
                         </div>
                     </div>
                 </div>
-                {{-- <div class="col-md-4">
-                    <div class="stats-card">
-                        <i class="fas fa-calendar-day icon"></i>
-                        <div class="label">{{ __('general.daily_forms') }}</div>
-                        <div class="value" id="dailyFormsCount">{{ $dailyFormsCount }}</div>
-                        <div class="footer">
-                            <a href="{{ route('daily-progress.create') }}">
-                                {{ __('general.view_all') }} <i class="fas fa-arrow-right"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div> --}}
+                
                 <div class="col-md-4">
                     <div class="stats-card">
                         <i class="fas fa-project-diagram icon"></i>
@@ -175,7 +164,7 @@
                 </div>
             </div>
 
-            <!-- Overall Progress & Planned vs Actual -->
+            
             <div class="row">
                 <div class="col-lg-6">
                     <div class="progress-container">
@@ -199,7 +188,7 @@
                 </div>
             </div>
 
-            <!-- Charts Section -->
+            
             <div class="row">
                 <div class="col-lg-8">
                     <div class="chart-container">
@@ -221,7 +210,7 @@
                 </div>
             </div>
 
-            <!-- Projects Table -->
+            
             <div class="row">
                 <div class="col-12">
                     <div class="chart-container p-0">
@@ -235,7 +224,7 @@
                                     <thead>
                                         <tr>
                                             <th>{{ __('general.project_name') }}</th>
-                                            {{-- <th>{{ __('general.team_leader') }}</th> --}}
+                                            
                                             <th>{{ __('general.start_date') }}</th>
                                             <th>{{ __('general.deadline') }}</th>
                                             <th>{{ __('general.progress') }}</th>
@@ -246,7 +235,7 @@
                                         @foreach ($projects as $project)
                                             <tr>
                                                 <td class="fw-semibold">{{ $project->name }}</td>
-                                                {{-- <td>{{ $project->leader->name ?? '—' }}</td> --}}
+                                                
                                                 <td>{{ $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('Y-m-d') : '—' }}
                                                 </td>
                                                 <td>{{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('Y-m-d') : '—' }}

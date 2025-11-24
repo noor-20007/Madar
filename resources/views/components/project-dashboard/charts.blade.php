@@ -1,6 +1,6 @@
-<!-- Charts Section -->
+
 <div class="row g-4 mb-5">
-    <!-- Progress Overview Chart -->
+    
     <div class="col-lg-8">
         <div class="stat-card">
             <h4 class="gradient-text fw-bold mb-4">
@@ -12,7 +12,7 @@
         </div>
     </div>
 
-    <!-- Progress Distribution Chart -->
+    
     <div class="col-lg-4">
         <div class="stat-card">
             <h4 class="gradient-text fw-bold mb-4">

@@ -28,7 +28,7 @@
             <h5 class="mb-0"><i class="fas fa-calendar-edit me-2"></i> {{ __('general.edit_daily_progress') }}</h5>
         </div>
         <div class="card-body">
-            <!-- عرض التحذيرات -->
+            
             @if(session('warning'))
                 <div class="alert alert-warning alert-dismissible fade show" role="alert">
                     <i class="fas fa-exclamation-triangle me-2"></i>
@@ -42,7 +42,7 @@
                 @method('PUT')
 
                 <div class="row mb-4">
-                    <!-- readonly: project -->
+                    
                     <div class="col-md-4 mb-3">
                         <label class="form-label">{{ __('general.project') }}</label>
                         <div class="input-group">
@@ -51,7 +51,7 @@
                         </div>
                     </div>
 
-                    <!-- readonly: work item -->
+                    
                     <div class="col-md-4 mb-3">
                         <label class="form-label">{{ __('general.work_item') }}</label>
                         <div class="input-group">
@@ -84,7 +84,7 @@
                         </div>
                     </div>
 
-                    <!-- readonly: employee -->
+                    
                     <div class="col-md-4 mb-3">
                         <label class="form-label">{{ __('general.employee') }}</label>
                         <div class="input-group">
@@ -94,36 +94,11 @@
                     </div>
                 </div>
 
-                <!-- معلومات الكميات -->
-                {{-- <div class="row mb-4">
-                    <div class="col-md-12">
-                        <div class="alert alert-info">
-                            <div class="d-flex justify-content-around align-items-center">
-                                <div class="text-center">
-                                    <small class="text-muted d-block">{{ __('general.total_quantity') }}</small>
-                                    <span class="info-badge bg-info text-white">
-                                        {{ number_format($dailyProgress->projectItem->total_quantity, 2) }}
-                                    </span>
-                                </div>
-                                <div class="text-center">
-                                    <small class="text-muted d-block">{{ __('general.completed') }}</small>
-                                    <span class="info-badge bg-success text-white" id="completedQty">
-                                        {{ number_format($dailyProgress->projectItem->completed_quantity - $dailyProgress->quantity, 2) }}
-                                    </span>
-                                </div>
-                                <div class="text-center">
-                                    <small class="text-muted d-block">{{ __('general.remaining') }}</small>
-                                    <span class="info-badge bg-warning text-dark" id="remainingQty">
-                                        {{ number_format($dailyProgress->projectItem->total_quantity - ($dailyProgress->projectItem->completed_quantity - $dailyProgress->quantity), 2) }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div> --}}
+                
+                
 
                 <div class="row mb-4">
-                    <!-- editable: date -->
+                    
                     <div class="col-md-4 mb-3">
                         <label class="form-label">{{ __('general.date') }}</label>
                         <div class="input-group">
@@ -133,7 +108,7 @@
                         </div>
                     </div>
 
-                    <!-- editable: quantity -->
+                    
                     <div class="col-md-4 mb-3">
                         <label class="form-label">{{ __('general.quantity') }}</label>
                         <div class="input-group">
@@ -157,7 +132,7 @@
                     </div>
                 </div>
 
-                <!-- editable: notes -->
+                
                 <div class="mb-4">
                     <label class="form-label">{{ __('general.notes') }}</label>
                     <textarea name="notes" class="form-control" rows="3">{{ $dailyProgress->notes }}</textarea>

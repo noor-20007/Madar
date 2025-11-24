@@ -15,7 +15,7 @@
 
 @section('content')
     <div class="container-fluid">
-        <!-- Header (Hidden when printing) -->
+        
         <div class="d-flex justify-content-between align-items-center mb-4 no-print">
             <div>
                 <h2 class="mb-1">{{ __('general.progress_report') }}</h2>
@@ -35,15 +35,15 @@
             </div>
         </div>
 
-        <!-- Filter Form -->
+        
         <form method="GET" action="{{ route('projects.progress', $project->id) }}"
             class="row g-3 align-items-end mb-4 no-print">
             
-            <!-- Hidden Date Inputs (to preserve date filtering) -->
+            
             <input type="hidden" name="from_date" value="{{ request('from_date', $fromDate) }}">
             <input type="hidden" name="to_date" value="{{ request('to_date', $toDate) }}">
 
-            <!-- Category Filter -->
+            
             <div class="col-md-2">
                 <label class="form-label fw-semibold">{{ __('general.category') }}</label>
                 <select name="category_id" class="form-select">
@@ -56,7 +56,7 @@
                 </select>
             </div>
 
-            <!-- Subproject Filter -->
+            
             <div class="col-md-2">
                 <label class="form-label fw-semibold">المشروع الفرعي</label>
                 <select name="subproject_name" class="form-select">
@@ -70,7 +70,7 @@
                 </select>
             </div>
 
-            <!-- Start Date Filter -->
+            
             <div class="col-md-2">
                 <label class="form-label fw-semibold">{{ __('start_date') }} من</label>
                 <input type="date" name="start_date_from" class="form-control" 
@@ -83,7 +83,7 @@
                        value="{{ request('start_date_to') }}">
             </div>
 
-            <!-- End Date Filter -->
+            
             <div class="col-md-2">
                 <label class="form-label fw-semibold">{{ __('end_date') }} من</label>
                 <input type="date" name="end_date_from" class="form-control" 
@@ -96,7 +96,7 @@
                        value="{{ request('end_date_to') }}">
             </div>
 
-            <!-- Remaining Performance Filter -->
+            
             <div class="col-md-2">
                 <label class="form-label fw-semibold">أداء المتبقي</label>
                 <select name="remaining_performance" class="form-select">
@@ -107,7 +107,7 @@
                 </select>
             </div>
 
-            <!-- Search Filter -->
+            
             <div class="col-md-2">
                 <label class="form-label fw-semibold">{{ __('general.search') }}</label>
                 <input type="text" name="search" class="form-control" 
@@ -115,7 +115,7 @@
                        value="{{ request('search') }}">
             </div>
 
-            <!-- Buttons -->
+            
             <div class="col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-primary">
                     <i class="fas fa-filter me-1"></i>{{ __('general.filter') }}
@@ -130,14 +130,14 @@
 
   
 
-        <!-- Print Header (Only visible when printing) -->
+        
         <div class="print-only mb-3">
             <h3 class="text-center mb-3">{{ $project->name }}</h3>
         </div>
 
 
 
-        <!-- Progress Table -->
+        
         <div class="card printable-area">
             <div class="card-body p-0">
                 <div class="table-responsive">
@@ -190,7 +190,7 @@
                                     <td class="quantity-cell">{{ number_format($item->total_quantity, 2) }}</td>
                                     <td class="unit-cell">{{ strtoupper($item->workItem->unit) }}</td>
 
-                                    <!-- Previous -->
+                                    
                                     <td class="prev-planned planned-cell">{{ number_format($item->planned_until_from_date, 2) }}</td>
                                     <td class="prev-planned-percent planned-cell">{{ $item->planned_until_from_date_percentage }}%</td>
                                     <td class="prev-actual actual-cell {{ $item->previous_qty_class }}">
@@ -210,7 +210,7 @@
                                         </div>
                                     </td>
 
-                                    <!-- Current -->
+                                    
                                     <td class="curr-planned planned-cell">{{ number_format($item->planned_today, 2) }}</td>
                                     <td class="curr-planned-percent planned-cell">{{ $item->planned_today_percentage }}%</td>
                                     <td class="curr-actual actual-cell {{ $item->current_qty_class }}">
@@ -230,7 +230,7 @@
                                         </div>
                                     </td>
 
-                                    <!-- Completed -->
+                                    
                                     <td class="comp-planned planned-cell">{{ number_format($item->planned_total_quantity, 2) }}</td>
                                     <td class="comp-planned-percent planned-cell">{{ $item->planned_total_percentage }}%</td>
                                     <td class="comp-actual actual-cell {{ $item->completed_qty_class }}">
@@ -250,7 +250,7 @@
                                         </div>
                                     </td>
 
-                                    <!-- Remaining -->
+                                    
                                     <td class="remaining-planned planned-cell">
                                         <span class="{{ $item->remaining_planned < 0 ? 'text-danger fw-bold' : '' }}">
                                             {{ number_format($item->remaining_planned ?? 0, 2) }}
@@ -282,7 +282,7 @@
                                         </div>
                                     </td>
 
-                                    <!-- Start Date -->
+                                    
                                     <td class="start-date-cell">
                                         @if ($item->start_date)
                                             {{ \Carbon\Carbon::parse($item->start_date)->format('d-M-y') }}
@@ -291,7 +291,7 @@
                                         @endif
                                     </td>
 
-                                    <!-- Target Date -->
+                                    
                                     <td class="target-date-cell">
                                         @if ($item->end_date)
                                             {{ \Carbon\Carbon::parse($item->end_date)->format('d-M-y') }}
@@ -309,7 +309,7 @@
             </div>
         </div>
 
-        <!-- User Color Controls (Hidden when printing) -->
+        
         <div class="no-print mb-4 p-3 border rounded">
             <h5>{{ __('general.customize_column_colors') }}</h5>
             <div class="row">
@@ -404,7 +404,7 @@
     </div>
 
     <style>
-        /* Print Styles */
+        
         @media print {
             @page {
                 size: A4 landscape;
@@ -489,7 +489,7 @@
                 width: 100%;
             }
 
-            /* تحسين للألوان عند الطباعة */
+            
             .above-expected {
                 -webkit-print-color-adjust: exact;
                 color-adjust: exact;
@@ -505,37 +505,37 @@
                 color-adjust: exact;
             }
 
-            /* تنسيق رأس الجدول عند الطباعة */
+            
             .table-header th {
                 -webkit-print-color-adjust: exact;
                 color-adjust: exact;
                 font-weight: bold;
             }
 
-            /* إزالة أي تأثيرات غير ضرورية */
+            
             .progress-table tbody tr:hover {
                 transform: none !important;
                 box-shadow: none !important;
             }
 
-            /* تجنب تقسيم الصفوف بين صفحات */
+            
             tr {
                 page-break-inside: avoid;
             }
 
-            /* اتجاه النص للطباعة */
+            
             .activity-cell {
                 text-align: center;
                 font-size: 6px;
             }
 
-            /* جعل الأيقونات أصغر */
+            
             .fas {
                 font-size: 5px;
             }
         }
 
-        /* Screen Styles */
+        
         .print-only {
             display: none;
         }
@@ -579,9 +579,7 @@
             background-color: #fee2e2 !important;
         }
 
-        /* .equal-expected {
-            background-color: #fef3c7 !important;
-        } */
+        
 
         .key-color {
             width: 20px;
@@ -590,13 +588,13 @@
             border-radius: 4px;
         }
 
-        /* Table header styling */
+        
         .table-header {
             background-color: #f8f9fa;
             font-weight: 600;
         }
 
-        /* توحيد ألوان الخلايا على الشاشة */
+        
         .planned-cell {
             background-color: #fef9c3;
         }
@@ -605,7 +603,7 @@
             background-color: #dcfce7;
         }
 
-        /* Responsive adjustments */
+        
         @media (max-width: 992px) {
             .progress-table {
                 font-size: 0.75rem;
