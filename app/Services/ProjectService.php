@@ -341,8 +341,23 @@ class ProjectService
         Log::info('===== CREATE SUBPROJECTS =====');
         Log::info('Subprojects data received:', $subprojects);
         
+        // Get subproject names that actually have items
+        $subprojectNamesWithItems = $project->items()->whereNotNull('subproject_name')
+            ->distinct()
+            ->pluck('subproject_name')
+            ->filter()
+            ->toArray();
+        
+        Log::info('Subprojects with items:', $subprojectNamesWithItems);
+        
         foreach ($subprojects as $subprojectData) {
             if (!empty($subprojectData['name'])) {
+                // Only create subproject if it has items
+                if (!in_array($subprojectData['name'], $subprojectNamesWithItems)) {
+                    Log::info('Skipping empty subproject:', ['name' => $subprojectData['name']]);
+                    continue;
+                }
+                
                 $dataToCreate = [
                     'project_id' => $project->id,
                     'name' => $subprojectData['name'],
@@ -365,8 +380,34 @@ class ProjectService
         Log::info('Project ID: ' . $project->id);
         Log::info('Subprojects data received:', $subprojects);
         
+        // Get subproject names that actually have items
+        $subprojectNamesWithItems = $project->items()->whereNotNull('subproject_name')
+            ->distinct()
+            ->pluck('subproject_name')
+            ->filter()
+            ->toArray();
+        
+        Log::info('Subprojects with items:', $subprojectNamesWithItems);
+        
+        // Track which subprojects were submitted
+        $submittedSubprojectNames = [];
+        
         foreach ($subprojects as $subprojectData) {
             if (!empty($subprojectData['name'])) {
+                $submittedSubprojectNames[] = $subprojectData['name'];
+                
+                // Only save subproject if it has items
+                if (!in_array($subprojectData['name'], $subprojectNamesWithItems)) {
+                    Log::info('Skipping empty subproject:', ['name' => $subprojectData['name']]);
+                    
+                    // Delete if it exists but now has no items
+                    Subproject::where('project_id', $project->id)
+                        ->where('name', $subprojectData['name'])
+                        ->delete();
+                    
+                    continue;
+                }
+                
                 $dataToUpdate = [
                     'start_date' => $subprojectData['start_date'] ?? null,
                     'end_date' => $subprojectData['end_date'] ?? null,
@@ -389,6 +430,16 @@ class ProjectService
                 
                 Log::info('Subproject updated/created:', $subproject->toArray());
             }
+        }
+        
+        // Delete subprojects that were not submitted but have no items
+        $orphanedSubprojects = Subproject::where('project_id', $project->id)
+            ->whereNotIn('name', $subprojectNamesWithItems)
+            ->get();
+        
+        foreach ($orphanedSubprojects as $orphan) {
+            Log::info('Deleting orphaned subproject:', ['name' => $orphan->name]);
+            $orphan->delete();
         }
     }
 

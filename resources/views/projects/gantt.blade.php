@@ -29,7 +29,7 @@
                 </div>
             </div>
 
-            <!-- معلومات المشروع -->
+            
             <div class="container my-4">
                 <div class="row mb-4">
                     <div class="col-md-4">
@@ -63,7 +63,7 @@
                     </div>
                 </div>
 
-                <!-- إحصائيات -->
+                
                 <div class="row" id="statsContainer">
                     <div class="col-md-3 mb-3">
                         <div class="stats-card">
@@ -91,7 +91,7 @@
                     </div>
                 </div>
 
-                <!-- عناصر التحكم -->
+                
                 <div class="gantt-controls">
                     <div class="view-controls">
                         <span class="me-2">{{ __('general.view') }}:</span>
@@ -131,7 +131,7 @@
                     </div>
                 </div>
 
-                <!-- مفتاح الألوان -->
+                
                 <div class="legend">
                     <div class="legend-item">
                         <div class="legend-color" style="background: linear-gradient(135deg, #fbbf24, #f59e0b);"></div>
@@ -159,7 +159,7 @@
                     </div>
                 </div>
 
-                <!-- أزرار العمل -->
+                
                 <div class="text-center mb-4">
                     <button class="btn btn-primary-modern btn-modern me-2" onclick="refreshChart()">
                         <i class="fas fa-sync-alt me-2"></i>{{ __('general.refresh_chart') }}
@@ -168,28 +168,28 @@
                 </div>
             </div>
 
-            <!-- مخطط جانت -->
+            
             <div class="gantt-chart">
-                <!-- رأس الجدول الزمني -->
+                
                 <div class="timeline-header">
                     <div class="d-flex">
                         <div class="task-info">
                             <strong>{{ __('general.tasks') }}</strong>
                         </div>
                         <div class="timeline-dates flex-grow-1" id="dateHeader">
-                            <!-- التواريخ تتولد بواسطة JavaScript -->
+                            
                         </div>
                     </div>
                 </div>
 
-                <!-- صفوف جانت -->
+                
                 <div id="ganttRows">
-                    <!-- الصفوف تتولد بواسطة JavaScript -->
+                    
                 </div>
 
-                <!-- خطوط التبعيات -->
+                
                 <div id="dependencyLines">
-                    <!-- خطوط التبعيات تتولد بواسطة JavaScript -->
+                    
                 </div>
 
              
@@ -198,7 +198,7 @@
         </div>
     </div>
 
-    <!-- نافذة تفاصيل المهمة -->
+    
     <div class="modal fade" id="taskModal" tabindex="-1">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
@@ -207,7 +207,7 @@
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body" id="taskModalBody">
-                    <!-- محتوى المودال -->
+                    
                 </div>
                 <div class="modal-footer">
                     <a href="#" id="addProgressBtn" class="btn btn-success">

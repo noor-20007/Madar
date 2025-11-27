@@ -1,14 +1,11 @@
-{{-- 
-    Project Form - Consolidated Single File
-    All form components are included inline
---}}
 
-{{-- CSRF Token --}}
+
+
 @if(!isset($csrfIncluded))
     @csrf
 @endif
 
-{{-- Pass data to JavaScript --}}
+
 @php
     $project = $project ?? null;
     $projectItems = $projectItems ?? [];
@@ -46,9 +43,9 @@
 
 <div class="container-fluid">
 
-    {{-- ============================================ --}}
-    {{-- BASIC INFORMATION SECTION --}}
-    {{-- ============================================ --}}
+    
+    
+    
     <div class="card mb-4">
         <div class="card-header bg-primary text-white">
             <h5 class="mb-0">
@@ -57,7 +54,7 @@
             </h5>
         </div>
         <div class="card-body">
-            {{-- Project Name & Client --}}
+            
             <div class="row mb-3">
                 <div class="col-md-6">
                     <label for="project-name-input" class="form-label fw-bold">
@@ -100,7 +97,7 @@
                 </div>
             </div>
 
-            {{-- Status & Project Type --}}
+            
             <div class="row mb-3">
                 <div class="col-md-6">
                     <label for="status" class="form-label fw-bold">
@@ -147,7 +144,7 @@
                 </div>
             </div>
 
-            {{-- Start Date & End Date --}}
+            
             <div class="row mb-3">
                 <div class="col-md-6">
                     <label for="start_date" class="form-label fw-bold">
@@ -185,7 +182,7 @@
                 </div>
             </div>
 
-            {{-- Description --}}
+            
             <div class="mb-3">
                 <label for="description" class="form-label fw-bold">
                     <i class="fas fa-align-left me-1"></i>
@@ -207,9 +204,9 @@
         </div>
     </div>
 
-    {{-- ============================================ --}}
-    {{-- WORK SCHEDULE SECTION --}}
-    {{-- ============================================ --}}
+    
+    
+    
     <div class="card mb-4">
         <div class="card-header bg-primary text-white">
             <h5 class="mb-0">
@@ -218,7 +215,7 @@
             </h5>
         </div>
         <div class="card-body">
-            {{-- Working Days & Daily Hours --}}
+            
             <div class="row mb-3">
                 <div class="col-md-6">
                     <label for="working_days" class="form-label fw-bold">
@@ -260,7 +257,7 @@
                 </div>
             </div>
 
-            {{-- Weekly Holidays --}}
+            
             <div class="mb-3">
                 <label class="form-label fw-bold">
                     <i class="fas fa-umbrella-beach me-1"></i>
@@ -314,9 +311,9 @@
         </div>
     </div>
 
-    {{-- ============================================ --}}
-    {{-- TEMPLATES SELECTION SECTION --}}
-    {{-- ============================================ --}}
+    
+    
+    
     <div class="card mb-4">
         <div class="card-header bg-primary text-white">
             <h5 class="mb-0">
@@ -386,9 +383,9 @@
         </div>
     </div>
 
-    {{-- ============================================ --}}
-    {{-- ITEMS SEARCH SECTION --}}
-    {{-- ============================================ --}}
+    
+    
+    
     <div class="card mb-4">
         <div class="card-header bg-primary text-white">
             <h5 class="mb-0">
@@ -397,7 +394,7 @@
             </h5>
         </div>
         <div class="card-body">
-            {{-- Search Input --}}
+            
             <div class="mb-3" style="position: relative;">
                 <div class="input-group">
                     <span class="input-group-text">
@@ -415,7 +412,7 @@
                     </span>
                 </div>
 
-                {{-- Search Results Dropdown --}}
+                
                 <div id="search-results"
                     class="list-group position-absolute w-100 shadow-lg"
                     style="display: none; z-index: 1000; max-height: 400px; overflow-y: auto;">
@@ -440,9 +437,9 @@
         </div>
     </div>
 
-    {{-- ============================================ --}}
-    {{-- SELECTED ITEMS TABLE SECTION --}}
-    {{-- ============================================ --}}
+    
+    
+    
     <div class="card mb-4">
         <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
             <h5 class="mb-0">
@@ -455,9 +452,9 @@
             </small>
         </div>
         <div class="card-body">
-            {{-- Toolbar: Filter, View Toggle & Bulk Actions --}}
+            
             <div class="row mb-3">
-                {{-- Filter --}}
+                
                 <div class="col-md-4">
                     <div class="input-group">
                         <span class="input-group-text">
@@ -475,7 +472,7 @@
                     </div>
                 </div>
 
-                {{-- View Toggle --}}
+                
                 <div class="col-md-3 text-center">
                     <div class="btn-group" role="group" aria-label="View mode">
                         <button type="button"
@@ -493,7 +490,7 @@
                     </div>
                 </div>
 
-                {{-- Bulk Actions --}}
+                
                 <div class="col-md-5">
                     <div class="input-group">
                         <span class="input-group-text">
@@ -521,7 +518,7 @@
                 </div>
             </div>
 
-    {{-- Items Table --}}
+    
             <div class="table-responsive">
                 <table class="table table-bordered table-hover align-middle" id="selected-items-table">
                     <thead class="table-primary">
@@ -549,12 +546,12 @@
                         </tr>
                     </thead>
                     <tbody id="selected-items-container" class="sortable-table">
-                        {{-- Items will be inserted here dynamically --}}
+                        
                     </tbody>
                 </table>
             </div>
 
-            {{-- Empty State --}}
+            
             <div id="empty-state" class="text-center py-5 d-none">
                 <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
                 <p class="text-muted">{{ __('general.no_items_selected') }}</p>
@@ -563,9 +560,9 @@
         </div>
     </div>
 
-    {{-- ============================================ --}}
-    {{-- LOCATION AND EMPLOYEES SECTION --}}
-    {{-- ============================================ --}}
+    
+    
+    
     <div class="card mb-4">
         <div class="card-header bg-primary text-white">
             <h5 class="mb-0">
@@ -574,7 +571,7 @@
             </h5>
         </div>
         <div class="card-body">
-            {{-- Working Zone --}}
+            
             <div class="mb-4">
                 <label for="working_zone" class="form-label fw-bold">
                     <i class="fas fa-map-marked-alt me-1"></i>
@@ -591,7 +588,7 @@
                 @enderror
             </div>
 
-            {{-- Employees Selection --}}
+            
             <div class="mb-3">
                 <label class="form-label fw-bold">
                     <i class="fas fa-users me-1"></i>
@@ -651,13 +648,13 @@
         </div>
     </div>
 
-    {{-- ============================================ --}}
-    {{-- FORM ACTIONS SECTION --}}
-    {{-- ============================================ --}}
+    
+    
+    
     <div class="card">
         <div class="card-body">
             <div class="d-flex flex-column flex-md-row gap-3 justify-content-between align-items-center">
-                {{-- Primary Actions --}}
+                
                 <div class="d-flex flex-column flex-md-row gap-2">
                     <button type="submit"
                         name="save_type"
@@ -676,7 +673,7 @@
                     </button>
                 </div>
 
-                {{-- Secondary Actions --}}
+                
                 <div class="d-flex gap-2">
                     <a href="{{ route('projects.index') }}"
                         class="btn btn-outline-secondary btn-lg">
@@ -690,8 +687,8 @@
 
 </div>
 
-{{-- Include Sortable.js for drag & drop --}}
+
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
 
-{{-- Include Project Form JavaScript --}}
+
 <script src="{{ asset('js/project-form.js') }}"></script>

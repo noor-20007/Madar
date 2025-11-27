@@ -14,7 +14,6 @@ return;
 @endif
 <style>
     .project-dashboard {
-        /* background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); */
         min-height: 100vh;
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     }
@@ -200,18 +199,18 @@ return;
     }
 
 
-    /* Component Visibility */
+    
     .dashboard-component.hidden {
         display: none !important;
     }
 
-    /* Search Highlight */
+    
     .highlight {
         background-color: yellow;
         font-weight: bold;
     }
 
-    /* Item Card Hover */
+    
     .item-card:hover {
         transform: translateY(-2px);
         box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
@@ -229,7 +228,6 @@ return;
 <div class="project-dashboard">
   
     <div class="dashboard-container">
-        <!-- Header Section -->
         <div class="dashboard-header">
             <div class="row align-items-center">
                 <div class="col-md-6">
@@ -250,7 +248,6 @@ return;
             </div>
         </div>
 
-        <!-- Actions Section -->
         <div class="container-fluid pt-4 dashboard-component" data-component="actions">
             <div class="actions-section">
                 <h4 class="gradient-text fw-bold mb-3">
@@ -275,7 +272,6 @@ return;
             </div>
         </div>
 
-        <!-- Statistics Cards -->
         <div class="container-fluid py-4">
             <div class="row g-4 mb-5 dashboard-component" data-component="statistics-cards">
                 <div class="col-xl-3 col-md-6">
@@ -307,12 +303,60 @@ return;
                             <div class="ms-3">
                                 <h3 class="fw-bold mb-0">{{ number_format($overallProgress, 1) }}%</h3>
                                 <p class="text-muted mb-0">{{ __('general.overall_progress') }}</p>
+                                <small class="text-muted d-block">
+                                    <i class="fas fa-calendar me-1"></i>{{ $today->format('d/m/Y') }}
+                                </small>
                             </div>
                         </div>
                         <div class="mt-3">
-                            <div class="progress" style="height: 6px;">
-                                <div class="progress-bar bg-success" style="width: {{ $overallProgress }}%"></div>
+                            <div class="mb-2">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <small class="text-muted">
+                                        <i class="fas fa-check-circle me-1 text-success"></i>{{ __('general.actual_progress') }}
+                                    </small>
+                                    <small class="fw-bold text-success">{{ number_format($actualProgressUntilToday, 1) }}%</small>
+                                </div>
+                                <div class="progress" style="height: 8px; border-radius: 8px;">
+                                    <div class="progress-bar bg-success" 
+                                         style="width: {{ min($actualProgressUntilToday, 100) }}%"
+                                         role="progressbar">
+                                    </div>
+                                </div>
                             </div>
+                            <div>
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <small class="text-muted">
+                                        <i class="fas fa-calendar-check me-1 text-info"></i>{{ __('general.planned_progress') }}
+                                    </small>
+                                    <small class="fw-bold text-info">{{ number_format($plannedProgressUntilToday, 1) }}%</small>
+                                </div>
+                                <div class="progress" style="height: 8px; border-radius: 8px;">
+                                    <div class="progress-bar bg-info" 
+                                         style="width: {{ min($plannedProgressUntilToday, 100) }}%"
+                                         role="progressbar">
+                                    </div>
+                                </div>
+                            </div>
+                            @if($progressDifference != 0)
+                            <div class="mt-2 text-center">
+                                <small class="badge 
+                                    @if($progressDifference > 0) bg-success
+                                    @else bg-danger
+                                    @endif">
+                                    @if($progressDifference > 0)
+                                        <i class="fas fa-arrow-up me-1"></i>{{ __('general.ahead_by') }} {{ number_format(abs($progressDifference), 1) }}%
+                                    @else
+                                        <i class="fas fa-arrow-down me-1"></i>{{ __('general.behind_by') }} {{ number_format(abs($progressDifference), 1) }}%
+                                    @endif
+                                </small>
+                            </div>
+                            @else
+                            <div class="mt-2 text-center">
+                                <small class="badge bg-secondary">
+                                    <i class="fas fa-equals me-1"></i>{{ __('general.on_track') }}
+                                </small>
+                            </div>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -360,9 +404,7 @@ return;
                 </div>
             </div>
 
-            <!-- Client and Employees Information -->
             <div class="row g-4 mb-5 dashboard-component" data-component="client-employees-info">
-                <!-- Client Information -->
                 <div class="col-lg-6">
                     <div class="client-info-card dashboard-component" data-component="client-info">
                         <h4 class="gradient-text fw-bold mb-4">
@@ -421,15 +463,9 @@ return;
                         </div>
                         @endif
 
-                        {{-- <div class="mt-3 pt-3 border-top">
-                            <a href="{{ route('clients.show', $project->client->id) }}" class="btn btn-outline-primary btn-sm">
-                        <i class="fas fa-external-link-alt me-1"></i>{{ __('general.view_client_details') }}
-                        </a>
-                    </div> --}}
                 </div>
             </div>
 
-            <!-- Employees Information -->
             <div class="col-lg-6">
                 <div class="employees-info-card dashboard-component" data-component="employees-info">
                     <h4 class="gradient-text fw-bold mb-4">
@@ -439,7 +475,6 @@ return;
                     <div class="employee-performance-list">
                         @forelse($project->employees as $employee)
                         @php
-                        // حساب أداء الموظف (يمكن تعديل هذا الجزء بناءً على منطق التطبيق)
                         $employeeProgress = $employee
                         ->dailyProgress()
                         ->whereHas('projectItem', function ($query) use ($project) {
@@ -448,7 +483,7 @@ return;
                         ->sum('quantity');
 
                         $performancePercentage =
-                        $employeeProgress > 0 ? min(100, ($employeeProgress / 1000) * 100) : 0; // 1000 كقيمة افتراضية للحد الأقصى
+                        $employeeProgress > 0 ? min(100, ($employeeProgress / 1000) * 100) : 0;
                         @endphp
                         <div class="employee-performance">
                             <div class="flex-shrink-0 me-3">
@@ -488,7 +523,6 @@ return;
             </div>
         </div>
 
-        <!-- Charts Section -->
         <div class="row g-4 mb-5 dashboard-component" data-component="charts">
             <div class="col-lg-8">
                 <div class="stat-card dashboard-component" data-component="bar-chart">
@@ -512,7 +546,81 @@ return;
             </div>
         </div>
 
-        <!-- Hierarchical View: Subprojects → Categories → Items -->
+        <div class="row g-4 mb-5 dashboard-component" data-component="additional-charts">
+            <div class="col-lg-6">
+                <div class="stat-card dashboard-component" data-component="subprojects-chart">
+                    <h4 class="gradient-text fw-bold mb-4">
+                        <i class="fas fa-sitemap me-2"></i>{{ __('general.subprojects_progress') }}
+                    </h4>
+                    <div class="chart-container">
+                        <canvas id="subprojectsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="stat-card dashboard-component" data-component="categories-chart">
+                    <h4 class="gradient-text fw-bold mb-4">
+                        <i class="fas fa-tags me-2"></i>{{ __('general.categories_progress') }}
+                    </h4>
+                    <div class="chart-container">
+                        <canvas id="categoriesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="stat-card dashboard-component" data-component="subproject-items-chart">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h4 class="gradient-text fw-bold mb-0">
+                            <i class="fas fa-list me-2"></i>{{ __('general.items_by_subproject') }}
+                        </h4>
+                        <select id="subprojectSelect" class="form-select form-select-sm" style="width: auto;">
+                            <option value="">{{ __('general.select_subproject') }}</option>
+                            @foreach($project->subprojects as $subproject)
+                                <option value="{{ $subproject->name }}">{{ $subproject->name }}</option>
+                            @endforeach
+                            @if($project->items->whereNull('subproject_name')->isNotEmpty())
+                                <option value="{{ __('general.uncategorized') }}">{{ __('general.uncategorized') }}</option>
+                            @endif
+                        </select>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="subprojectItemsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="stat-card dashboard-component" data-component="category-items-chart">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h4 class="gradient-text fw-bold mb-0">
+                            <i class="fas fa-folder me-2"></i>{{ __('general.items_by_category') }}
+                        </h4>
+                        <select id="categorySelect" class="form-select form-select-sm" style="width: auto;">
+                            <option value="">{{ __('general.select_category') }}</option>
+                            @php
+                                $categories = $project->items->map(function($item) {
+                                    return $item->workItem && $item->workItem->category 
+                                        ? $item->workItem->category->name 
+                                        : null;
+                                })->filter()->unique()->sort();
+                            @endphp
+                            @foreach($categories as $categoryName)
+                                <option value="{{ $categoryName }}">{{ $categoryName }}</option>
+                            @endforeach
+                            @if($project->items->filter(function($item) { return !$item->workItem || !$item->workItem->category; })->isNotEmpty())
+                                <option value="{{ __('general.uncategorized') }}">{{ __('general.uncategorized') }}</option>
+                            @endif
+                        </select>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="categoryItemsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div class="row g-4 mb-5 dashboard-component" data-component="hierarchical-view">
             <div class="col-12">
                 <div class="stat-card">
@@ -646,7 +754,6 @@ return;
             </div>
         </div>
 
-        <!-- Work Items Progress (Legacy View) -->
         <div class="row g-4 mb-5 dashboard-component" data-component="work-items-progress">
             <div class="col-12">
                 <div class="stat-card">
@@ -654,23 +761,133 @@ return;
                         <h4 class="gradient-text fw-bold mb-0">
                             <i class="fas fa-list-check me-2"></i>{{ __('general.work_items_progress') }}
                         </h4>
-                        <span class="badge bg-primary">{{ $totalItems }} {{ __('general.items') }}</span>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" id="toggleGroupedView" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-layer-group me-1"></i><span id="toggleGroupedText">{{ __('general.group_by_item') }}</span>
+                            </button>
+                            <span class="badge bg-primary" id="workItemsCount">{{ $totalItems }} {{ __('general.items') }}</span>
+                        </div>
                     </div>
 
-                    <div class="row">
+                    <div class="card mb-4 bg-light">
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label small text-muted">{{ __('general.search') }}</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                        <input type="text" id="workItemsSearch" class="form-control form-control-sm"
+                                            placeholder="{{ __('general.search_by_name_unit_category') }}">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small text-muted">{{ __('general.subproject') }}</label>
+                                    <select id="workItemsSubprojectFilter" class="form-select form-select-sm">
+                                        <option value="">{{ __('general.all_subprojects') }}</option>
+                                        @foreach($project->subprojects as $subproject)
+                                            <option value="{{ $subproject->name }}">{{ $subproject->name }}</option>
+                                        @endforeach
+                                        <option value="uncategorized">{{ __('general.uncategorized') }}</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small text-muted">{{ __('general.category') }}</label>
+                                    <select id="workItemsCategoryFilter" class="form-select form-select-sm">
+                                        <option value="">{{ __('general.all_categories') }}</option>
+                                        @php
+                                            $categories = $project->items->map(function($item) {
+                                                return $item->workItem && $item->workItem->category 
+                                                    ? $item->workItem->category->name 
+                                                    : null;
+                                            })->filter()->unique()->sort();
+                                        @endphp
+                                        @foreach($categories as $categoryName)
+                                            <option value="{{ $categoryName }}">{{ $categoryName }}</option>
+                                        @endforeach
+                                        <option value="uncategorized">{{ __('general.uncategorized') }}</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small text-muted">{{ __('general.status') }}</label>
+                                    <select id="workItemsStatusFilter" class="form-select form-select-sm">
+                                        <option value="">{{ __('general.all') }}</option>
+                                        <option value="completed">{{ __('general.completed') }}</option>
+                                        <option value="in_progress">{{ __('general.in_progress') }}</option>
+                                        <option value="pending">{{ __('general.pending') }}</option>
+                                        <option value="delayed">{{ __('general.delayed') }}</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-12 d-flex justify-content-between align-items-center">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="showPlannedProgress" checked>
+                                        <label class="form-check-label" for="showPlannedProgress">
+                                            <i class="fas fa-chart-line me-1"></i>{{ __('general.show_planned_progress') }}
+                                        </label>
+                                    </div>
+                                    <button type="button" id="clearWorkItemsFilters" class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-times me-1"></i>{{ __('general.clear_filters') }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Normal View -->
+                    <div class="row" id="workItemsContainer">
                         @foreach ($project->items as $item)
                         @php
                         $completionPercentage =
                         $item->total_quantity > 0
                         ? ($item->completed_quantity / $item->total_quantity) * 100
                         : 0;
+                        
+                        $today = \Carbon\Carbon::today();
+                        $endDate = $item->end_date ? \Carbon\Carbon::parse($item->end_date) : null;
+                        $startDate = $item->start_date ? \Carbon\Carbon::parse($item->start_date) : null;
+                        
+                        $itemStatus = 'pending';
+                        if ($completionPercentage >= 100) {
+                            $itemStatus = 'completed';
+                        } elseif ($startDate && $today->lt($startDate)) {
+                            $itemStatus = 'pending';
+                        } elseif ($endDate && $today->gt($endDate) && $completionPercentage < 100) {
+                            $itemStatus = 'delayed';
+                        } elseif ($completionPercentage > 0 && $completionPercentage < 100) {
+                            $itemStatus = 'in_progress';
+                        }
+                        
+                        $plannedProgressUntilToday = 0;
+                        if ($startDate && $endDate) {
+                            $totalDays = $startDate->diffInDays($endDate);
+                            if ($totalDays > 0) {
+                                if ($today->greaterThanOrEqualTo($endDate)) {
+                                    $plannedProgressUntilToday = 100;
+                                } elseif ($today->greaterThanOrEqualTo($startDate)) {
+                                    $daysPassed = $startDate->diffInDays($today);
+                                    $plannedProgressUntilToday = min(100, round(($daysPassed / $totalDays) * 100, 2));
+                                }
+                            }
+                        }
+                        
+                        $progressDifference = $completionPercentage - $plannedProgressUntilToday;
                         @endphp
-                        <div class="col-md-6 mb-4">
+                        <div class="col-md-6 mb-4 work-item-card" 
+                             data-item-name="{{ strtolower($item->workItem->name ?? '') }}"
+                             data-subproject="{{ $item->subproject_name ?? 'uncategorized' }}"
+                             data-category="{{ $item->workItem && $item->workItem->category ? strtolower($item->workItem->category->name) : 'uncategorized' }}"
+                             data-status="{{ $itemStatus }}">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <div>
                                     <div class="fw-bold text-dark">{{ $item->workItem->name }}</div>
                                     @if($item->workItem->category ?? null)
                                     <small class="text-muted d-block"><i class="fas fa-folder me-1"></i>{{ $item->workItem->category->name }}</small>
+                                    @endif
+                                    @if($item->subproject_name ?? null)
+                                    <small class="text-muted d-block"><i class="fas fa-sitemap me-1"></i>{{ $item->subproject_name }}</small>
+                                    @else
+                                    <small class="text-muted d-block"><i class="fas fa-sitemap me-1"></i>{{ __('general.uncategorized') }}</small>
                                     @endif
                                     @if($item->workItem->unit ?? null)
                                     <small class="text-muted d-block"><i class="fas fa-ruler me-1"></i>{{ $item->workItem->unit }}</small>
@@ -679,17 +896,63 @@ return;
                                     <small class="text-muted d-block"><i class="fas fa-sticky-note me-1"></i>{{ Str::limit($item->notes, 30) }}</small>
                                     @endif
                                 </div>
-                                <span
-                                    class="fw-bold text-primary">{{ number_format($completionPercentage, 1) }}%</span>
-                            </div>
-                            <div class="progress" style="height: 12px; border-radius: 10px;">
-                                <div class="progress-bar
-                                        @if ($completionPercentage >= 80) bg-success
-                                        @elseif($completionPercentage >= 50) bg-primary
-                                        @elseif($completionPercentage >= 30) bg-warning
-                                        @else bg-danger @endif"
-                                    role="progressbar" style="width: {{ $completionPercentage }}%">
+                                <div class="text-end">
+                                    <span class="fw-bold text-primary d-block">{{ number_format($completionPercentage, 1) }}%</span>
+                                    <span class="badge bg-{{ $itemStatus === 'completed' ? 'success' : ($itemStatus === 'in_progress' ? 'primary' : ($itemStatus === 'delayed' ? 'danger' : 'warning')) }} badge-sm">
+                                        {{ __('general.' . $itemStatus) }}
+                                    </span>
                                 </div>
+                            </div>
+                            <div class="mb-2">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <small class="text-muted">
+                                        <i class="fas fa-check-circle me-1 text-success"></i>{{ __('general.actual_progress') }}
+                                    </small>
+                                    <small class="fw-bold text-success">{{ number_format($completionPercentage, 1) }}%</small>
+                                </div>
+                                <div class="progress" style="height: 10px; border-radius: 8px;">
+                                    <div class="progress-bar
+                                            @if ($completionPercentage >= 80) bg-success
+                                            @elseif($completionPercentage >= 50) bg-primary
+                                            @elseif($completionPercentage >= 30) bg-warning
+                                            @else bg-danger @endif"
+                                        role="progressbar" style="width: {{ min($completionPercentage, 100) }}%">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="planned-progress-section">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <small class="text-muted">
+                                        <i class="fas fa-calendar-check me-1 text-info"></i>{{ __('general.planned_progress') }}
+                                    </small>
+                                    <small class="fw-bold text-info">{{ number_format($plannedProgressUntilToday, 1) }}%</small>
+                                </div>
+                                <div class="progress" style="height: 10px; border-radius: 8px;">
+                                    <div class="progress-bar bg-info" 
+                                         role="progressbar" 
+                                         style="width: {{ min($plannedProgressUntilToday, 100) }}%">
+                                    </div>
+                                </div>
+                                @if($progressDifference != 0)
+                                <div class="mt-1 text-center">
+                                    <small class="badge 
+                                        @if($progressDifference > 0) bg-success
+                                        @else bg-danger
+                                        @endif badge-sm">
+                                        @if($progressDifference > 0)
+                                            <i class="fas fa-arrow-up me-1"></i>{{ __('general.ahead_by') }} {{ number_format(abs($progressDifference), 1) }}%
+                                        @else
+                                            <i class="fas fa-arrow-down me-1"></i>{{ __('general.behind_by') }} {{ number_format(abs($progressDifference), 1) }}%
+                                        @endif
+                                    </small>
+                                </div>
+                                @else
+                                <div class="mt-1 text-center">
+                                    <small class="badge bg-secondary badge-sm">
+                                        <i class="fas fa-equals me-1"></i>{{ __('general.on_track') }}
+                                    </small>
+                                </div>
+                                @endif
                             </div>
                             <div class="d-flex justify-content-between mt-2 text-muted small">
                                 <span>{{ number_format($item->completed_quantity) }}
@@ -702,11 +965,15 @@ return;
                         </div>
                         @endforeach
                     </div>
+
+                    <!-- Grouped View -->
+                    <div class="row" id="workItemsGroupedContainer" style="display: none;">
+                        <!-- Will be populated by JavaScript -->
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- Recent Activity & Timeline -->
         <div class="row g-4">
             <div class="col-lg-6">
                 <div class="stat-card dashboard-component" data-component="recent-activity">
@@ -823,7 +1090,6 @@ return;
 </div>
 </div>
 
-<!-- Components Visibility Modal -->
 <div class="modal fade" id="componentsModal" tabindex="-1" aria-labelledby="componentsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
@@ -872,6 +1138,38 @@ return;
                             <input class="form-check-input component-checkbox" type="checkbox" value="donut-chart" id="check-donut-chart" checked>
                             <label class="form-check-label" for="check-donut-chart">
                                 <i class="fas fa-chart-pie me-2"></i>{{ __('general.progress_distribution') }}
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input component-checkbox" type="checkbox" value="subprojects-chart" id="check-subprojects-chart" checked>
+                            <label class="form-check-label" for="check-subprojects-chart">
+                                <i class="fas fa-sitemap me-2"></i>{{ __('general.subprojects_progress') }}
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input component-checkbox" type="checkbox" value="categories-chart" id="check-categories-chart" checked>
+                            <label class="form-check-label" for="check-categories-chart">
+                                <i class="fas fa-tags me-2"></i>{{ __('general.categories_progress') }}
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input component-checkbox" type="checkbox" value="subproject-items-chart" id="check-subproject-items-chart" checked>
+                            <label class="form-check-label" for="check-subproject-items-chart">
+                                <i class="fas fa-list me-2"></i>{{ __('general.items_by_subproject') }}
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input component-checkbox" type="checkbox" value="category-items-chart" id="check-category-items-chart" checked>
+                            <label class="form-check-label" for="check-category-items-chart">
+                                <i class="fas fa-folder me-2"></i>{{ __('general.items_by_category') }}
                             </label>
                         </div>
                     </div>
@@ -1005,9 +1303,235 @@ return;
             }
         });
 
-        // تحديث تلقائي كل 30 ثانية
+        // مخطط المشاريع الفرعية (Subprojects Chart)
+        const subprojectsData = @json($subprojectsChartData);
+        const subprojectsCtx = document.getElementById('subprojectsChart').getContext('2d');
+        const subprojectsChart = new Chart(subprojectsCtx, {
+            type: 'bar',
+            data: {
+                labels: subprojectsData.labels || [],
+                datasets: [{
+                    label: '{{ __('general.progress_percentage') }}',
+                    data: subprojectsData.completion_percentages || [],
+                    backgroundColor: 'rgba(99, 102, 241, 0.7)',
+                    borderColor: 'rgba(99, 102, 241, 1)',
+                    borderWidth: 1,
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // مخطط الفئات (Categories Chart)
+        const categoriesData = @json($categoriesChartData);
+        const categoriesCtx = document.getElementById('categoriesChart').getContext('2d');
+        const categoriesChart = new Chart(categoriesCtx, {
+            type: 'bar',
+            data: {
+                labels: categoriesData.labels || [],
+                datasets: [{
+                    label: '{{ __('general.progress_percentage') }}',
+                    data: categoriesData.completion_percentages || [],
+                    backgroundColor: 'rgba(168, 85, 247, 0.7)',
+                    borderColor: 'rgba(168, 85, 247, 1)',
+                    borderWidth: 1,
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // مخطط بنود المشروع الفرعي (Subproject Items Chart)
+        const subprojectItemsData = @json($subprojectItemsChartData);
+        let subprojectItemsChart = null;
+        const subprojectItemsCtx = document.getElementById('subprojectItemsChart').getContext('2d');
+        
+        function updateSubprojectItemsChart(subprojectName) {
+            if (subprojectItemsChart) {
+                subprojectItemsChart.destroy();
+            }
+            
+            if (!subprojectName || !subprojectItemsData[subprojectName]) {
+                subprojectItemsChart = new Chart(subprojectItemsCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: [],
+                        datasets: []
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+                return;
+            }
+            
+            const data = subprojectItemsData[subprojectName];
+            subprojectItemsChart = new Chart(subprojectItemsCtx, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: '{{ __('general.progress_percentage') }}',
+                        data: data.completion_percentages,
+                        backgroundColor: 'rgba(236, 72, 153, 0.7)',
+                        borderColor: 'rgba(236, 72, 153, 1)',
+                        borderWidth: 1,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        const subprojectSelect = document.getElementById('subprojectSelect');
+        if (subprojectSelect) {
+            subprojectSelect.addEventListener('change', function(e) {
+                updateSubprojectItemsChart(e.target.value);
+            });
+        }
+
+        // مخطط بنود الفئة (Category Items Chart)
+        const categoryItemsData = @json($categoryItemsChartData);
+        let categoryItemsChart = null;
+        const categoryItemsCtx = document.getElementById('categoryItemsChart').getContext('2d');
+        
+        function updateCategoryItemsChart(categoryName) {
+            if (categoryItemsChart) {
+                categoryItemsChart.destroy();
+            }
+            
+            if (!categoryName || !categoryItemsData[categoryName]) {
+                categoryItemsChart = new Chart(categoryItemsCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: [],
+                        datasets: []
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+                return;
+            }
+            
+            const data = categoryItemsData[categoryName];
+            categoryItemsChart = new Chart(categoryItemsCtx, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: '{{ __('general.progress_percentage') }}',
+                        data: data.completion_percentages,
+                        backgroundColor: 'rgba(251, 146, 60, 0.7)',
+                        borderColor: 'rgba(251, 146, 60, 1)',
+                        borderWidth: 1,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        const categorySelect = document.getElementById('categorySelect');
+        if (categorySelect) {
+            categorySelect.addEventListener('change', function(e) {
+                updateCategoryItemsChart(e.target.value);
+            });
+        }
+
         setInterval(() => {
-            // يمكن إضافة تحديث للبيانات هنا إذا كان مطلوباً
             console.log('Auto-refresh dashboard data');
         }, 30000);
     });
@@ -1016,20 +1540,22 @@ return;
     (function() {
         const STORAGE_KEY = 'dashboard_components_visibility';
 
-        // Map component values to checkbox IDs
         const componentToCheckboxId = {
             'statistics-cards': 'check-statistics',
             'client-info': 'check-client',
             'employees-info': 'check-employees',
             'bar-chart': 'check-bar-chart',
             'donut-chart': 'check-donut-chart',
+            'subprojects-chart': 'check-subprojects-chart',
+            'categories-chart': 'check-categories-chart',
+            'subproject-items-chart': 'check-subproject-items-chart',
+            'category-items-chart': 'check-category-items-chart',
             'hierarchical-view': 'check-hierarchical',
             'work-items-progress': 'check-work-items',
             'recent-activity': 'check-activity',
             'timeline': 'check-timeline'
         };
 
-        // Load saved visibility settings
         function loadVisibilitySettings() {
             const saved = localStorage.getItem(STORAGE_KEY);
             if (saved) {
@@ -1059,7 +1585,6 @@ return;
             }
         }
 
-        // Save visibility settings
         function saveVisibilitySettings() {
             const checkboxes = document.querySelectorAll('.component-checkbox');
             const settings = {};
@@ -1081,11 +1606,9 @@ return;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
         }
 
-        // Initialize checkboxes
         function initializeCheckboxes() {
             const checkboxes = document.querySelectorAll('.component-checkbox');
             checkboxes.forEach(checkbox => {
-                // Check if event listener already exists
                 if (!checkbox.hasAttribute('data-listener-attached')) {
                     checkbox.setAttribute('data-listener-attached', 'true');
                     checkbox.addEventListener('change', function() {
@@ -1123,14 +1646,10 @@ return;
             });
         }
 
-        // Initialize everything when DOM is ready
         function initializeDashboard() {
-            // Load saved settings first
             loadVisibilitySettings();
-            // Then initialize checkboxes
             initializeCheckboxes();
 
-            // Initialize buttons
             const saveButton = document.getElementById('saveComponentsSettings');
             if (saveButton && !saveButton.hasAttribute('data-listener-attached')) {
                 saveButton.setAttribute('data-listener-attached', 'true');
@@ -1142,7 +1661,6 @@ return;
                         if (modal) {
                             modal.hide();
                         } else {
-                            // Fallback if Bootstrap modal is not initialized
                             const bsModal = new bootstrap.Modal(modalElement);
                             bsModal.hide();
                         }
@@ -1150,7 +1668,6 @@ return;
                 });
             }
 
-            // Select all button
             const selectAllBtn = document.getElementById('selectAllComponents');
             if (selectAllBtn && !selectAllBtn.hasAttribute('data-listener-attached')) {
                 selectAllBtn.setAttribute('data-listener-attached', 'true');
@@ -1166,7 +1683,6 @@ return;
                 });
             }
 
-            // Deselect all button
             const deselectAllBtn = document.getElementById('deselectAllComponents');
             if (deselectAllBtn && !deselectAllBtn.hasAttribute('data-listener-attached')) {
                 deselectAllBtn.setAttribute('data-listener-attached', 'true');
@@ -1183,12 +1699,366 @@ return;
             }
         }
 
-        // Wait for DOM to be fully loaded
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', initializeDashboard);
         } else {
-            // DOM already loaded, initialize immediately
             setTimeout(initializeDashboard, 100);
+        }
+    })();
+
+    // Work Items Progress Filters - Real-time filtering
+    (function() {
+        const workItemsSearch = document.getElementById('workItemsSearch');
+        const workItemsSubprojectFilter = document.getElementById('workItemsSubprojectFilter');
+        const workItemsCategoryFilter = document.getElementById('workItemsCategoryFilter');
+        const workItemsStatusFilter = document.getElementById('workItemsStatusFilter');
+        const clearFiltersBtn = document.getElementById('clearWorkItemsFilters');
+        const workItemsContainer = document.getElementById('workItemsContainer');
+        const workItemsCount = document.getElementById('workItemsCount');
+
+        // Debounce function for search input
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // Cache items for better performance
+        let cachedItems = null;
+        function getItems() {
+            if (!cachedItems) {
+                cachedItems = Array.from(document.querySelectorAll('.work-item-card'));
+            }
+            return cachedItems;
+        }
+
+        function filterWorkItems() {
+            const searchTerm = (workItemsSearch?.value || '').toLowerCase().trim();
+            const subprojectFilter = workItemsSubprojectFilter?.value || '';
+            const categoryFilter = workItemsCategoryFilter?.value || '';
+            const statusFilter = workItemsStatusFilter?.value || '';
+
+            const items = getItems();
+            let visibleCount = 0;
+
+            items.forEach(item => {
+                const itemName = item.getAttribute('data-item-name') || '';
+                const itemSubproject = item.getAttribute('data-subproject') || '';
+                const itemCategory = item.getAttribute('data-category') || '';
+                const itemStatus = item.getAttribute('data-status') || '';
+                
+                // Get all text content for search (more comprehensive)
+                const itemText = item.textContent.toLowerCase();
+
+                // Enhanced search matching
+                const matchesSearch = !searchTerm || 
+                    itemName.includes(searchTerm) ||
+                    itemText.includes(searchTerm) ||
+                    itemSubproject.toLowerCase().includes(searchTerm) ||
+                    itemCategory.includes(searchTerm);
+
+                // Subproject filter
+                let matchesSubproject = true;
+                if (subprojectFilter) {
+                    if (subprojectFilter === 'uncategorized') {
+                        matchesSubproject = (itemSubproject === 'uncategorized' || itemSubproject === '');
+                    } else {
+                        matchesSubproject = (itemSubproject === subprojectFilter.toLowerCase() || 
+                                           itemSubproject === subprojectFilter);
+                    }
+                }
+
+                // Category filter
+                let matchesCategory = true;
+                if (categoryFilter) {
+                    if (categoryFilter === 'uncategorized') {
+                        matchesCategory = (itemCategory === 'uncategorized' || itemCategory === '');
+                    } else {
+                        matchesCategory = (itemCategory === categoryFilter.toLowerCase() || 
+                                         itemCategory === categoryFilter);
+                    }
+                }
+
+                // Status filter
+                const matchesStatus = !statusFilter || itemStatus === statusFilter;
+
+                // Apply filters with smooth transition
+                if (matchesSearch && matchesSubproject && matchesCategory && matchesStatus) {
+                    item.style.display = '';
+                    item.style.opacity = '1';
+                    visibleCount++;
+                } else {
+                    item.style.display = 'none';
+                    item.style.opacity = '0';
+                }
+            });
+
+            // Update count display
+            if (workItemsCount) {
+                const totalItems = items.length;
+                if (visibleCount === totalItems) {
+                    workItemsCount.textContent = totalItems + ' {{ __('general.items') }}';
+                    workItemsCount.className = 'badge bg-primary';
+                } else {
+                    workItemsCount.textContent = visibleCount + ' / ' + totalItems + ' {{ __('general.items') }}';
+                    workItemsCount.className = 'badge bg-info';
+                }
+            }
+        }
+
+        // Real-time event listeners with debounce for search
+        if (workItemsSearch) {
+            // Immediate filter on input (real-time)
+            workItemsSearch.addEventListener('input', debounce(filterWorkItems, 150));
+            // Also filter on paste
+            workItemsSearch.addEventListener('paste', debounce(filterWorkItems, 150));
+        }
+        
+        if (workItemsSubprojectFilter) {
+            workItemsSubprojectFilter.addEventListener('change', filterWorkItems);
+        }
+        
+        if (workItemsCategoryFilter) {
+            workItemsCategoryFilter.addEventListener('change', filterWorkItems);
+        }
+        
+        if (workItemsStatusFilter) {
+            workItemsStatusFilter.addEventListener('change', filterWorkItems);
+        }
+        
+        if (clearFiltersBtn) {
+            clearFiltersBtn.addEventListener('click', function() {
+                if (workItemsSearch) workItemsSearch.value = '';
+                if (workItemsSubprojectFilter) workItemsSubprojectFilter.value = '';
+                if (workItemsCategoryFilter) workItemsCategoryFilter.value = '';
+                if (workItemsStatusFilter) workItemsStatusFilter.value = '';
+                filterWorkItems();
+            });
+        }
+
+        // Re-cache items if DOM changes (for dynamic content)
+        const observer = new MutationObserver(() => {
+            cachedItems = null;
+        });
+        if (workItemsContainer) {
+            observer.observe(workItemsContainer, { childList: true, subtree: true });
+        }
+        
+        const showPlannedProgressCheckbox = document.getElementById('showPlannedProgress');
+        if (showPlannedProgressCheckbox) {
+            const plannedProgressSections = document.querySelectorAll('.planned-progress-section');
+            
+            function togglePlannedProgress() {
+                plannedProgressSections.forEach(section => {
+                    if (showPlannedProgressCheckbox.checked) {
+                        section.style.display = '';
+                    } else {
+                        section.style.display = 'none';
+                    }
+                });
+            }
+            
+            showPlannedProgressCheckbox.addEventListener('change', togglePlannedProgress);
+            
+            togglePlannedProgress();
+        }
+    })();
+
+    // Grouped View Functionality
+    (function() {
+        const toggleGroupedViewBtn = document.getElementById('toggleGroupedView');
+        const toggleGroupedText = document.getElementById('toggleGroupedText');
+        const workItemsContainer = document.getElementById('workItemsContainer');
+        const workItemsGroupedContainer = document.getElementById('workItemsGroupedContainer');
+        let isGroupedView = false;
+
+        // Get all items data from server-side data
+        function getItemsData() {
+            const items = [];
+            @foreach ($project->items as $item)
+            @php
+            $completionPercentage = $item->total_quantity > 0
+                ? ($item->completed_quantity / $item->total_quantity) * 100
+                : 0;
+            @endphp
+            items.push({
+                name: @json($item->workItem->name ?? ''),
+                category: @json($item->workItem && $item->workItem->category ? $item->workItem->category->name : 'uncategorized'),
+                unit: @json($item->workItem->unit ?? ''),
+                completed_quantity: {{ $item->completed_quantity }},
+                remaining_quantity: {{ $item->remaining_quantity }},
+                total_quantity: {{ $item->total_quantity }},
+                completion_percentage: {{ $completionPercentage }},
+                status: '{{ $item->total_quantity > 0 && $item->completed_quantity >= $item->total_quantity ? "completed" : ($item->completed_quantity > 0 ? "in_progress" : "pending") }}'
+            });
+            @endforeach
+            return items;
+        }
+
+        // Get status text
+        const statusTranslations = {
+            'completed': '{{ __('general.completed') }}',
+            'in_progress': '{{ __('general.in_progress') }}',
+            'pending': '{{ __('general.pending') }}',
+            'delayed': '{{ __('general.delayed') }}'
+        };
+        
+        function getStatusText(status) {
+            return statusTranslations[status] || status;
+        }
+
+        // Group items by name and unit
+        function groupItems(items) {
+            const grouped = {};
+            
+            items.forEach(item => {
+                const key = `${item.name}_${item.unit}`.toLowerCase();
+                
+                if (!grouped[key]) {
+                    grouped[key] = {
+                        name: item.name,
+                        unit: item.unit,
+                        category: item.category,
+                        completed_quantity: 0,
+                        remaining_quantity: 0,
+                        total_quantity: 0,
+                        items_count: 0,
+                        status: item.status
+                    };
+                }
+                
+                grouped[key].completed_quantity += item.completed_quantity;
+                grouped[key].remaining_quantity += item.remaining_quantity;
+                grouped[key].total_quantity += item.total_quantity;
+                grouped[key].items_count += 1;
+            });
+
+            // Calculate completion percentage for grouped items
+            Object.keys(grouped).forEach(key => {
+                const group = grouped[key];
+                group.completion_percentage = group.total_quantity > 0 
+                    ? (group.completed_quantity / group.total_quantity) * 100 
+                    : 0;
+                
+                // Determine overall status
+                if (group.completion_percentage >= 100) {
+                    group.status = 'completed';
+                } else if (group.completion_percentage > 0) {
+                    group.status = 'in_progress';
+                } else {
+                    group.status = 'pending';
+                }
+            });
+
+            return Object.values(grouped);
+        }
+
+        // Render grouped view
+        function renderGroupedView() {
+            const items = getItemsData();
+            const grouped = groupItems(items);
+            
+            workItemsGroupedContainer.innerHTML = '';
+            
+            if (grouped.length === 0) {
+                workItemsGroupedContainer.innerHTML = '<div class="col-12 text-center py-4"><p class="text-muted">لا توجد عناصر</p></div>';
+                return;
+            }
+
+            grouped.forEach(group => {
+                const card = document.createElement('div');
+                card.className = 'col-md-6 mb-4 grouped-item-card';
+                card.setAttribute('data-item-name', group.name.toLowerCase());
+                card.setAttribute('data-category', group.category.toLowerCase());
+                card.setAttribute('data-status', group.status);
+                
+                const statusColors = {
+                    'completed': 'success',
+                    'in_progress': 'primary',
+                    'delayed': 'danger',
+                    'pending': 'warning'
+                };
+                const statusColor = statusColors[group.status] || 'secondary';
+                
+                const progressColor = group.completion_percentage >= 80 ? 'success' :
+                                    group.completion_percentage >= 50 ? 'primary' :
+                                    group.completion_percentage >= 30 ? 'warning' : 'danger';
+
+                card.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <div class="fw-bold text-dark">${group.name}</div>
+                            ${group.category && group.category !== 'uncategorized' ? 
+                                `<small class="text-muted d-block"><i class="fas fa-folder me-1"></i>${group.category}</small>` : ''}
+                            ${group.unit ? 
+                                `<small class="text-muted d-block"><i class="fas fa-ruler me-1"></i>${group.unit}</small>` : ''}
+                            <small class="text-muted d-block"><i class="fas fa-list me-1"></i>عدد الأصناف: ${group.items_count}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="fw-bold text-primary d-block">${group.completion_percentage.toFixed(1)}%</span>
+                            <span class="badge bg-${statusColor} badge-sm">
+                                ${getStatusText(group.status)}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <small class="text-muted">
+                                <i class="fas fa-check-circle me-1 text-success"></i>التقدم الفعلي
+                            </small>
+                            <small class="fw-bold text-success">${group.completion_percentage.toFixed(1)}%</small>
+                        </div>
+                        <div class="progress" style="height: 10px; border-radius: 8px;">
+                            <div class="progress-bar bg-${progressColor}" 
+                                 role="progressbar" 
+                                 style="width: ${Math.min(group.completion_percentage, 100)}%">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between mt-2 text-muted small">
+                        <span><i class="fas fa-check-circle text-success me-1"></i>${group.completed_quantity.toFixed(2)} ${group.unit}</span>
+                        <span><i class="fas fa-clock text-warning me-1"></i>${group.remaining_quantity.toFixed(2)} ${group.unit}</span>
+                        <span><i class="fas fa-list text-info me-1"></i>${group.total_quantity.toFixed(2)} ${group.unit}</span>
+                    </div>
+                `;
+                
+                workItemsGroupedContainer.appendChild(card);
+            });
+
+            // Update count
+            const countBadge = document.getElementById('workItemsCount');
+            if (countBadge) {
+                countBadge.textContent = grouped.length + ' {{ __('general.items') }} (مجمعة)';
+            }
+        }
+
+        // Toggle between views
+        if (toggleGroupedViewBtn) {
+            toggleGroupedViewBtn.addEventListener('click', function() {
+                isGroupedView = !isGroupedView;
+                
+                if (isGroupedView) {
+                    workItemsContainer.style.display = 'none';
+                    workItemsGroupedContainer.style.display = 'flex';
+                    toggleGroupedText.textContent = 'عرض الأصناف الفردية';
+                    renderGroupedView();
+                } else {
+                    workItemsContainer.style.display = 'flex';
+                    workItemsGroupedContainer.style.display = 'none';
+                    toggleGroupedText.textContent = '{{ __('general.group_by_item') }}';
+                    const countBadge = document.getElementById('workItemsCount');
+                    if (countBadge) {
+                        const totalItems = document.querySelectorAll('.work-item-card').length;
+                        countBadge.textContent = totalItems + ' {{ __('general.items') }}';
+                    }
+                }
+            });
         }
     })();
 </script>

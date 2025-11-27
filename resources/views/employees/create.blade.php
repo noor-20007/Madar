@@ -99,7 +99,7 @@
                 @csrf
 
                 <div class="row mb-4">
-                    <!-- اسم الموظف -->
+                    
                     <div class="col-md-6 mb-3">
                         <label for="name" class="form-label">{{ __('employees.name') }}</label>
                         <div class="input-group">
@@ -116,7 +116,7 @@
                         @enderror
                     </div>
 
-                    <!-- المنصب -->
+                    
                     <div class="col-md-6 mb-3">
                         <label for="position" class="form-label">{{ __('employees.position') }}</label>
                         <div class="input-group">
@@ -135,7 +135,7 @@
                 </div>
 
                 <div class="row mb-4">
-                    <!-- رقم الهاتف -->
+                    
                     <div class="col-md-6 mb-3">
                         <label for="phone" class="form-label">{{ __('employees.phone') }}</label>
                         <div class="input-group">
@@ -152,7 +152,7 @@
                         @enderror
                     </div>
 
-                    <!-- البريد الإلكتروني -->
+                    
                     <div class="col-md-6 mb-3">
                         <label for="email" class="form-label">{{ __('employees.email') }}</label>
                         <div class="input-group">
@@ -170,7 +170,7 @@
                 </div>
 
                 <div class="row mb-4">
-                    <!-- كلمة المرور -->
+                    
                     <div class="col-md-6 mb-3">
                         <label for="password" class="form-label">{{ __('employees.password') }}</label>
                         <div class="input-group">
@@ -186,7 +186,7 @@
                         @enderror
                     </div>
 
-                    <!-- تأكيد كلمة المرور -->
+                    
                     <div class="col-md-6 mb-3">
                         <label for="password_confirmation" class="form-label">{{ __('employees.password_confirmation') }}</label>
                         <div class="input-group">

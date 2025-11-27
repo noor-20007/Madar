@@ -2,7 +2,7 @@
 
 @section('content')
 <div class="login-container">
-    <!-- Animated Background -->
+    
     <div class="animated-bg">
         <div class="shape shape-1"></div>
         <div class="shape shape-2"></div>
@@ -23,7 +23,7 @@
         <div class="row justify-content-center align-items-center min-vh-100">
             <div class="col-md-10 col-lg-8">
                 <div class="login-card-wrapper">
-                    <!-- Left Side - Branding -->
+                    
                     <div class="login-brand">
                         <div class="brand-content">
                             <div class="logo-circle">
@@ -53,7 +53,7 @@
                         </div>
                     </div>
 
-                    <!-- Right Side - Login Form -->
+                    
                     <div class="login-form-card">
                         <div class="form-header text-center mb-4">
                             <div class="welcome-icon mb-3">
@@ -66,7 +66,7 @@
                         <form method="POST" action="{{ route('login') }}" id="loginForm">
                             @csrf
 
-                            <!-- Email Field -->
+                            
                             <div class="form-floating mb-3 input-animated">
                                 <input id="email" 
                                        type="email"
@@ -90,7 +90,7 @@
                                 @enderror
                             </div>
 
-                            <!-- Password Field -->
+                            
                             <div class="form-floating mb-3 input-animated">
                                 <input id="password" 
                                        type="password"
@@ -112,7 +112,7 @@
                                 @enderror
                             </div>
 
-                            <!-- Remember Me & Forgot Password -->
+                            
                             <div class="d-flex justify-content-between align-items-center mb-4">
                                 <div class="form-check custom-checkbox">
                                     <input class="form-check-input" 
@@ -131,7 +131,7 @@
                                 @endif
                             </div>
 
-                            <!-- Login Button -->
+                            
                             <button type="submit" class="btn btn-login w-100 btn-lg mb-3">
                                 <span class="btn-text">
                                     <i class="fas fa-sign-in-alt me-2"></i>تسجيل الدخول
@@ -141,7 +141,7 @@
                                 </span>
                             </button>
 
-                            <!-- Security Notice -->
+                            
                             <div class="text-center">
                                 <small class="text-muted">
                                     <i class="fas fa-shield-alt me-1 text-success animate-pulse"></i>
@@ -157,9 +157,7 @@
 </div>
 
 <style>
-/* ============================================
-   ANIMATED BACKGROUND
-   ============================================ */
+
 .login-container {
     position: relative;
     min-height: 100vh;
@@ -217,7 +215,7 @@
     75% { transform: translate(-50px, -50px) rotate(270deg); }
 }
 
-/* Floating Particles */
+
 .floating-particles span {
     position: absolute;
     width: 6px;
@@ -253,9 +251,7 @@
     }
 }
 
-/* ============================================
-   CARD WRAPPER
-   ============================================ */
+
 .login-card-wrapper {
     display: flex;
     background: white;
@@ -276,9 +272,7 @@
     }
 }
 
-/* ============================================
-   LEFT SIDE - BRANDING
-   ============================================ */
+
 .login-brand {
     flex: 1;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -393,9 +387,7 @@
     }
 }
 
-/* ============================================
-   RIGHT SIDE - FORM
-   ============================================ */
+
 .login-form-card {
     flex: 1;
     padding: 3rem;
@@ -433,9 +425,7 @@
     }
 }
 
-/* ============================================
-   ANIMATED INPUTS
-   ============================================ */
+
 .input-animated {
     position: relative;
     animation: fadeInUp 0.6s ease-out;
@@ -497,7 +487,7 @@
     50% { transform: translateY(-50%) scale(1.2); }
 }
 
-/* Password Toggle */
+
 .password-toggle {
     position: absolute;
     left: 1rem;
@@ -514,9 +504,7 @@
     transform: translateY(-50%) scale(1.2);
 }
 
-/* ============================================
-   CUSTOM CHECKBOX
-   ============================================ */
+
 .custom-checkbox .form-check-input {
     width: 1.5rem;
     height: 1.5rem;
@@ -547,9 +535,7 @@
     font-weight: 600;
 }
 
-/* ============================================
-   FORGOT PASSWORD LINK
-   ============================================ */
+
 .forgot-link {
     color: #667eea;
     text-decoration: none;
@@ -579,9 +565,7 @@
     left: 0;
 }
 
-/* ============================================
-   ANIMATED BUTTON
-   ============================================ */
+
 .btn-login {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     border: none;
@@ -622,7 +606,7 @@
     transform: translateY(-1px);
 }
 
-/* Loading State */
+
 .btn-login.loading .btn-text {
     display: none;
 }
@@ -631,9 +615,7 @@
     display: inline-block !important;
 }
 
-/* ============================================
-   RESPONSIVE
-   ============================================ */
+
 @media (max-width: 991px) {
     .login-brand {
         display: none;
@@ -658,9 +640,7 @@
     }
 }
 
-/* ============================================
-   DARK MODE SUPPORT
-   ============================================ */
+
 @media (prefers-color-scheme: dark) {
     .login-form-card {
         background: #1a1a2e;
@@ -678,9 +658,7 @@
     }
 }
 
-/* ============================================
-   ADDITIONAL ANIMATIONS
-   ============================================ */
+
 @keyframes wiggle {
     0%, 100% { transform: translateX(0); }
     25% { transform: translateX(-10px); }
@@ -691,7 +669,7 @@
     animation: wiggle 0.5s ease;
 }
 
-/* Glowing effect on focus */
+
 .form-control:focus {
     animation: glow 1.5s ease-in-out infinite;
 }

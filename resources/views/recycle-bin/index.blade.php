@@ -46,7 +46,7 @@
         <div class="row">
             <div class="col-12">
 
-                <!-- العنوان + زر العودة -->
+                
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <h1 class="h3 fw-bold text-primary">
                         <i class="bi bi-recycle me-2"></i>{{ __('general.recycle_bin_title') }}
@@ -56,7 +56,7 @@
                     </a>
                 </div>
 
-                <!-- التنبيهات -->
+                
                 @if(session('success'))
                     <div class="alert alert-success alert-dismissible fade show" role="alert">
                         <i class="bi bi-check-circle-fill me-2"></i>{{ session('success') }}
@@ -71,10 +71,10 @@
                     </div>
                 @endif
 
-                <!-- أقسام سلة المحذوفات -->
+                
                 <div class="accordion" id="recycleBinAccordion">
 
-                    <!-- المشاريع المحذوفة -->
+                    
                     <div class="accordion-item">
                         <h2 class="accordion-header" id="projectsHeading">
                             <button class="accordion-button" type="button" data-bs-toggle="collapse"
@@ -136,7 +136,7 @@
                         </div>
                     </div>
 
-                    <!-- العملاء المحذوفين -->
+                    
                     <div class="accordion-item">
                         <h2 class="accordion-header" id="clientsHeading">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
@@ -198,7 +198,7 @@
                         </div>
                     </div>
 
-                    <!-- الموظفين المحذوفين -->
+                    
 <div class="accordion-item">
     <h2 class="accordion-header" id="employeesHeading">
         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
@@ -259,7 +259,7 @@
     </div>
 </div>
 
-<!-- بنود العمل المحذوفة -->
+
 <div class="accordion-item">
     <h2 class="accordion-header" id="workItemsHeading">
         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
@@ -320,7 +320,7 @@
     </div>
 </div>
 
-<!-- القوالب المحذوفة -->
+
 <div class="accordion-item">
     <h2 class="accordion-header" id="templatesHeading">
         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
@@ -381,7 +381,7 @@
     </div>
 </div>
 
-<!-- أنواع المشاريع المحذوفة -->
+
 <div class="accordion-item">
     <h2 class="accordion-header" id="typesHeading">
         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
@@ -443,7 +443,7 @@
 
 </div>
 
-<!-- التقدم اليومي المحذوف -->
+
 <div class="accordion-item">
     <h2 class="accordion-header" id="dailyProgressHeading">
         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"

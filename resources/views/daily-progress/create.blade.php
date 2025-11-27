@@ -4,7 +4,7 @@
 
 @push('styles')
 <style>
-    /* Comparison Styling */
+    
     .quantity-input {
         transition: border-color 0.3s ease;
     }
@@ -75,7 +75,7 @@
         border-left: 3px solid #ffc107;
     }
     
-    /* Dark mode support */
+    
     .dark-mode .text-success {
         background-color: rgba(40, 167, 69, 0.2);
         color: #5cb85c;
@@ -101,7 +101,7 @@
         color: #ffc107;
     }
     
-    /* Select2 Custom Styling */
+    
     .select2-container--default .select2-selection--single {
         height: calc(2.5rem + 2px) !important;
         border: 1px solid #ced4da !important;
@@ -155,7 +155,7 @@
         box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
     }
     
-    /* Dark mode support for Select2 */
+    
     .dark-mode .select2-container--default .select2-selection--single {
         background-color: #1e2125 !important;
         border-color: #495057 !important;
@@ -210,7 +210,7 @@
         </div>
 
         <div class="card-body bg-light">
-            <!-- عرض التحذيرات -->
+            
             @if(session('warning'))
                 <div class="alert alert-warning alert-dismissible fade show" role="alert">
                     <i class="fas fa-exclamation-triangle me-2"></i>
@@ -253,9 +253,9 @@
                     </div>
                 </div>
 
-                <!-- جدول البنود -->
+                
                 <div class="mb-4" id="items_table_wrapper" style="display:none;">
-                    <!-- مربع البحث والفلاتر -->
+                    
                     <div class="row mb-3">
                         <div class="col-md-8">
                             <div class="input-group">
@@ -289,7 +289,7 @@
                                 </tr>
                             </thead>
                             <tbody id="items_table_body">
-                                <!-- الصفوف تتولد هنا -->
+                                
                             </tbody>
                         </table>
                     </div>

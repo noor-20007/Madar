@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="container-fluid">
-    <!-- Header (Hidden when printing) -->
+    
     <div class="d-flex justify-content-between align-items-center mb-4 no-print">
         <div>
             <h2 class="mb-1">{{ __('general.progress_report') }}</h2>
@@ -20,7 +20,7 @@
         </div>
     </div>
 
-    <!-- Print Header (Visible only when printing) -->
+    
     <div class="print-header d-none">
         <div class="text-center mb-3">
             <h2 class="mb-1">{{ __('general.progress_report') }}</h2>
@@ -35,13 +35,13 @@
         </div>
     </div>
 
-    <!-- Working Zone Display -->
+    
     <div class="working-zone-display no-print mb-4 p-3 bg-light border rounded">
         <i class="fas fa-map-marker-alt me-2 text-primary"></i>
         <strong>{{ __('general.working_zone') }}:</strong> {{ $project->working_zone ?? __('general.all') }}
     </div>
 
-    <!-- Progress Table -->
+    
     <div class="card printable-area">
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -59,23 +59,23 @@
                             <th rowspan="2" style="text-align: center;">{{ __('general.target_completion_date') }}</th>
                         </tr>
                         <tr class="table-header">
-                            <!-- Previous subheaders -->
+                            
                             <th class="expected-subheader">{{ __('general.planned_qty') }}</th>
                             <th class="expected-subheader">{{ __('general.planned_percentage') }}</th>
                             <th class="previous-subheader">{{ __('general.qty_actual_previous') }}</th>
                             <th class="previous-subheader">{{ __('general.actual_previous_percentage') }}</th>
 
-                            <!-- Current subheaders -->
+                            
                             <th class="expected-subheader">{{ __('general.planned_qty') }}</th>
                             <th class="expected-subheader">{{ __('general.planned_percentage') }}</th>
                             <th class="current-subheader">{{ __('general.qty_actual_today') }}</th>
                             <th class="current-subheader">{{ __('general.actual_today_percentage') }}</th>
 
-                            <!-- Completed subheaders -->
+                            
                             <th class="completed-subheader">{{ __('general.total_qty_completed') }}</th>
                             <th class="completed-subheader">{{ __('general.total_completed_percentage') }}</th>
 
-                            <!-- Remaining subheaders -->
+                            
                             <th class="remaining-subheader">{{ __('general.total_quantity_remaining') }}</th>
                             <th class="remaining-subheader">{{ __('general.total_remaining_percentage') }}</th>
                         </tr>
@@ -159,33 +159,33 @@
                                 };
                             @endphp
                             <tr>
-                                <!-- Basic info -->
+                                
                                 <td class="sl-cell">{{ $index + 1 }}</td>
                                 <td class="activity-cell">{{ $item->workItem->name }}</td>
                                 <td class="quantity-cell">{{ number_format($item->total_quantity, 2) }}</td>
                                 <td class="unit-cell">{{ strtoupper($item->workItem->unit) }}</td>
 
-                                <!-- Previous progress with expected -->
+                                
                                 <td class="expected-cell">{{ number_format($expectedPrevious, 2) }}</td>
                                 <td class="expected-cell">{{ $expectedPreviousPercentage }}%</td>
                                 <td class="previous-cell {{ $prevQtyClass }}">{{ number_format($previousQuantity, 2) }}</td>
                                 <td class="previous-cell {{ $prevQtyClass }}">{{ $previousPercentage }}%</td>
 
-                                <!-- Current progress with expected -->
+                                
                                 <td class="expected-cell">{{ number_format($expectedToday, 2) }}</td>
                                 <td class="expected-cell">{{ $expectedTodayPercentage }}%</td>
                                 <td class="current-cell {{ $todayQtyClass }}">{{ number_format($todayQuantity, 2) }}</td>
                                 <td class="current-cell {{ $todayQtyClass }}">{{ $todayPercentage }}%</td>
 
-                                <!-- Completed -->
+                                
                                 <td class="completed-cell">{{ number_format($totalCompleted, 2) }}</td>
                                 <td class="completed-cell">{{ $totalCompletedPercentage }}%</td>
 
-                                <!-- Remaining -->
+                                
                                 <td class="remaining-cell">{{ number_format($remaining, 2) }}</td>
                                 <td class="remaining-cell">{{ $remainingPercentage }}%</td>
 
-                                <!-- Target date -->
+                                
                                 <td class="date-cell">{{ $item->end_date ? \Carbon\Carbon::parse($item->end_date)->format('d-M-y') : __('general.na') }}</td>
                             </tr>
                         @endforeach
@@ -203,7 +203,7 @@
         </div>
     </div>
 
-    <!-- Color Key -->
+    
     <div class="no-print mt-4">
         <div class="alert alert-info">
             <h5><i class="fas fa-info-circle me-2"></i>{{ __('general.color_key') }}</h5>
@@ -226,7 +226,7 @@
 </div>
 
 <style>
-    /* Print-specific styles */
+    
     @media print {
         @page {
             size: A4 landscape;
@@ -270,7 +270,7 @@
             text-align: center;
         }
 
-        /* Simplify colors for printing */
+        
         .table-header,
         .previous-header,
         .current-header,
@@ -282,14 +282,14 @@
             print-color-adjust: exact;
         }
 
-        /* Subheaders */
+        
         .previous-subheader { background: #e6f7ed !important; }
         .current-subheader { background: #e6f0ff !important; }
         .completed-subheader { background: #ffeedd !important; }
         .remaining-subheader { background: #f0f0f0 !important; }
         .expected-subheader { background: #e6e6fa !important; }
 
-        /* Body cells */
+        
         .sl-cell, .zone-cell { background: #f8f9fa !important; }
         .previous-cell { background: #e6f7ed !important; }
         .current-cell { background: #e6f0ff !important; }
@@ -297,26 +297,26 @@
         .remaining-cell { background: #f0f0f0 !important; }
         .expected-cell { background: #e6e6fa !important; }
 
-        /* Comparison indicators */
+        
         .above-expected { background: #d1fae5 !important; color: #065f46 !important; }
         .below-expected { background: #fee2e2 !important; color: #b91c1c !important; }
         .equal-expected { background: #fef3c7 !important; color: #92400e !important; }
 
-        /* Footer */
+        
         .footer-row { background: #f8f9fa !important; }
         .footer-total, .footer-executed { font-weight: bold; }
 
-        /* Remove hover effects */
+        
         .progress-table tbody tr:hover {
             transform: none !important;
             box-shadow: none !important;
         }
 
-        /* Prevent row breaks */
+        
         tr { page-break-inside: avoid; }
     }
 
-    /* Original screen styles */
+    
     .progress-table {
         font-size: 12px;
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -330,7 +330,7 @@
         font-weight: 500;
     }
 
-    /* Header Styles */
+    
     .table-header {
         background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
         color: white;
@@ -338,7 +338,7 @@
         font-size: 13px;
     }
 
-    /* Subheader Styles */
+    
     .previous-header {
         background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
         color: white;
@@ -389,7 +389,7 @@
         color: #5b21b6;
     }
 
-    /* Body Cell Styles */
+    
     .sl-cell, .zone-cell {
         background: linear-gradient(135deg, #e5e7eb 0%, #d1d5db 100%);
         font-weight: bold;
@@ -426,7 +426,7 @@
         color: #5b21b6;
     }
 
-    /* Comparison Styles - Improved */
+    
     .above-expected {
         background-color: #d1fae5 !important;
         color: #065f46 !important;
@@ -478,13 +478,13 @@
         color: #92400e;
     }
 
-    /* Footer Styles */
+    
     .footer-row {
         background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
         font-weight: bold;
     }
 
-    /* Working Zone Display */
+    
     .working-zone-display {
         background-color: #e0f2fe;
         padding: 12px 15px;
@@ -495,7 +495,7 @@
         border-left: 4px solid #1e40af;
     }
 
-    /* Color Key Styles */
+    
     .key-item {
         display: flex;
         align-items: center;
@@ -524,7 +524,7 @@
         border: 1px solid #92400e;
     }
 
-    /* Hover Effects */
+    
     .progress-table tbody tr:hover {
         transform: scale(1.01);
         box-shadow: 0 4px 8px rgba(0,0,0,0.1);

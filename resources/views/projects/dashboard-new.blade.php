@@ -19,7 +19,7 @@
                 'totalEmployees' => $totalEmployees
             ])
 
-            <!-- Client and Employees Information -->
+            
             <div class="container-fluid">
                 <div class="row g-4 mb-5">
                     @include('components.project-dashboard.client-info', ['project' => $project])
@@ -39,7 +39,7 @@
                     'totalItems' => $totalItems
                 ])
 
-                <!-- Recent Activity & Timeline -->
+                
                 <div class="row g-4">
                     @include('components.project-dashboard.recent-activity', ['recentProgress' => $recentProgress])
 

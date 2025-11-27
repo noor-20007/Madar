@@ -71,11 +71,11 @@
             background-color: #e9ecef;
         }
 
-        /* إخفاء SVG واستبداله بأسهم صغيرة */
+        
         .pagination .page-item:first-child .page-link svg,
         .pagination .page-item:last-child .page-link svg {
             display: none !important;
-            /* إخفاء الـ SVG */
+            
         }
 
         .pagination .page-item:first-child .page-link,
@@ -295,7 +295,7 @@
     </style>
 
     <div class="container-fluid">
-        {{-- Header Section --}}
+        
         <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
                 <h2 class="mb-0 text-dark fw-bold">{{ __('general.work_items') }}</h2>
@@ -315,7 +315,7 @@
             </div>
         </div>
 
-        {{-- Search and Filter Section --}}
+        
         <div class="card mb-3">
             <div class="card-body">
                 <form action="{{ route('work-items.index') }}" method="GET" class="row g-3">
@@ -375,7 +375,7 @@
             </div>
         </div>
 
-        {{-- Table View --}}
+        
         <div id="tableView" class="table-container">
             <div class="table-responsive">
                 <table class="table table-hover mb-0">
@@ -394,7 +394,7 @@
                             <tr class="item-row"
                                 data-id="{{ $item->id }} data-status="{{ $item->status ?? 'not_started' }}"
                                 data-shift="{{ $item->shift ?? 'morning' }}">
-                                {{-- Item Name --}}
+                                
                                 <td>
                                     <div class="d-flex align-items-center">
                                         <div class="me-3">
@@ -414,12 +414,12 @@
                                     </span>
                                 </td>
 
-                                {{-- Unit --}}
+                                
                                 <td>
                                     <span class="badge bg-light text-dark">{{ $item->unit }}</span>
                                 </td>
 
-                                {{-- Actions --}}
+                                
                                 @canany(['items-edit', 'items-delete'])
                                     <td>
                                         <div class="d-flex gap-1">
@@ -463,7 +463,7 @@
             @endif
         </div>
 
-        {{-- Pagination Links --}}
+        
         @if ($workItems->hasPages())
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mt-4 small">
                 <div class="text-muted mb-2 mb-md-0">

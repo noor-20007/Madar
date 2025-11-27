@@ -14,7 +14,7 @@
                     <form method="POST" action="{{ route('register') }}">
                         @csrf
 
-                        {{-- Name --}}
+                        
                         <div class="mb-3">
                             <label for="name" class="form-label fw-semibold">{{ __('Full Name') }}</label>
                             <input id="name" type="text" 
@@ -26,7 +26,7 @@
                             @enderror
                         </div>
 
-                        {{-- Email --}}
+                        
                         <div class="mb-3">
                             <label for="email" class="form-label fw-semibold">{{ __('Email Address') }}</label>
                             <input id="email" type="email" 
@@ -38,7 +38,7 @@
                             @enderror
                         </div>
 
-                        {{-- Position --}}
+                        
                         <div class="mb-3">
                             <label for="position" class="form-label fw-semibold">{{ __('general.position') }}</label>
                             <input id="position" type="text" 
@@ -50,7 +50,7 @@
                             @enderror
                         </div>
 
-                        {{-- Phone --}}
+                        
                         <div class="mb-3">
                             <label for="phone" class="form-label fw-semibold">{{ __('general.phone') }}</label>
                             <input id="phone" type="text" 
@@ -62,7 +62,7 @@
                             @enderror
                         </div>
 
-                        {{-- Password --}}
+                        
                         <div class="mb-3">
                             <label for="password" class="form-label fw-semibold">{{ __('Password') }}</label>
                             <input id="password" type="password" 
@@ -74,7 +74,7 @@
                             @enderror
                         </div>
 
-                        {{-- Confirm Password --}}
+                        
                         <div class="mb-3">
                             <label for="password-confirm" class="form-label fw-semibold">{{ __('Confirm Password') }}</label>
                             <input id="password-confirm" type="password" 
@@ -83,7 +83,7 @@
 >
                         </div>
 
-                        {{-- Submit --}}
+                        
                         <div class="d-grid gap-2">
                             <button type="submit" class="btn btn-lg text-white"
                                     style="background: linear-gradient(135deg, #4e73df, #1cc88a); border: none;">
@@ -91,7 +91,7 @@
                             </button>
                         </div>
 
-                        {{-- Already Have Account --}}
+                        
                         <div class="text-center mt-3">
                             <span>{{ __('Already have an account?') }}</span>
                             <a href="{{ route('login') }}" class="text-primary fw-bold text-decoration-none">

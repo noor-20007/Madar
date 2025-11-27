@@ -9,7 +9,7 @@
 @section('content')
     <div class="container py-4">
 
-        {{-- العنوان وزر الإضافة --}}
+        
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h3 class="fw-bold text-primary mb-0">
                 <i class="fa-solid fa-diagram-project me-2"></i> {{ __('general.project_types') }}
@@ -21,7 +21,7 @@
             @endcan
         </div>
 
-        {{-- رسالة نجاح --}}
+        
         @if (session('success'))
             <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
                 <i class="fa-solid fa-circle-check me-1"></i> {{ session('success') }}
@@ -30,7 +30,7 @@
             </div>
         @endif
 
-        {{-- الجدول --}}
+        
         <div class="card shadow-sm border-0">
             <div class="card-body p-0">
                 <table class="table table-hover align-middle mb-0">

@@ -125,7 +125,7 @@
                                     @canany(['projects-edit', 'projects-delete'])
                                         <td>
                                             @can('projects-edit')
-                                                <!-- زر التعديل -->
+                                                
                                                 <a href="{{ route('projects.edit', $draft) }}"
                                                    class="btn btn-icon-square-sm btn-warning"
                                                    style='font-size:10px;'
@@ -133,7 +133,7 @@
                                                     <i class="fas fa-edit"></i>
                                                 </a>
 
-                                                <!-- زر النشر (تحويل لمشروع فعلي) -->
+                                                
                                                 @if($completion >= 100)
                                                     <form action="{{ route('projects.publish', $draft) }}"
                                                           method="POST"

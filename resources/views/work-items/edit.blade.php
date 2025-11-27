@@ -114,7 +114,7 @@
                     @csrf
                     @method('PUT')
 
-                    {{-- Item Name & Unit --}}
+                    
                     <div class="row mb-4">
                         <div class="col-md-6 mb-3">
                             <label class="form-label">{{ __('general.item_name') }}</label>
@@ -135,7 +135,7 @@
                         </div>
                     </div>
 
-                    {{-- Category --}}
+                    
                     <div class="mb-4">
                         <label class="form-label">{{ __('general.category') }}</label>
                         <div class="input-group">
@@ -152,13 +152,13 @@
                         </div>
                     </div>
 
-                    {{-- Description --}}
+                    
                     <div class="mb-4">
                         <label class="form-label">{{ __('general.description') }}</label>
                         <textarea name="description" class="form-control" rows="3">{{ old('description', $workItem->description) }}</textarea>
                     </div>
 
-                    {{-- Buttons --}}
+                    
                     <div class="text-end mt-4">
                         <button type="submit" class="btn btn-primary">
                             <i class="fas fa-save me-2"></i> {{ __('general.save_changes') }}

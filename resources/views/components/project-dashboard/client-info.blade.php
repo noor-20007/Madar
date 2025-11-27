@@ -1,4 +1,4 @@
-<!-- Client Information -->
+
 <div class="col-lg-6">
     <div class="client-info-card">
         <h4 class="gradient-text fw-bold mb-4">

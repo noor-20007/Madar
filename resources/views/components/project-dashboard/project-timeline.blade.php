@@ -1,4 +1,4 @@
-<!-- Project Timeline -->
+
 <div class="col-lg-6">
     <div class="stat-card">
         <h4 class="gradient-text fw-bold mb-4">

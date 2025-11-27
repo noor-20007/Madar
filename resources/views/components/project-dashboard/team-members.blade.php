@@ -1,4 +1,4 @@
-<!-- Employees Information -->
+
 <div class="col-lg-6">
     <div class="employees-info-card">
         <h4 class="gradient-text fw-bold mb-4">

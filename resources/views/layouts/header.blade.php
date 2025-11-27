@@ -4,10 +4,7 @@
     </a>
     <div class="navbar-nav ms-auto">
         <div class="nav-item text-nowrap">
-            <!-- <a class="nav-link px-3" href="#">
-                <i class="fas fa-user-circle me-1"></i> 
-                {{ Auth::user()->name ?? 'ضيف' }}
-            </a> -->
+            
         </div>
     </div>
 </nav>

@@ -61,7 +61,7 @@
     line-height: 1.6;
 }
 
-/* Improved Dashboard Header */
+
 .dashboard-header {
     background: linear-gradient(135deg, var(--primary), var(--secondary));
     color: white;
@@ -94,7 +94,7 @@
     font-weight: 300;
 }
 
-/* Enhanced Stat Cards */
+
 .stat-card {
     border-radius: var(--border-radius-lg);
     box-shadow: var(--box-shadow-sm);
@@ -146,14 +146,14 @@
     color: var(--dark);
 }
 
-/* Enhanced Charts */
+
 .chart-container {
     position: relative;
     height: 300px;
     margin: 1rem 0;
 }
 
-/* Improved Progress Bars */
+
 .progress-container {
     background: white;
     border-radius: var(--border-radius);
@@ -204,7 +204,7 @@
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
-/* Enhanced Section Titles */
+
 .section-title {
     position: relative;
     padding-bottom: 0.75rem;
@@ -225,7 +225,7 @@
     border-radius: 10px;
 }
 
-/* Improved Status Badges */
+
 .status-badge {
     padding: 0.5rem 1rem;
     border-radius: 50px;
@@ -235,7 +235,7 @@
     letter-spacing: 0.5px;
 }
 
-/* Enhanced Tables */
+
 .table {
     border-collapse: separate;
     border-spacing: 0;
@@ -283,7 +283,7 @@
     border-bottom: 2px solid var(--primary);
 }
 
-/* Enhanced Timeline */
+
 .timeline-container {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -327,13 +327,13 @@
     letter-spacing: 0.5px;
 }
 
-/* Improved List Groups */
+
 .list-group-item {
     border-color: var(--gray-200);
     padding: 0.9rem 0;
 }
 
-/* Client Information Card */
+
 .client-card {
     display: flex;
     align-items: center;
@@ -357,7 +357,7 @@
     box-shadow: var(--box-shadow-sm);
 }
 
-/* Responsive Improvements */
+
 @media (max-width: 768px) {
     .dashboard-header {
         padding: 1.5rem 0;
@@ -402,7 +402,7 @@
     }
 }
 
-/* Animation Enhancements */
+
 @keyframes fadeIn {
     from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
@@ -416,7 +416,7 @@
 .stat-card:nth-child(3) { animation-delay: 0.2s; }
 .stat-card:nth-child(4) { animation-delay: 0.3s; }
 
-/* RTL adjustments */
+
 body[dir="rtl"] .stat-icon {
     margin-right: 15px;
     margin-left: 0;
@@ -451,7 +451,7 @@ body[dir="rtl"] .client-icon {
     margin-left: 0;
 }
 
-/* Custom Scrollbar for Webkit Browsers */
+
 ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
@@ -471,7 +471,7 @@ body[dir="rtl"] .client-icon {
     background: var(--gray-500);
 }
 
-/* Focus states for accessibility */
+
 a:focus,
 button:focus,
 .btn:focus,
@@ -481,7 +481,7 @@ button:focus,
     outline-offset: 2px;
 }
 
-/* Print styles */
+
 @media print {
     .project-dashboard {
         background: white !important;
@@ -502,7 +502,7 @@ button:focus,
 </style>
 
 <div class="project-dashboard">
-    <!-- Dashboard Header -->
+    
     
     <div class="dashboard-header">
         <div class="container">
@@ -522,14 +522,14 @@ button:focus,
                             @endif
                         </span>
                     </div>
-                    {{-- Edit Project Button --}}
+                    
                     <div class="mb-2">
                         <a href="{{ route('projects.edit', $project->id) }}" class="btn btn-outline-warning btn-sm">
                             <i class="fas fa-edit me-1"></i>
                             {{ __('general.edit') }}
                         </a>
                     </div>
-                    {{-- Save as Template Button --}}
+                    
                     <div class="mb-2">
                         <button type="button" class="btn btn-outline-light btn-sm" data-bs-toggle="modal" data-bs-target="#saveAsTemplateModal">
                             <i class="fas fa-save me-1"></i>
@@ -545,7 +545,7 @@ button:focus,
     </div>
 
     <div class="container py-4">
-        <!-- Stats Overview -->
+        
         <div class="row g-4 mb-4">
             <div class="col-md-6 col-lg-3">
                 <div class="stat-card card bg-light h-100">
@@ -624,7 +624,7 @@ button:focus,
             </div>
         </div>
 
-        <!-- Charts Section -->
+        
         <div class="row g-4 mb-4">
             <div class="col-lg-8">
                 <div class="card stat-card h-100">
@@ -649,7 +649,7 @@ button:focus,
             </div>
         </div>
 
-        <!-- Work Items Section -->
+        
         <div class="row g-4 mb-4">
             <div class="col-lg-6">
                 <div class="card stat-card h-100">
@@ -801,7 +801,7 @@ button:focus,
             </div>
         </div>
 
-        <!-- Work Items Progress Bars -->
+        
         <div class="card stat-card mb-4">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -856,7 +856,7 @@ button:focus,
             </div>
         </div>
 
-        <!-- Project Timeline -->
+        
         <div class="card stat-card mb-4">
             <div class="card-body">
                 <h4 class="section-title">{{ __('general.project_timeline') }}</h4>
@@ -899,7 +899,7 @@ button:focus,
             </div>
         </div>
 
-        <!-- Project & Client Information -->
+        
         <div class="row g-4">
             <div class="col-lg-6">
                 <div class="card stat-card h-100">
@@ -986,7 +986,7 @@ button:focus,
 </div>
 
 
-<!-- Save as Template Modal -->
+
 <div class="modal fade" id="saveAsTemplateModal" tabindex="-1" aria-labelledby="saveAsTemplateModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">

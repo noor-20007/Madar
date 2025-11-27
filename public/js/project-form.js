@@ -23,7 +23,9 @@
         projectItems: [],
         itemCounter: 0,
         searchTimeout: null,
-        viewMode: 'flat' // 'flat' or 'grouped'
+        viewMode: 'flat', // 'flat' or 'grouped'
+        autoSaveInterval: null,
+        lastAutoSaveTime: null
     };
 
     // ========================================
@@ -91,6 +93,9 @@
         
         // Calculate working days on page load
         updateWeeklyHolidays();
+        
+        // Start auto-save for drafts (only for new projects)
+        startAutoSave();
 
         // Debug: Log form data before submit & Clean empty predecessors
         if (elements.form) {
@@ -759,7 +764,7 @@
             }
         });
         
-        return Array.from(subprojects).sort();
+        return Array.from(subprojects);
     }
 
     // ========================================
@@ -1082,6 +1087,64 @@
 
 
     // ========================================
+    // Circular Dependency Detection
+    // ========================================
+    function detectCircularDependency(itemsData) {
+        const visited = new Set();
+        const recursionStack = new Set();
+        const circularPath = [];
+        
+        function hasCycle(itemId, path = []) {
+            if (recursionStack.has(itemId)) {
+                // Found circular dependency
+                const cycleStart = path.indexOf(itemId);
+                circularPath.push(...path.slice(cycleStart), itemId);
+                return true;
+            }
+            
+            if (visited.has(itemId)) {
+                return false;
+            }
+            
+            visited.add(itemId);
+            recursionStack.add(itemId);
+            
+            const item = itemsData.get(itemId);
+            if (item?.predecessorId) {
+                if (hasCycle(item.predecessorId, [...path, itemId])) {
+                    return true;
+                }
+            }
+            
+            recursionStack.delete(itemId);
+            return false;
+        }
+        
+        // Check all items
+        for (const [itemId] of itemsData) {
+            if (hasCycle(itemId)) {
+                // Get item names for better error message
+                const cycleNames = circularPath.map(id => {
+                    const row = document.querySelector(`tr[data-item-id="${id}"]`);
+                    const itemName = row?.querySelector('td:nth-child(4) strong')?.textContent || id;
+                    return itemName;
+                });
+                
+                console.error('🔴 Circular dependency detected:', circularPath);
+                console.error('🔴 Cycle path:', cycleNames.join(' → '));
+                
+                return {
+                    hasCircular: true,
+                    path: circularPath,
+                    names: cycleNames
+                };
+            }
+        }
+        
+        return { hasCircular: false };
+    }
+
+    // ========================================
     // Calculate Dates
     // ========================================
     function calculateAllDates() {
@@ -1124,6 +1187,14 @@
                 calculated: false
             });
         });
+
+        // ✅ Check for circular dependencies first
+        const circularCheck = detectCircularDependency(itemsData);
+        if (circularCheck.hasCircular) {
+            showNotification('error', '⚠️ تبعية دائرية! البنود: ' + circularCheck.names.join(' → '));
+            console.error('🔴 Cannot calculate dates due to circular dependency');
+            return; // Stop calculation
+        }
 
         // Calculate dates
         console.log('🔄 Recalculating all dates...');
@@ -1229,12 +1300,24 @@
 
         let remainingDays = durationDays;
         let currentDate = new Date(startDate);
+        let iterations = 0;
+        const MAX_ITERATIONS = 10000; // Protection from infinite loop
 
-        while (remainingDays > 0) {
+        while (remainingDays > 0 && iterations < MAX_ITERATIONS) {
             currentDate.setDate(currentDate.getDate() + 1);
             if (!weeklyHolidays.includes(currentDate.getDay())) {
                 remainingDays--;
             }
+            iterations++;
+        }
+
+        if (iterations >= MAX_ITERATIONS) {
+            console.error('⚠️ calculateWorkingEndDate: Max iterations reached!', {
+                startDate: startDate,
+                durationDays: durationDays,
+                weeklyHolidays: weeklyHolidays
+            });
+            showNotification('error', '⚠️ خطأ في حساب التواريخ - المدة كبيرة جداً');
         }
 
         return currentDate;
@@ -1708,7 +1791,7 @@
         elements.container.innerHTML = '';
         
         // Render each category group
-        Object.keys(groupedItems).sort().forEach(categoryName => {
+        Object.keys(groupedItems).forEach(categoryName => {
             const categoryGroup = createCategoryGroup(categoryName, groupedItems[categoryName]);
             elements.container.appendChild(categoryGroup);
         });
@@ -2482,9 +2565,95 @@
     }
 
     // ========================================
+    // Clean Empty Subprojects
+    // ========================================
+    function cleanEmptySubprojects() {
+        console.log('🧹 Cleaning empty subprojects...');
+        
+        // Get all subproject names from items
+        const subprojectNamesInItems = new Set();
+        const allRows = document.querySelectorAll('tr[data-item-id]');
+        
+        allRows.forEach(row => {
+            const subprojectInput = row.querySelector('.subproject-input');
+            const subprojectName = subprojectInput?.value?.trim();
+            if (subprojectName) {
+                subprojectNamesInItems.add(subprojectName);
+            }
+        });
+        
+        console.log('📦 Subprojects found in items:', Array.from(subprojectNamesInItems));
+        
+        // Remove all subproject hidden inputs first
+        const existingSubprojectInputs = elements.form.querySelectorAll('input[name^="subprojects["]');
+        existingSubprojectInputs.forEach(input => input.remove());
+        
+        console.log(`🗑️ Removed ${existingSubprojectInputs.length} old subproject inputs`);
+        
+        // Re-create only subprojects that have items
+        if (subprojectNamesInItems.size > 0) {
+            const fragment = document.createDocumentFragment();
+            let subprojectIndex = 0;
+            
+            subprojectNamesInItems.forEach(subprojectName => {
+                // Get data for this subproject from grouped view if available
+                const categoryId = 'cat_' + subprojectName.replace(/[^a-zA-Z0-9]/g, '_');
+                
+                // Name (required)
+                const nameInput = document.createElement('input');
+                nameInput.type = 'hidden';
+                nameInput.name = `subprojects[${subprojectIndex}][name]`;
+                nameInput.value = subprojectName;
+                fragment.appendChild(nameInput);
+                
+                // Total quantity (from manual input if exists)
+                const qtyHiddenInput = document.querySelector(`.subproject-quantity-${categoryId}`);
+                if (qtyHiddenInput && qtyHiddenInput.value) {
+                    const qtyInput = document.createElement('input');
+                    qtyInput.type = 'hidden';
+                    qtyInput.name = `subprojects[${subprojectIndex}][total_quantity]`;
+                    qtyInput.value = qtyHiddenInput.value;
+                    fragment.appendChild(qtyInput);
+                }
+                
+                // Unit (from manual input if exists)
+                const unitHiddenInput = document.querySelector(`.subproject-unit-${categoryId}`);
+                if (unitHiddenInput && unitHiddenInput.value) {
+                    const unitInput = document.createElement('input');
+                    unitInput.type = 'hidden';
+                    unitInput.name = `subprojects[${subprojectIndex}][unit]`;
+                    unitInput.value = unitHiddenInput.value;
+                    fragment.appendChild(unitInput);
+                }
+                
+                // Weight (from manual input if exists)
+                const weightHiddenInput = document.querySelector(`.subproject-weight-${categoryId}`);
+                if (weightHiddenInput && weightHiddenInput.value) {
+                    const weightInput = document.createElement('input');
+                    weightInput.type = 'hidden';
+                    weightInput.name = `subprojects[${subprojectIndex}][weight]`;
+                    weightInput.value = weightHiddenInput.value;
+                    fragment.appendChild(weightInput);
+                }
+                
+                console.log(`✅ Created subproject input: "${subprojectName}"`);
+                subprojectIndex++;
+            });
+            
+            elements.form.appendChild(fragment);
+            console.log(`✅ Re-created ${subprojectIndex} subproject(s) with items`);
+        } else {
+            console.log('ℹ️ No subprojects to save (no items have subproject names)');
+        }
+    }
+
+    // ========================================
     // Form Submit Validation
     // ========================================
     function handleFormSubmit(e) {
+        // Clean empty subprojects before validation
+        cleanEmptySubprojects();
+        
         // Get the button that was clicked
         const submitButton = e.submitter;
         const isDraft = submitButton?.name === 'save_as_draft';
@@ -2697,13 +2866,14 @@
 
     function showNotification(type, message) {
         const alertClass = type === 'success' ? 'alert-success' : 
-                          type === 'error' ? 'alert-danger' : 'alert-info';
+                          type === 'error' ? 'alert-danger' : 
+                          type === 'warning' ? 'alert-warning' : 'alert-info';
         
         const notification = document.createElement('div');
         notification.className = `alert ${alertClass} alert-dismissible fade show position-fixed`;
         notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
         notification.innerHTML = `
-            <i class="fas fa-${type === 'success' ? 'check' : 'info'}-circle me-2"></i>
+            <i class="fas fa-${type === 'success' ? 'check' : type === 'error' ? 'exclamation-triangle' : 'info'}-circle me-2"></i>
             ${message}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         `;
@@ -2711,6 +2881,85 @@
         document.body.appendChild(notification);
 
         setTimeout(() => notification.remove(), 3000);
+    }
+
+    // ========================================
+    // Auto-save للمسودة
+    // ========================================
+    function startAutoSave() {
+        // Don't auto-save if we're editing an existing project
+        if (state.project && state.project.id) {
+            console.log('⏭️ Auto-save disabled for existing projects');
+            return;
+        }
+        
+        // Auto-save every 2 minutes
+        state.autoSaveInterval = setInterval(() => {
+            const itemsCount = elements.container?.querySelectorAll('tr[data-item-id]').length || 0;
+            const projectName = document.getElementById('project-name-input')?.value?.trim();
+            
+            // Only auto-save if there's a name and at least one item
+            if (projectName && itemsCount > 0) {
+                saveDraftAjax();
+            }
+        }, 120000); // 2 minutes = 120000ms
+        
+        console.log('✅ Auto-save enabled (every 2 minutes)');
+    }
+    
+    function saveDraftAjax() {
+        // Prevent multiple saves at the same time
+        const now = Date.now();
+        if (state.lastAutoSaveTime && (now - state.lastAutoSaveTime) < 5000) {
+            console.log('⏭️ Auto-save skipped (too soon)');
+            return;
+        }
+        
+        state.lastAutoSaveTime = now;
+        
+        console.log('💾 Auto-saving draft...');
+        
+        // Clean empty subprojects before saving
+        cleanEmptySubprojects();
+        
+        const formData = new FormData(elements.form);
+        formData.set('save_as_draft', '1');
+        
+        // Don't show loading notification for auto-save
+        fetch(elements.form.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success || data.redirect_url) {
+                console.log('✅ Auto-save successful');
+                showNotification('success', '💾 تم الحفظ التلقائي');
+                
+                // Update project ID if this was a new project
+                if (data.project_id && !state.project?.id) {
+                    if (!state.project) state.project = {};
+                    state.project.id = data.project_id;
+                }
+            } else {
+                console.error('❌ Auto-save failed:', data);
+            }
+        })
+        .catch(error => {
+            console.error('❌ Auto-save error:', error);
+            // Don't show error notification for auto-save failures
+        });
+    }
+    
+    function stopAutoSave() {
+        if (state.autoSaveInterval) {
+            clearInterval(state.autoSaveInterval);
+            state.autoSaveInterval = null;
+            console.log('⏹️ Auto-save stopped');
+        }
     }
 
     // ========================================

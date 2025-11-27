@@ -9,7 +9,7 @@
 @section('content')
     <div class="container py-4">
 
-        <!-- العنوان + زر الإضافة -->
+        
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h4 class="fw-bold text-primary mb-0">{{ __('general.project_templates') }}</h4>
             @can('project-templates-create')
@@ -19,7 +19,7 @@
             @endcan
         </div>
 
-        <!-- رسالة نجاح -->
+        
         @if (session('status'))
             <div class="alert alert-success alert-dismissible fade show" role="alert">
                 <i class="bi bi-check-circle-fill me-2"></i>{{ session('status') }}
@@ -27,7 +27,7 @@
             </div>
         @endif
 
-        <!-- الجدول -->
+        
         <div class="card shadow-sm border-0 rounded-3">
             <div class="card-body p-0">
                 <div class="table-responsive">
@@ -98,7 +98,7 @@
             </div>
         </div>
 
-        <!-- الباجيناشن -->
+        
         <div class="mt-3">
             {{ $templates->links() }}
         </div>
