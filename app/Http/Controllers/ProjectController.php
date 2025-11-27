@@ -146,6 +146,9 @@ class ProjectController extends Controller
         $workItems = WorkItem::with('category')->orderBy('name')->get();
         $employees = $this->employeeRepository->getAll();
         $categories = WorkItemCategory::with('workItems')->orderBy('name')->get();
+        
+        // ✅ Get only subprojects that have items
+        $subprojectsWithItems = $this->getSubprojectsWithItems($project);
 
         return view('projects.show', compact(
             'project',
@@ -153,7 +156,8 @@ class ProjectController extends Controller
             'workItems',
             'employees',
             'categories',
-            'overallProgress'
+            'overallProgress',
+            'subprojectsWithItems'
         ));
     }
 
@@ -182,8 +186,8 @@ class ProjectController extends Controller
         // Create hierarchical structure: Subprojects → Categories → Items
         $hierarchicalData = [];
         
-        // Get all subprojects
-        $subprojects = $project->subprojects;
+        // ✅ Get only subprojects that have items
+        $subprojects = $this->getSubprojectsWithItems($project);
         
         foreach ($subprojects as $subproject) {
             $subprojectItems = $project->items->where('subproject_name', $subproject->name);
@@ -448,7 +452,8 @@ class ProjectController extends Controller
      */
     private function getSubprojectsChartData(Project $project)
     {
-        $subprojects = $project->subprojects;
+        // ✅ Get only subprojects that have items
+        $subprojects = $this->getSubprojectsWithItems($project);
         $labels = [];
         $completionPercentages = [];
         
@@ -535,7 +540,8 @@ class ProjectController extends Controller
      */
     private function getSubprojectItemsChartData(Project $project)
     {
-        $subprojects = $project->subprojects;
+        // ✅ Get only subprojects that have items
+        $subprojects = $this->getSubprojectsWithItems($project);
         $dataBySubproject = [];
         
         foreach ($subprojects as $subproject) {
@@ -654,8 +660,8 @@ class ProjectController extends Controller
             // Get categories for filter dropdown
             $data['categories'] = \App\Models\WorkItemCategory::orderBy('name')->get();
             
-            // Get subprojects for filter dropdown
-            $data['subprojects'] = $project->subprojects()->orderBy('name')->get();
+            // ✅ Get only subprojects that have items for filter dropdown
+            $data['subprojects'] = $this->getSubprojectsWithItems($project);
 
             return view('projects.progress', $data);
 
@@ -1184,12 +1190,14 @@ class ProjectController extends Controller
 
     /**
      * جلب المشاريع الفرعية مع نسبة الإنجاز
+     * ✅ Returns only subprojects that have items
      */
     public function getSubprojects(Project $project)
     {
         try {
-            $subprojects = $project->subprojects()->with('projectItems')->get()->map(function ($subproject) {
-                $items = $subproject->projectItems;
+            // ✅ Get only subprojects that have items
+            $subprojects = $this->getSubprojectsWithItems($project)->map(function ($subproject) use ($project) {
+                $items = $project->items->where('subproject_name', $subproject->name);
                 
                 // Calculate progress
                 $totalQuantity = $items->sum('total_quantity');
@@ -1211,7 +1219,7 @@ class ProjectController extends Controller
                     'start_date' => $subproject->start_date?->format('Y-m-d'),
                     'end_date' => $subproject->end_date?->format('Y-m-d'),
                 ];
-            });
+            })->values(); // Re-index array after filtering
 
             return response()->json([
                 'success' => true,
@@ -1515,5 +1523,25 @@ class ProjectController extends Controller
                 'weighted_progress' => round($weightedProgress, 2),
             ],
         ]);
+    }
+
+    /**
+     * ✅ Get only subprojects that have items
+     * Helper method to filter subprojects with items
+     */
+    private function getSubprojectsWithItems(Project $project)
+    {
+        // Get unique subproject names from items
+        $subprojectNamesWithItems = $project->items()
+            ->whereNotNull('subproject_name')
+            ->distinct()
+            ->pluck('subproject_name')
+            ->filter()
+            ->toArray();
+        
+        // Filter subprojects to include only those with items
+        return $project->subprojects->filter(function ($subproject) use ($subprojectNamesWithItems) {
+            return in_array($subproject->name, $subprojectNamesWithItems);
+        });
     }
 }

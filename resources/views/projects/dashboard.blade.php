@@ -761,7 +761,12 @@ return;
                         <h4 class="gradient-text fw-bold mb-0">
                             <i class="fas fa-list-check me-2"></i>{{ __('general.work_items_progress') }}
                         </h4>
-                        <span class="badge bg-primary" id="workItemsCount">{{ $totalItems }} {{ __('general.items') }}</span>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" id="toggleGroupedView" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-layer-group me-1"></i><span id="toggleGroupedText">{{ __('general.group_by_item') }}</span>
+                            </button>
+                            <span class="badge bg-primary" id="workItemsCount">{{ $totalItems }} {{ __('general.items') }}</span>
+                        </div>
                     </div>
 
                     <div class="card mb-4 bg-light">
@@ -829,6 +834,7 @@ return;
                         </div>
                     </div>
 
+                    <!-- Normal View -->
                     <div class="row" id="workItemsContainer">
                         @foreach ($project->items as $item)
                         @php
@@ -958,6 +964,11 @@ return;
                             </div>
                         </div>
                         @endforeach
+                    </div>
+
+                    <!-- Grouped View -->
+                    <div class="row" id="workItemsGroupedContainer" style="display: none;">
+                        <!-- Will be populated by JavaScript -->
                     </div>
                 </div>
             </div>
@@ -1695,7 +1706,7 @@ return;
         }
     })();
 
-    // Work Items Progress Filters
+    // Work Items Progress Filters - Real-time filtering
     (function() {
         const workItemsSearch = document.getElementById('workItemsSearch');
         const workItemsSubprojectFilter = document.getElementById('workItemsSubprojectFilter');
@@ -1705,13 +1716,35 @@ return;
         const workItemsContainer = document.getElementById('workItemsContainer');
         const workItemsCount = document.getElementById('workItemsCount');
 
+        // Debounce function for search input
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // Cache items for better performance
+        let cachedItems = null;
+        function getItems() {
+            if (!cachedItems) {
+                cachedItems = Array.from(document.querySelectorAll('.work-item-card'));
+            }
+            return cachedItems;
+        }
+
         function filterWorkItems() {
-            const searchTerm = (workItemsSearch?.value || '').toLowerCase();
+            const searchTerm = (workItemsSearch?.value || '').toLowerCase().trim();
             const subprojectFilter = workItemsSubprojectFilter?.value || '';
             const categoryFilter = workItemsCategoryFilter?.value || '';
             const statusFilter = workItemsStatusFilter?.value || '';
 
-            const items = document.querySelectorAll('.work-item-card');
+            const items = getItems();
             let visibleCount = 0;
 
             items.forEach(item => {
@@ -1719,60 +1752,86 @@ return;
                 const itemSubproject = item.getAttribute('data-subproject') || '';
                 const itemCategory = item.getAttribute('data-category') || '';
                 const itemStatus = item.getAttribute('data-status') || '';
+                
+                // Get all text content for search (more comprehensive)
+                const itemText = item.textContent.toLowerCase();
 
-                const matchesSearch = !searchTerm || itemName.includes(searchTerm) ||
-                    item.textContent.toLowerCase().includes(searchTerm);
+                // Enhanced search matching
+                const matchesSearch = !searchTerm || 
+                    itemName.includes(searchTerm) ||
+                    itemText.includes(searchTerm) ||
+                    itemSubproject.toLowerCase().includes(searchTerm) ||
+                    itemCategory.includes(searchTerm);
 
+                // Subproject filter
                 let matchesSubproject = true;
                 if (subprojectFilter) {
                     if (subprojectFilter === 'uncategorized') {
                         matchesSubproject = (itemSubproject === 'uncategorized' || itemSubproject === '');
                     } else {
-                        matchesSubproject = (itemSubproject === subprojectFilter.toLowerCase() || itemSubproject === subprojectFilter);
+                        matchesSubproject = (itemSubproject === subprojectFilter.toLowerCase() || 
+                                           itemSubproject === subprojectFilter);
                     }
                 }
 
+                // Category filter
                 let matchesCategory = true;
                 if (categoryFilter) {
                     if (categoryFilter === 'uncategorized') {
                         matchesCategory = (itemCategory === 'uncategorized' || itemCategory === '');
                     } else {
-                        matchesCategory = (itemCategory === categoryFilter.toLowerCase() || itemCategory === categoryFilter);
+                        matchesCategory = (itemCategory === categoryFilter.toLowerCase() || 
+                                         itemCategory === categoryFilter);
                     }
                 }
 
+                // Status filter
                 const matchesStatus = !statusFilter || itemStatus === statusFilter;
 
+                // Apply filters with smooth transition
                 if (matchesSearch && matchesSubproject && matchesCategory && matchesStatus) {
                     item.style.display = '';
+                    item.style.opacity = '1';
                     visibleCount++;
                 } else {
                     item.style.display = 'none';
+                    item.style.opacity = '0';
                 }
             });
 
+            // Update count display
             if (workItemsCount) {
                 const totalItems = items.length;
                 if (visibleCount === totalItems) {
                     workItemsCount.textContent = totalItems + ' {{ __('general.items') }}';
+                    workItemsCount.className = 'badge bg-primary';
                 } else {
                     workItemsCount.textContent = visibleCount + ' / ' + totalItems + ' {{ __('general.items') }}';
+                    workItemsCount.className = 'badge bg-info';
                 }
             }
         }
 
+        // Real-time event listeners with debounce for search
         if (workItemsSearch) {
-            workItemsSearch.addEventListener('input', filterWorkItems);
+            // Immediate filter on input (real-time)
+            workItemsSearch.addEventListener('input', debounce(filterWorkItems, 150));
+            // Also filter on paste
+            workItemsSearch.addEventListener('paste', debounce(filterWorkItems, 150));
         }
+        
         if (workItemsSubprojectFilter) {
             workItemsSubprojectFilter.addEventListener('change', filterWorkItems);
         }
+        
         if (workItemsCategoryFilter) {
             workItemsCategoryFilter.addEventListener('change', filterWorkItems);
         }
+        
         if (workItemsStatusFilter) {
             workItemsStatusFilter.addEventListener('change', filterWorkItems);
         }
+        
         if (clearFiltersBtn) {
             clearFiltersBtn.addEventListener('click', function() {
                 if (workItemsSearch) workItemsSearch.value = '';
@@ -1781,6 +1840,14 @@ return;
                 if (workItemsStatusFilter) workItemsStatusFilter.value = '';
                 filterWorkItems();
             });
+        }
+
+        // Re-cache items if DOM changes (for dynamic content)
+        const observer = new MutationObserver(() => {
+            cachedItems = null;
+        });
+        if (workItemsContainer) {
+            observer.observe(workItemsContainer, { childList: true, subtree: true });
         }
         
         const showPlannedProgressCheckbox = document.getElementById('showPlannedProgress');
@@ -1800,6 +1867,198 @@ return;
             showPlannedProgressCheckbox.addEventListener('change', togglePlannedProgress);
             
             togglePlannedProgress();
+        }
+    })();
+
+    // Grouped View Functionality
+    (function() {
+        const toggleGroupedViewBtn = document.getElementById('toggleGroupedView');
+        const toggleGroupedText = document.getElementById('toggleGroupedText');
+        const workItemsContainer = document.getElementById('workItemsContainer');
+        const workItemsGroupedContainer = document.getElementById('workItemsGroupedContainer');
+        let isGroupedView = false;
+
+        // Get all items data from server-side data
+        function getItemsData() {
+            const items = [];
+            @foreach ($project->items as $item)
+            @php
+            $completionPercentage = $item->total_quantity > 0
+                ? ($item->completed_quantity / $item->total_quantity) * 100
+                : 0;
+            @endphp
+            items.push({
+                name: @json($item->workItem->name ?? ''),
+                category: @json($item->workItem && $item->workItem->category ? $item->workItem->category->name : 'uncategorized'),
+                unit: @json($item->workItem->unit ?? ''),
+                completed_quantity: {{ $item->completed_quantity }},
+                remaining_quantity: {{ $item->remaining_quantity }},
+                total_quantity: {{ $item->total_quantity }},
+                completion_percentage: {{ $completionPercentage }},
+                status: '{{ $item->total_quantity > 0 && $item->completed_quantity >= $item->total_quantity ? "completed" : ($item->completed_quantity > 0 ? "in_progress" : "pending") }}'
+            });
+            @endforeach
+            return items;
+        }
+
+        // Get status text
+        const statusTranslations = {
+            'completed': '{{ __('general.completed') }}',
+            'in_progress': '{{ __('general.in_progress') }}',
+            'pending': '{{ __('general.pending') }}',
+            'delayed': '{{ __('general.delayed') }}'
+        };
+        
+        function getStatusText(status) {
+            return statusTranslations[status] || status;
+        }
+
+        // Group items by name and unit
+        function groupItems(items) {
+            const grouped = {};
+            
+            items.forEach(item => {
+                const key = `${item.name}_${item.unit}`.toLowerCase();
+                
+                if (!grouped[key]) {
+                    grouped[key] = {
+                        name: item.name,
+                        unit: item.unit,
+                        category: item.category,
+                        completed_quantity: 0,
+                        remaining_quantity: 0,
+                        total_quantity: 0,
+                        items_count: 0,
+                        status: item.status
+                    };
+                }
+                
+                grouped[key].completed_quantity += item.completed_quantity;
+                grouped[key].remaining_quantity += item.remaining_quantity;
+                grouped[key].total_quantity += item.total_quantity;
+                grouped[key].items_count += 1;
+            });
+
+            // Calculate completion percentage for grouped items
+            Object.keys(grouped).forEach(key => {
+                const group = grouped[key];
+                group.completion_percentage = group.total_quantity > 0 
+                    ? (group.completed_quantity / group.total_quantity) * 100 
+                    : 0;
+                
+                // Determine overall status
+                if (group.completion_percentage >= 100) {
+                    group.status = 'completed';
+                } else if (group.completion_percentage > 0) {
+                    group.status = 'in_progress';
+                } else {
+                    group.status = 'pending';
+                }
+            });
+
+            return Object.values(grouped);
+        }
+
+        // Render grouped view
+        function renderGroupedView() {
+            const items = getItemsData();
+            const grouped = groupItems(items);
+            
+            workItemsGroupedContainer.innerHTML = '';
+            
+            if (grouped.length === 0) {
+                workItemsGroupedContainer.innerHTML = '<div class="col-12 text-center py-4"><p class="text-muted">لا توجد عناصر</p></div>';
+                return;
+            }
+
+            grouped.forEach(group => {
+                const card = document.createElement('div');
+                card.className = 'col-md-6 mb-4 grouped-item-card';
+                card.setAttribute('data-item-name', group.name.toLowerCase());
+                card.setAttribute('data-category', group.category.toLowerCase());
+                card.setAttribute('data-status', group.status);
+                
+                const statusColors = {
+                    'completed': 'success',
+                    'in_progress': 'primary',
+                    'delayed': 'danger',
+                    'pending': 'warning'
+                };
+                const statusColor = statusColors[group.status] || 'secondary';
+                
+                const progressColor = group.completion_percentage >= 80 ? 'success' :
+                                    group.completion_percentage >= 50 ? 'primary' :
+                                    group.completion_percentage >= 30 ? 'warning' : 'danger';
+
+                card.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <div class="fw-bold text-dark">${group.name}</div>
+                            ${group.category && group.category !== 'uncategorized' ? 
+                                `<small class="text-muted d-block"><i class="fas fa-folder me-1"></i>${group.category}</small>` : ''}
+                            ${group.unit ? 
+                                `<small class="text-muted d-block"><i class="fas fa-ruler me-1"></i>${group.unit}</small>` : ''}
+                            <small class="text-muted d-block"><i class="fas fa-list me-1"></i>عدد الأصناف: ${group.items_count}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="fw-bold text-primary d-block">${group.completion_percentage.toFixed(1)}%</span>
+                            <span class="badge bg-${statusColor} badge-sm">
+                                ${getStatusText(group.status)}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <small class="text-muted">
+                                <i class="fas fa-check-circle me-1 text-success"></i>التقدم الفعلي
+                            </small>
+                            <small class="fw-bold text-success">${group.completion_percentage.toFixed(1)}%</small>
+                        </div>
+                        <div class="progress" style="height: 10px; border-radius: 8px;">
+                            <div class="progress-bar bg-${progressColor}" 
+                                 role="progressbar" 
+                                 style="width: ${Math.min(group.completion_percentage, 100)}%">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between mt-2 text-muted small">
+                        <span><i class="fas fa-check-circle text-success me-1"></i>${group.completed_quantity.toFixed(2)} ${group.unit}</span>
+                        <span><i class="fas fa-clock text-warning me-1"></i>${group.remaining_quantity.toFixed(2)} ${group.unit}</span>
+                        <span><i class="fas fa-list text-info me-1"></i>${group.total_quantity.toFixed(2)} ${group.unit}</span>
+                    </div>
+                `;
+                
+                workItemsGroupedContainer.appendChild(card);
+            });
+
+            // Update count
+            const countBadge = document.getElementById('workItemsCount');
+            if (countBadge) {
+                countBadge.textContent = grouped.length + ' {{ __('general.items') }} (مجمعة)';
+            }
+        }
+
+        // Toggle between views
+        if (toggleGroupedViewBtn) {
+            toggleGroupedViewBtn.addEventListener('click', function() {
+                isGroupedView = !isGroupedView;
+                
+                if (isGroupedView) {
+                    workItemsContainer.style.display = 'none';
+                    workItemsGroupedContainer.style.display = 'flex';
+                    toggleGroupedText.textContent = 'عرض الأصناف الفردية';
+                    renderGroupedView();
+                } else {
+                    workItemsContainer.style.display = 'flex';
+                    workItemsGroupedContainer.style.display = 'none';
+                    toggleGroupedText.textContent = '{{ __('general.group_by_item') }}';
+                    const countBadge = document.getElementById('workItemsCount');
+                    if (countBadge) {
+                        const totalItems = document.querySelectorAll('.work-item-card').length;
+                        countBadge.textContent = totalItems + ' {{ __('general.items') }}';
+                    }
+                }
+            });
         }
     })();
 </script>

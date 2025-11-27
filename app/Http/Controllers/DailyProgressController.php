@@ -28,6 +28,11 @@ class DailyProgressController extends Controller
         $user = Auth::user();
         $query = DailyProgress::with(['project', 'projectItem.dailyProgresses', 'projectItem.workItem.category', 'projectItem.subproject', 'employee']);
 
+        // استبعاد المشاريع المسودة (draft)
+        $query->whereHas('project', function ($q) {
+            $q->where('is_draft', false);
+        });
+
         // لو الموظف مش أدمن -> يقيد العرض على سجلاته هو فقط
         if (!$user->hasRole('admin') && !$user->hasRole('manager')) {
             // الحصول على employee_id من جدول employees
@@ -36,24 +41,36 @@ class DailyProgressController extends Controller
             if ($employee) {
                 $query->where('employee_id', $employee->id);
                 
-                // جلب المشاريع المرتبطة بالموظف
-                $projects = Project::whereHas('employees', function ($q) use ($employee) {
-                    $q->where('employee_id', $employee->id);
-                })->select('id', 'name')->get();
+                // جلب المشاريع المرتبطة بالموظف (غير المسودة)
+                $projects = Project::where('is_draft', false)
+                    ->whereHas('employees', function ($q) use ($employee) {
+                        $q->where('employee_id', $employee->id);
+                    })->select('id', 'name')->get();
             } else {
                 // إذا لم يكن له سجل موظف، عرض قائمة فارغة
                 $projects = collect([]);
                 $query->whereRaw('1 = 0'); // لن يعرض أي نتائج
             }
         } else {
-            // الأدمن والمدير يشوفوا كل المشاريع
-            $projects = Project::select('id', 'name')->get();
+            // الأدمن والمدير يشوفوا كل المشاريع (غير المسودة)
+            $projects = Project::where('is_draft', false)->select('id', 'name')->get();
         }
 
-        // فلترة التاريخ
-        if ($request->filled('progress_date')) {
+        // فلترة التاريخ (من - إلى)
+        if ($request->filled('from_date') && $request->filled('to_date')) {
+            // إذا تم تحديد من وإلى، فلترة بالنطاق الزمني
+            $query->whereBetween('progress_date', [$request->from_date, $request->to_date]);
+        } elseif ($request->filled('from_date')) {
+            // إذا تم تحديد من فقط
+            $query->whereDate('progress_date', '>=', $request->from_date);
+        } elseif ($request->filled('to_date')) {
+            // إذا تم تحديد إلى فقط
+            $query->whereDate('progress_date', '<=', $request->to_date);
+        } elseif ($request->filled('progress_date')) {
+            // دعم الحقل القديم للتوافق
             $query->whereDate('progress_date', $request->progress_date);
         } elseif (!$request->boolean('view_all')) {
+            // إذا لم يتم تحديد أي تاريخ ولم يكن view_all، عرض اليوم فقط
             $query->whereDate('progress_date', today());
         }
 

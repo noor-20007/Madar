@@ -341,15 +341,23 @@
                 </select>
             </div>
             
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label fw-bold">
-                    <i class="fas fa-calendar me-1"></i>
-                    {{ __('general.date') }}
+                    <i class="fas fa-calendar-alt me-1"></i>
+                    {{ __('general.from_date') }}
                 </label>
-                <input type="date" name="progress_date" value="{{ request('progress_date') }}" class="form-control">
+                <input type="date" name="from_date" value="{{ request('from_date') }}" class="form-control">
             </div>
             
-            <div class="col-md-5 d-flex align-items-end gap-2">
+            <div class="col-md-2">
+                <label class="form-label fw-bold">
+                    <i class="fas fa-calendar-check me-1"></i>
+                    {{ __('general.to_date') }}
+                </label>
+                <input type="date" name="to_date" value="{{ request('to_date') }}" class="form-control">
+            </div>
+            
+            <div class="col-md-4 d-flex align-items-end gap-2">
                 <button type="submit" class="btn btn-primary">
                     <i class="fas fa-filter me-1"></i> {{ __('general.filter') }}
                 </button>

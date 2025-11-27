@@ -146,7 +146,14 @@
                      data-project-daily-hours="{{ $project->daily_work_hours ?? '' }}"
                      data-project-weekly-holidays="{{ $project->weekly_holidays ?? '' }}"
                      data-project-items-count="{{ $project->projectItems->count() ?? 0 }}"
-                     data-project-subprojects-count="{{ $project->subprojects->count() ?? 0 }}"
+                     @php
+                         // ✅ Count only subprojects that have items
+                         $subprojectNamesWithItems = $project->items()->whereNotNull('subproject_name')->distinct()->pluck('subproject_name')->filter()->toArray();
+                         $subprojectsWithItemsCount = $project->subprojects->filter(function ($subproject) use ($subprojectNamesWithItems) {
+                             return in_array($subproject->name, $subprojectNamesWithItems);
+                         })->count();
+                     @endphp
+                     data-project-subprojects-count="{{ $subprojectsWithItemsCount }}"
                      data-project-employees-count="{{ $project->employees->count() ?? 0 }}"
                      data-project-progress="{{ $project->overall_progress ?? 0 }}"
                      data-project-created="{{ $project->created_at ? \Carbon\Carbon::parse($project->created_at)->format('d-m-Y') : '' }}">
@@ -177,7 +184,7 @@
                                     {{ $project->client->name }}
                                 </small>
                                 
-                                @if($project->subprojects->count() > 0)
+                                @if($subprojectsWithItemsCount > 0)
                                     <button type="button" 
                                             class="btn btn-sm btn-outline-light mt-2 view-subprojects-btn"
                                             data-project-id="{{ $project->id }}"
@@ -191,7 +198,7 @@
                                             onmouseover="this.style.background='rgba(255,255,255,0.3)'; this.style.transform='translateY(-2px)'"
                                             onmouseout="this.style.background='transparent'; this.style.transform='translateY(0)'">
                                         <i class="fas fa-sitemap me-1"></i>
-                                        {{ __('general.subprojects') }} ({{ $project->subprojects->count() }})
+                                        {{ __('general.subprojects') }} ({{ $subprojectsWithItemsCount }})
                                     </button>
                                 @endif
                             </div>
@@ -1061,6 +1068,7 @@
             
             // Calculate total weighted progress
             const totalWeightedProgress = subprojects.reduce((sum, sp) => sum + (sp.weighted_progress || 0), 0);
+            const totalProgress = subprojects.reduce((sum, sp) => sum + (sp.progress || 0), 0);
             
             let html = `
                 <div class="row g-4 mb-4">
@@ -1072,8 +1080,10 @@
                                         <h5 class="mb-1"><i class="fas fa-chart-line me-2"></i>{{ __('general.total_weighted_progress') }}</h5>
                                         <p class="mb-0 text-white-50">{{ __('general.total_weighted_progress_description') }}</p>
                                     </div>
-                                    <div class="text-end">
-                                        <h2 class="mb-0 fw-bold">${totalWeightedProgress.toFixed(2)}%</h2>
+                                    <div class="text-end ">
+                                        <b class="mb-0 fw-bold " >${totalProgress.toFixed(2)}%</b>
+                                        from
+                                        <b class="mb-0 fw-bold" style="font-size: 2rem;">${totalWeightedProgress.toFixed(2)}%</b>
                                     </div>
                                 </div>
                             </div>
@@ -1107,12 +1117,18 @@
                             <div class="card-body p-4">
                                 
                                 <div class="mb-3">
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                            
+                                         <div class="d-flex justify-content-between align-items-center mb-2">
                                         <span class="text-muted small">
-                                            <i class="fas fa-tasks me-1"></i>{{ __('general.progress') }}
+                                            <i class="fas fa-tasks me-1"></i>{{ __(' progress') }}
                                         </span>
                                         <span class="fw-bold">${progress.toFixed(2)}%</span>
                                     </div>
+                                        <div class="fw-bold text-primary" style="font-size: 1.1rem;">
+                                                ${weightedProgress.toFixed(2)}%
+                                            </div>
+                                     
+                                            
                                     <div class="progress" style="height: 12px; border-radius: 10px;">
                                         <div class="progress-bar ${progressColor}" 
                                              role="progressbar" 
@@ -1140,7 +1156,7 @@
                                                        min="0"
                                                        max="100"
                                                        step="0.1"
-                                                       style="border-radius: 8px; border: 2px solid #e9ecef;"
+                                                       style="border-radius: 8px; border: 2px solidrgb(64, 160, 255);"
                                                        onchange="this.style.borderColor='#28a745'">
                                                 <span class="text-muted small">%</span>
                                             </div>
@@ -1152,9 +1168,7 @@
                                                 <i class="fas fa-chart-bar me-2"></i>
                                                 <small class="fw-semibold">{{ __('general.weighted_progress') }}</small>
                                             </div>
-                                            <div class="fw-bold text-primary" style="font-size: 1.1rem;">
-                                                ${weightedProgress.toFixed(2)}%
-                                            </div>
+                                        
                                         </div>
                                     </div>
                                 </div>
@@ -1201,14 +1215,28 @@
             if (!input || !currentProjectId) return;
             
             const weight = parseFloat(input.value);
-            if (isNaN(weight) || weight < 0 || weight > 100) {
-                alert('{{ __('general.weight_must_be_between_0_and_100') }}');
+            if (isNaN(weight) || weight < 0) {
+                alert('{{ __('general.weight_must_be_positive') }}');
+                return;
+            }
+            
+            // Calculate total of all weights
+            const allWeightInputs = document.querySelectorAll('.weight-input');
+            let totalWeight = 0;
+            allWeightInputs.forEach(wInput => {
+                const wValue = parseFloat(wInput.value) || 0;
+                totalWeight += wValue;
+            });
+            
+            // Check if total equals 100
+            if (Math.abs(totalWeight - 100) > 0.01) { // Allow small floating point differences
+                alert('{{ __('general.total_weights_must_equal_100') }}: ' + totalWeight.toFixed(2) + '%');
                 return;
             }
             
             const btn = document.querySelector(`.update-weight-btn[data-subproject-id="${subprojectId}"]`);
             const originalHTML = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>{{ __('general.updating') }}...';
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>{{ __('general.updating') }} <b>...</b>';
             btn.disabled = true;
             
             fetch(`/api/projects/${currentProjectId}/subprojects/${subprojectId}/update-weight`, {

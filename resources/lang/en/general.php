@@ -931,6 +931,10 @@ return [
     'search_error' => 'Search Error',
     'save-as-template' => 'Save as Template',
     'copy' => 'Copy',
+    'group_items' => 'Group Items',
+    'group_by_item' => 'Group by Item',
+    'show_individual_items' => 'Show Individual Items',
+    'grouped' => 'Grouped',
     
     // New Chart Translations
     'subprojects_progress' => 'Subprojects Progress',

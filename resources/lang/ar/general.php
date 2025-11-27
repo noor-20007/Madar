@@ -951,4 +951,8 @@ return [
     'behind_by' => 'متأخر بـ',
     'on_track' => 'في الموعد',
     'show_planned_progress' => 'إظهار التقدم المخطط',
+    'group_items' => 'تجميع الأصناف',
+    'group_by_item' => 'تجميع حسب الصنف',
+    'show_individual_items' => 'عرض الأصناف الفردية',
+    'grouped' => 'مجمعة',
 ];
