@@ -1246,10 +1246,44 @@ class ProjectController extends Controller
                 $progressCapped = $progress > 100 ? 100 : $progress;
                 $progressUnder100Capped = $progressUnder100 > 100 ? 100 : $progressUnder100;
                 
+                // Calculate planned progress based on planned_total_quantity for measurable items only
+                $todayObj = Carbon::today();
+                $projectStartDate = $project->start_date ? Carbon::parse($project->start_date) : Carbon::today();
+                $projectEndDate = $project->end_date ? Carbon::parse($project->end_date) : Carbon::today()->addMonth();
+                $weeklyHolidays = $project->weekly_holidays 
+                    ? explode(',', $project->weekly_holidays) 
+                    : [];
+                
+                $plannedTotalQuantity = 0;
+                foreach ($measurableItems as $item) {
+                    $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
+                    $itemEndDate = $item->end_date ? Carbon::parse($item->end_date) : $projectEndDate;
+                    $dailyPlannedQuantity = $item->estimated_daily_qty ?? 0;
+                    
+                    // Calculate planned_total_quantity until today
+                    if ($todayObj->lt($itemStartDate)) {
+                        $plannedTotalQuantity += 0;
+                    } else {
+                        $workingDaysUntilToday = $this->calculateWorkingDays($itemStartDate, $todayObj, $weeklyHolidays);
+                        $itemPlannedTotal = $dailyPlannedQuantity > 0 
+                            ? min($workingDaysUntilToday * $dailyPlannedQuantity, $item->total_quantity) 
+                            : 0;
+                        $plannedTotalQuantity += $itemPlannedTotal;
+                    }
+                }
+                
+                // Calculate planned progress percentage (planned_total_quantity / total_quantity) * 100
+                $plannedProgress = $totalQuantity > 0 
+                    ? min(100, round(($plannedTotalQuantity / $totalQuantity) * 100, 2)) 
+                    : 0;
+                
                 // Calculate weighted progress (progress * weight)
                 $weight = $subproject->weight ?? 0;
                 $weightedProgress = $progressCapped * ($weight / 100);
                 $weightedProgressUnder100 = $progressUnder100Capped * ($weight / 100);
+                
+                // Calculate weighted planned progress (planned progress * weight)
+                $weightedPlannedProgress = $plannedProgress * ($weight / 100);
                 
                 // Prepare items list with measurable flag
                 $itemsList = $allItems->map(function ($item) {
@@ -1283,6 +1317,8 @@ class ProjectController extends Controller
                     'weighted_progress' => round($weightedProgress, 2),
                     'progress_under_100' => $progressUnder100,
                     'weighted_progress_under_100' => round($weightedProgressUnder100, 2),
+                    'planned_progress' => $plannedProgress,
+                    'weighted_planned_progress' => round($weightedPlannedProgress, 2),
                     'total_quantity' => $totalQuantity,
                     'completed_quantity' => $completedQuantity,
                     'start_date' => $subproject->start_date?->format('Y-m-d'),

@@ -1003,4 +1003,8 @@ return [
     'all_weights_updated_successfully' => 'All weights updated successfully',
     'update_all_weights_description' => 'Modify the weight for each subproject. The total of all weights must equal 100%',
     'scalable_ratio_not_included_above_100' => 'Scalable ratio not included above 100%',
+    
+    // Total Weighted Progress
+    'total_weighted_progress' => 'Total Weighted Progress',
+    'total_weighted_progress_description' => 'Actual: (Sum of completed quantities for measurable items / Sum of total quantities) × 100, then multiplied by each subproject weight. Planned: (Sum of planned quantities for measurable items / Sum of total quantities) × 100, then multiplied by each subproject weight.',
 ];
