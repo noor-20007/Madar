@@ -274,7 +274,7 @@ return;
 
         <div class="container-fluid py-4">
             <div class="row g-4 mb-5 dashboard-component" data-component="statistics-cards">
-                <div class="col-xl-3 col-md-6">
+                <div class="col-xl-4 col-md-6">
                     <div class="stat-card">
                         <div class="d-flex align-items-center">
                             <div class="stat-icon bg-primary bg-opacity-10 text-primary">
@@ -294,55 +294,7 @@ return;
                     </div>
                 </div>
 
-                <div class="col-xl-3 col-md-6">
-                    <div class="stat-card">
-
-                    <div class="row">
-                            <div class="">
-                                <div class="text-center">
-                                    <div class="mb-2">
-                                        <i class="fas fa-chart-pie fa-2x text-primary"></i>
-                                    </div>
-                                    <h4 class="fw-bold mb-1 text-primary">{{ number_format($overallProgress, 1) }}%</h4>
-                                    <small class="text-muted d-block">{{ __('general.overall_progress') }}</small>
-                                </div>
-                            </div>
-                            <div class="">
-                                <div class="text-center">
-                                    <div class="mb-2">
-                                        <i class="fas 
-                                            @if($progressDifference > 0) fa-arrow-up text-success
-                                            @elseif($progressDifference < 0) fa-arrow-down text-danger
-                                            @else fa-equals text-secondary
-                                            @endif fa-2x"></i>
-                                    </div>
-                                    <h4 class="fw-bold mb-1 
-                                        @if($progressDifference > 0) text-success
-                                        @elseif($progressDifference < 0) text-danger
-                                        @else text-secondary
-                                        @endif">
-                                        @if($progressDifference != 0)
-                                            {{ $progressDifference > 0 ? '+' : '' }}{{ number_format($progressDifference, 1) }}%
-                                        @else
-                                            0%
-                                        @endif
-                                    </h4>
-                                    <small class="text-muted d-block">
-                                        @if($progressDifference > 0)
-                                            {{ __('general.ahead_by') }}
-                                        @elseif($progressDifference < 0)
-                                            {{ __('general.behind_by') }}
-                                        @else
-                                            {{ __('general.on_track') }}
-                                        @endif
-                                    </small>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-xl-3 col-md-6">
+                <div class="col-xl-4 col-md-6">
                     <div class="stat-card">
                         <div class="d-flex align-items-center">
                             <div class="stat-icon bg-warning bg-opacity-10 text-warning">
@@ -365,7 +317,7 @@ return;
                     </div>
                 </div>
 
-                <div class="col-xl-3 col-md-6">
+                <div class="col-xl-4 col-md-6">
                     <div class="stat-card">
                         <div class="d-flex align-items-center">
                             <div class="stat-icon bg-info bg-opacity-10 text-info">
@@ -909,6 +861,7 @@ return;
                                     <small class="text-muted d-block"><i class="fas fa-sticky-note me-1"></i>{{ Str::limit($item->notes, 30) }}</small>
                                     @endif
                                 </div>
+                                <br>
                                 <div class="text-end">
                                     <span class="fw-bold text-primary d-block">{{ number_format($completionPercentage, 1) }}%</span>
                                     <span class="badge bg-{{ $itemStatus === 'completed' ? 'success' : ($itemStatus === 'in_progress' ? 'primary' : ($itemStatus === 'delayed' ? 'danger' : 'warning')) }} badge-sm">
@@ -1425,22 +1378,93 @@ return;
                 if (data.success && data.subprojects) {
                     const subprojects = data.subprojects;
                     
-                    // Calculate total weighted progress
+                    // Translation strings
+                    const actualProgressLabel = '{{ __('general.actual_progress') }}';
+                    const plannedProgressLabel = '{{ __('general.planned_progress') }}';
+                    const aheadByLabel = '{{ __('general.ahead_by') }}';
+                    const behindByLabel = '{{ __('general.behind_by') }}';
+                    const onTrackLabel = '{{ __('general.on_track') }}';
+                    
+                    // Calculate total weighted progress (actual)
                     const totalWeightedProgress = subprojects.reduce((sum, sp) => sum + (sp.weighted_progress || 0), 0);
                     const totalProgress = subprojects.reduce((sum, sp) => sum + (sp.progress || 0), 0);
                     
-                    // Calculate total weighted progress excluding items > 100%
+                    // Calculate total weighted progress excluding items > 100% (actual)
                     const totalWeightedProgressUnder100 = subprojects.reduce((sum, sp) => sum + (sp.weighted_progress_under_100 || 0), 0);
                     const totalProgressUnder100 = subprojects.reduce((sum, sp) => sum + (sp.progress_under_100 || 0), 0);
                     
+                    // Calculate total weighted planned progress
+                    const totalWeightedPlannedProgress = subprojects.reduce((sum, sp) => sum + (sp.weighted_planned_progress || 0), 0);
+                    
+                    // Calculate difference for comparison
+                    const progressDifference = totalWeightedProgressUnder100 - totalWeightedPlannedProgress;
+                    const differenceIcon = progressDifference > 0 ? 'fa-arrow-up' : progressDifference < 0 ? 'fa-arrow-down' : 'fa-equals';
+                    const differenceColor = progressDifference > 0 ? 'text-success' : progressDifference < 0 ? 'text-warning' : 'text-white';
+                    
                     displayElement.innerHTML = `
-                        <div>
-                            <div class="mb-2">
-                                <b class="mb-0 fw-bold" style="font-size: 2.5rem;">${totalWeightedProgress.toFixed(2)}%</b>
-                            </div>
-                            <div class="border-top pt-2" style="border-color: rgba(255,255,255,0.3) !important;">
-                                <small class="text-white-50 d-block mb-1">( :: {{ __('general.scalable_ratio_not_included_above_100') }} ::)</small>
-                                <b class="mb-0 fw-bold" style="font-size: 2.5rem;">${totalWeightedProgressUnder100.toFixed(2)}%</b>
+                        <div class="text-center">
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.1); backdrop-filter: blur(10px);">
+                                        <div class="d-flex align-items-center justify-content-between mb-2">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <i class="fas fa-check-circle fa-lg text-success"></i>
+                                                <span class="text-white-50 fw-semibold">${actualProgressLabel}</span>
+                                            </div>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span class="fw-bold text-white" style="font-size: 2rem; text-shadow: 0 2px 4px rgba(0,0,0,0.2);">${totalWeightedProgressUnder100.toFixed(2)}</span>
+                                                <span class="text-white-50" style="font-size: 1.2rem;">%</span>
+                                            </div>
+                                        </div>
+                                        <div class="progress mb-2" style="height: 24px; background-color: rgba(255,255,255,0.15); border-radius: 12px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);">
+                                            <div class="progress-bar bg-success d-flex align-items-center justify-content-end" 
+                                                 role="progressbar" 
+                                                 style="width: ${Math.min(totalWeightedProgressUnder100, 100)}%; border-radius: 12px; transition: width 0.6s ease;" 
+                                                 aria-valuenow="${totalWeightedProgressUnder100}" 
+                                                 aria-valuemin="0" 
+                                                 aria-valuemax="100">
+                                                <span class="text-white fw-bold px-2" style="font-size: 0.75rem;">${Math.min(totalWeightedProgressUnder100, 100).toFixed(1)}%</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-12">
+                                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.1); backdrop-filter: blur(10px);">
+                                        <div class="d-flex align-items-center justify-content-between mb-2">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <i class="fas fa-calendar-check fa-lg text-info"></i>
+                                                <span class="text-white-50 fw-semibold">${plannedProgressLabel}</span>
+                                            </div>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span class="fw-bold text-white" style="font-size: 2rem; text-shadow: 0 2px 4px rgba(0,0,0,0.2);">${totalWeightedPlannedProgress.toFixed(2)}</span>
+                                                <span class="text-white-50" style="font-size: 1.2rem;">%</span>
+                                            </div>
+                                        </div>
+                                        <div class="progress mb-2" style="height: 24px; background-color: rgba(255,255,255,0.15); border-radius: 12px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);">
+                                            <div class="progress-bar bg-info d-flex align-items-center justify-content-end" 
+                                                 role="progressbar" 
+                                                 style="width: ${Math.min(totalWeightedPlannedProgress, 100)}%; border-radius: 12px; transition: width 0.6s ease;" 
+                                                 aria-valuenow="${totalWeightedPlannedProgress}" 
+                                                 aria-valuemin="0" 
+                                                 aria-valuemax="100">
+                                                <span class="text-white fw-bold px-2" style="font-size: 0.75rem;">${Math.min(totalWeightedPlannedProgress, 100).toFixed(1)}%</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-12">
+                                    <div class="p-2 rounded-3 text-center" style="background: rgba(255,255,255,0.08);">
+                                        <div class="d-flex align-items-center justify-content-center gap-2">
+                                            <i class="fas ${differenceIcon} ${differenceColor}"></i>
+                                            <span class="text-white-50 small">
+                                                ${Math.abs(progressDifference).toFixed(2)}% 
+                                                ${progressDifference > 0 ? aheadByLabel : progressDifference < 0 ? behindByLabel : onTrackLabel}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     `;
@@ -1466,16 +1490,6 @@ return;
                 const progressBar = statCard.querySelector('.progress-bar.bg-primary');
                 if (progressBar) {
                     progressBar.style.width = Math.min(progressValue, 100) + '%';
-                }
-            }
-            
-            // Update progress percentage text (the one in overall progress card)
-            const overallProgressCard = document.querySelector('.stat-card .fa-chart-pie');
-            if (overallProgressCard) {
-                const statCard = overallProgressCard.closest('.stat-card');
-                const progressText = statCard.querySelector('h4.fw-bold.mb-1.text-primary');
-                if (progressText) {
-                    progressText.textContent = progressValue.toFixed(1) + '%';
                 }
             }
         }
