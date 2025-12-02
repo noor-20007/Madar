@@ -671,6 +671,13 @@
                         <i class="fas fa-file-alt me-2"></i>
                         {{ __('general.save_as_draft') }}
                     </button>
+
+                    <button type="button"
+                        id="saveAsTemplateBtn"
+                        class="btn btn-info btn-lg">
+                        <i class="fas fa-layer-group me-2"></i>
+                        {{ __('general.save_as_template') }}
+                    </button>
                 </div>
 
                 
@@ -690,5 +697,121 @@
 
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
 
+<!-- Modal for Save as Template -->
+<div class="modal fade" id="saveAsTemplateModal" tabindex="-1" aria-labelledby="saveAsTemplateModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="saveAsTemplateModalLabel">
+                    <i class="fas fa-layer-group me-2"></i>{{ __('general.save_as_template') }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted mb-3">{{ __('general.template_save_info') }}</p>
+                <div class="mb-3">
+                    <label for="templateName" class="form-label">{{ __('general.template_name') }} <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="templateName" required placeholder="{{ __('general.enter_template_name') }}">
+                </div>
+                <div class="mb-3">
+                    <label for="templateDescription" class="form-label">{{ __('general.description') }}</label>
+                    <textarea class="form-control" id="templateDescription" rows="3" placeholder="{{ __('general.enter_template_description') }}"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('general.cancel') }}</button>
+                <button type="button" class="btn btn-primary" id="confirmSaveTemplateBtn">
+                    <i class="fas fa-save me-1"></i>{{ __('general.save_template') }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const saveAsTemplateBtn = document.getElementById('saveAsTemplateBtn');
+    const saveAsTemplateModal = new bootstrap.Modal(document.getElementById('saveAsTemplateModal'));
+    const confirmSaveTemplateBtn = document.getElementById('confirmSaveTemplateBtn');
+    const templateNameInput = document.getElementById('templateName');
+    const templateDescriptionInput = document.getElementById('templateDescription');
+    const projectForm = document.getElementById('projectForm');
+
+    if (saveAsTemplateBtn) {
+        saveAsTemplateBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            // Validate form has items
+            const itemsContainer = document.getElementById('selected-items-container');
+            if (!itemsContainer || itemsContainer.querySelectorAll('tr[data-item-id]').length === 0) {
+                alert('{{ __('general.select_at_least_one_work_item') }}');
+                return;
+            }
+
+            // Reset modal inputs
+            templateNameInput.value = '';
+            templateDescriptionInput.value = '';
+            
+            // Show modal
+            saveAsTemplateModal.show();
+        });
+    }
+
+    if (confirmSaveTemplateBtn) {
+        confirmSaveTemplateBtn.addEventListener('click', function() {
+            const templateName = templateNameInput.value.trim();
+            
+            if (!templateName) {
+                alert('{{ __('general.please_enter_template_name') }}');
+                templateNameInput.focus();
+                return;
+            }
+
+            // Disable button
+            confirmSaveTemplateBtn.disabled = true;
+            confirmSaveTemplateBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>{{ __('general.saving') }}...';
+
+            // Get form data
+            const formData = new FormData(projectForm);
+            
+            // Add template name and description
+            formData.append('name', templateName);
+            formData.append('description', templateDescriptionInput.value.trim());
+            
+            // Remove project-specific fields
+            formData.delete('save_type');
+            formData.delete('save_as_draft');
+            formData.delete('_token');
+            
+            // Send to template store endpoint
+            fetch('{{ route("project-templates.store-from-form") }}', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message || '{{ __('general.template_saved_successfully') }}');
+                    saveAsTemplateModal.hide();
+                } else {
+                    alert(data.message || 'حدث خطأ أثناء حفظ القالب');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('حدث خطأ أثناء حفظ القالب: ' + error.message);
+            })
+            .finally(() => {
+                confirmSaveTemplateBtn.disabled = false;
+                confirmSaveTemplateBtn.innerHTML = '<i class="fas fa-save me-1"></i>{{ __('general.save_template') }}';
+            });
+        });
+    }
+});
+</script>
 
 <script src="{{ asset('js/project-form.js') }}"></script>

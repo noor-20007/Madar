@@ -26,7 +26,18 @@ class ProjectTemplate extends Model
         'daily_work_hours' => 'integer',
     ];
 
+    /**
+     * Get template items from project_items table
+     */
     public function items()
+    {
+        return $this->hasMany(ProjectItem::class, 'project_template_id')->orderBy('item_order');
+    }
+
+    /**
+     * Legacy: Get template items from template_items table (for backward compatibility)
+     */
+    public function legacyItems()
     {
         return $this->hasMany(TemplateItem::class);
     }
@@ -34,5 +45,13 @@ class ProjectTemplate extends Model
     public function projectType()
     {
         return $this->belongsTo(ProjectType::class);
+    }
+
+    /**
+     * Get subprojects relationship (like Project)
+     */
+    public function subprojects()
+    {
+        return $this->hasMany(Subproject::class, 'project_template_id');
     }
 }

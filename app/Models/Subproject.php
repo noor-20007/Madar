@@ -10,6 +10,7 @@ class Subproject extends Model
 {
     protected $fillable = [
         'project_id',
+        'project_template_id', // ✅ للقوالب
         'name',
         'start_date',
         'end_date',
@@ -34,11 +35,20 @@ class Subproject extends Model
     }
 
     /**
-     * Get the project items for the subproject.
+     * Get the project template that owns the subproject.
+     */
+    public function projectTemplate(): BelongsTo
+    {
+        return $this->belongsTo(ProjectTemplate::class);
+    }
+
+    /**
+     * Get the project items for the subproject (only project items, not template items).
      */
     public function projectItems(): HasMany
     {
-        return $this->hasMany(ProjectItem::class, 'subproject_name', 'name');
+        return $this->hasMany(ProjectItem::class, 'subproject_name', 'name')
+                    ->whereNotNull('project_id');
     }
 
     /**

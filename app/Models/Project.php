@@ -102,12 +102,18 @@ class Project extends Model
     /**
      * Calculate overall project progress percentage
      * يحسب نسبة الإنجاز الإجمالية للمشروع بناءً على completed_quantity
+     * ✅ يحسب فقط من البنود القابلة للقياس (is_measurable = true)
      * يتعامل بشكل صحيح مع البنود المكررة (كل بند له project_item_id منفصل)
      */
     public function getOverallProgressAttribute()
     {
-        $totalQuantity = $this->items->sum('total_quantity');
-        $completedQuantity = $this->items->sum('completed_quantity');
+        // ✅ فلترة البنود القابلة للقياس فقط
+        $measurableItems = $this->items->filter(function ($item) {
+            return $item->is_measurable ?? false;
+        });
+
+        $totalQuantity = $measurableItems->sum('total_quantity');
+        $completedQuantity = $measurableItems->sum('completed_quantity');
 
         if ($totalQuantity <= 0) {
             return 0;

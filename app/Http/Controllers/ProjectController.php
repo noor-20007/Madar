@@ -896,8 +896,13 @@ class ProjectController extends Controller
         });
 
         // Calculate overall project progress
-        $totalProjectQuantity = $project->items->sum('total_quantity');
-        $totalCompletedQuantity = $project->items->sum('total_completed');
+        // ✅ يحسب فقط من البنود القابلة للقياس (is_measurable = true)
+        $measurableItems = $project->items->filter(function ($item) {
+            return $item->is_measurable ?? false;
+        });
+        
+        $totalProjectQuantity = $measurableItems->sum('total_quantity');
+        $totalCompletedQuantity = $measurableItems->sum('total_completed');
         $projectProgress = $totalProjectQuantity > 0
             ? min(round(($totalCompletedQuantity / $totalProjectQuantity) * 100, 2), 100)
             : 0;
@@ -1195,18 +1200,80 @@ class ProjectController extends Controller
     public function getSubprojects(Project $project)
     {
         try {
+            // Load project with necessary relationships (including trashed work items)
+            $project->load([
+                'items' => function ($query) {
+                    $query->with(['workItem' => function ($q) {
+                        $q->withTrashed();
+                    }]);
+                },
+                'subprojects'
+            ]);
+            
             // ✅ Get only subprojects that have items
             $subprojects = $this->getSubprojectsWithItems($project)->map(function ($subproject) use ($project) {
-                $items = $project->items->where('subproject_name', $subproject->name);
+                // Get all items for this subproject
+                $allItems = $project->items->where('subproject_name', $subproject->name);
                 
-                // Calculate progress
-                $totalQuantity = $items->sum('total_quantity');
-                $completedQuantity = $items->sum('completed_quantity');
+                // Filter only measurable items for progress calculation
+                $measurableItems = $allItems->filter(function ($item) {
+                    return $item->is_measurable ?? false;
+                });
+                
+                // Calculate progress only for measurable items
+                $totalQuantity = $measurableItems->sum('total_quantity');
+                $completedQuantity = $measurableItems->sum('completed_quantity');
                 $progress = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100, 2) : 0;
+                
+                // Calculate progress with items capped at 100% (if item ratio > 100%, use 100%)
+                $totalQuantityUnder100 = $measurableItems->sum('total_quantity');
+                $completedQuantityUnder100 = $measurableItems->sum(function ($item) {
+                    $itemProgress = ($item->total_quantity ?? 0) > 0 
+                        ? (($item->completed_quantity ?? 0) / $item->total_quantity) * 100 
+                        : 0;
+                    // If progress > 100%, cap completed quantity at total_quantity (which equals 100%)
+                    if ($itemProgress > 100) {
+                        return $item->total_quantity ?? 0;
+                    }
+                    return $item->completed_quantity ?? 0;
+                });
+                
+                $progressUnder100 = $totalQuantityUnder100 > 0 
+                    ? round(($completedQuantityUnder100 / $totalQuantityUnder100) * 100, 2) 
+                    : 0;
+                
+                // Cap progress at 100% for subproject level calculation
+                $progressCapped = $progress > 100 ? 100 : $progress;
+                $progressUnder100Capped = $progressUnder100 > 100 ? 100 : $progressUnder100;
                 
                 // Calculate weighted progress (progress * weight)
                 $weight = $subproject->weight ?? 0;
-                $weightedProgress = $progress * ($weight / 100);
+                $weightedProgress = $progressCapped * ($weight / 100);
+                $weightedProgressUnder100 = $progressUnder100Capped * ($weight / 100);
+                
+                // Prepare items list with measurable flag
+                $itemsList = $allItems->map(function ($item) {
+                    try {
+                        $workItem = $item->workItem;
+                        return [
+                            'id' => $item->id,
+                            'name' => $workItem ? $workItem->name : ($item->item_label ?? 'Unknown Item'),
+                            'is_measurable' => $item->is_measurable ?? false,
+                            'total_quantity' => $item->total_quantity ?? 0,
+                            'completed_quantity' => $item->completed_quantity ?? 0,
+                            'unit' => $workItem ? ($workItem->unit ?? '') : '',
+                            'progress' => ($item->total_quantity ?? 0) > 0 
+                                ? round((($item->completed_quantity ?? 0) / $item->total_quantity) * 100, 2) 
+                                : 0,
+                        ];
+                    } catch (\Exception $e) {
+                        \Log::error('Error processing item in subproject', [
+                            'item_id' => $item->id ?? null,
+                            'error' => $e->getMessage()
+                        ]);
+                        return null;
+                    }
+                })->filter()->values();
                 
                 return [
                     'id' => $subproject->id,
@@ -1214,10 +1281,13 @@ class ProjectController extends Controller
                     'weight' => $weight,
                     'progress' => $progress,
                     'weighted_progress' => round($weightedProgress, 2),
+                    'progress_under_100' => $progressUnder100,
+                    'weighted_progress_under_100' => round($weightedProgressUnder100, 2),
                     'total_quantity' => $totalQuantity,
                     'completed_quantity' => $completedQuantity,
                     'start_date' => $subproject->start_date?->format('Y-m-d'),
                     'end_date' => $subproject->end_date?->format('Y-m-d'),
+                    'items' => $itemsList,
                 ];
             })->values(); // Re-index array after filtering
 
@@ -1226,10 +1296,17 @@ class ProjectController extends Controller
                 'subprojects' => $subprojects,
             ]);
         } catch (\Exception $e) {
+            \Log::error('Error loading subprojects', [
+                'project_id' => $project->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
-            ], 404);
+                'message' => $e->getMessage(),
+                'error' => 'Error loading subprojects: ' . $e->getMessage()
+            ], 500);
         }
     }
 
@@ -1522,6 +1599,50 @@ class ProjectController extends Controller
                 'progress' => $progress,
                 'weighted_progress' => round($weightedProgress, 2),
             ],
+        ]);
+    }
+
+    /**
+     * ✅ تحديث وزن جميع المشاريع الفرعية دفعة واحدة
+     */
+    public function updateAllSubprojectsWeight(Request $request, Project $project)
+    {
+        $request->validate([
+            'weights' => 'required|array',
+            'weights.*' => 'required|numeric|min:0|max:100',
+        ]);
+
+        $weights = $request->weights;
+        $subprojects = $this->getSubprojectsWithItems($project);
+        $updatedCount = 0;
+        $totalWeight = 0;
+
+        // Calculate total weight
+        foreach ($weights as $weight) {
+            $totalWeight += $weight;
+        }
+
+        // Validate total equals 100
+        if (abs($totalWeight - 100) > 0.01) {
+            return response()->json([
+                'success' => false,
+                'message' => __('general.total_weights_must_equal_100') . ': ' . number_format($totalWeight, 2) . '%',
+            ], 422);
+        }
+
+        // Update each subproject weight
+        foreach ($subprojects as $subproject) {
+            if (isset($weights[$subproject->id])) {
+                $subproject->weight = $weights[$subproject->id];
+                $subproject->save();
+                $updatedCount++;
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => __('general.all_weights_updated_successfully') . ' (' . $updatedCount . ' ' . __('general.subprojects') . ')',
+            'updated_count' => $updatedCount,
         ]);
     }
 

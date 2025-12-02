@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TemplateItem extends Model
 {
@@ -20,6 +21,7 @@ class TemplateItem extends Model
         'lag',
         'notes',
         'item_order',
+        'subproject_name', // ✅ مثل ProjectItem
     ];
 
     protected $casts = [
@@ -49,5 +51,23 @@ class TemplateItem extends Model
     public function predecessorWorkItem()
     {
         return $this->belongsTo(WorkItem::class, 'predecessor');
+    }
+
+    /**
+     * Get subproject relationship (like ProjectItem)
+     */
+    public function subproject()
+    {
+        return $this->belongsTo(Subproject::class, 'subproject_name', 'name')
+            ->where('project_template_id', $this->project_template_id);
+    }
+
+    /**
+     * Get template items for the subproject
+     */
+    public function templateItems(): HasMany
+    {
+        return $this->hasMany(TemplateItem::class, 'subproject_name', 'name')
+            ->where('project_template_id', $this->project_template_id);
     }
 }
