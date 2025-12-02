@@ -20,6 +20,10 @@ use Illuminate\Support\Facades\Mail;
 use App\Http\Controllers\RecycleBinController;
 use App\Http\Controllers\DataExportController;
 
+// ✅ Add pattern constraint to prevent non-numeric values from matching project_template parameter
+// This prevents routes like 'store-from-form' from being matched as project_template IDs
+Route::pattern('project_template', '[0-9]+');
+
 Route::get('/projects/drafts', [ProjectController::class, 'drafts'])
     ->name('projects.drafts');
 
@@ -54,12 +58,22 @@ Route::get('/export-sql', [DataExportController::class, 'exportSqlDump'])->name(
 
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-Route::resource('project-templates', ProjectTemplateController::class);
-Route::get('/project-templates/{id}/items', function ($id) {
-    $template = \App\Models\ProjectTemplate::with('items')->findOrFail($id);
-    return response()->json($template->items);
-});
-Route::resource('project_types', ProjectTypeController::class);
+// ✅ IMPORTANT: Place specific routes BEFORE resource routes to avoid route conflicts
+// Save template from form (before creating project) - MUST be before resource route
+// Support both POST and PUT methods to handle form submissions
+Route::match(['POST', 'PUT'], '/project-templates/store-from-form', [ProjectTemplateController::class, 'storeFromForm'])
+    ->name('project-templates.store-from-form')
+    ->middleware('can:projects-save-as-template');
+
+// Save project as template from index - MUST be before resource route
+Route::post('/project-templates/store-from-project', [ProjectTemplateController::class, 'storeFromProject'])
+    ->name('project-templates.store-from-project')
+    ->middleware('can:projects-save-as-template');
+
+// Save project as template (temporarily without middleware for testing)
+Route::post('/projects/{project}/save-as-template', [ProjectController::class, 'saveAsTemplate'])
+    ->name('projects.save-as-template');
+    // ->middleware('can:projects-save-as-template'); // Temporarily disabled for testing
 
 // JSON: جلب بنود القالب للاستخدام في AJAX عند إنشاء مشروع
 Route::get('project-templates/{project_template}/items', [ProjectTemplateController::class, 'items'])
@@ -74,15 +88,13 @@ Route::get('project-templates/{project_template}/debug-predecessors', [ProjectTe
     ->name('project-templates.debug-predecessors')
     ->middleware('can:project-templates-view');
 
-// Save project as template (temporarily without middleware for testing)
-Route::post('/projects/{project}/save-as-template', [ProjectController::class, 'saveAsTemplate'])
-    ->name('projects.save-as-template');
-    // ->middleware('can:projects-save-as-template'); // Temporarily disabled for testing
-
-// Save project as template from index
-Route::post('/project-templates/store-from-project', [ProjectTemplateController::class, 'storeFromProject'])
-    ->name('project-templates.store-from-project')
-    ->middleware('can:projects-save-as-template');
+// Resource routes - MUST be after specific routes
+Route::resource('project-templates', ProjectTemplateController::class);
+Route::get('/project-templates/{id}/items', function ($id) {
+    $template = \App\Models\ProjectTemplate::with('items')->findOrFail($id);
+    return response()->json($template->items);
+});
+Route::resource('project_types', ProjectTypeController::class);
 
 // Copy project
 Route::post('/projects/{project}/copy', [ProjectController::class, 'copy'])
@@ -147,6 +159,8 @@ Route::prefix('projects/{project}')->middleware('auth')->group(function () {
     Route::post('/items', [ProjectItemController::class, 'store'])->name('project-items.store');
     Route::put('/items/{projectItem}', [ProjectItemController::class, 'update'])->name('project-items.update');
     Route::delete('/items/{projectItem}', [ProjectItemController::class, 'destroy'])->name('project-items.destroy');
+    // ✅ تحديث وزن جميع المشاريع الفرعية دفعة واحدة
+    Route::post('/subprojects/update-all-weights', [App\Http\Controllers\ProjectController::class, 'updateAllSubprojectsWeight'])->name('projects.update-all-subprojects-weight');
 });
 
 // صلاحيات الموظفين
@@ -168,6 +182,8 @@ Route::prefix('api')->middleware('auth')->group(function () {
     Route::get('/daily-progress/executed-today', [App\Http\Controllers\DailyProgressController::class, 'executedToday']);
     Route::get('/projects/{project}/subprojects', [App\Http\Controllers\ProjectController::class, 'getSubprojects']);
     Route::post('/projects/{project}/subprojects/{subproject}/update-weight', [App\Http\Controllers\ProjectController::class, 'updateSubprojectWeight'])->name('projects.subprojects.update-weight');
+    // ✅ تحديث وزن جميع المشاريع الفرعية دفعة واحدة (للاستخدام من index.blade.php)
+    Route::post('/projects/{project}/subprojects/update-all-weights', [App\Http\Controllers\ProjectController::class, 'updateAllSubprojectsWeight'])->name('api.projects.subprojects.update-all-weights');
 });
 
 // Activity Log Routes

@@ -26,9 +26,42 @@ class ProjectService
     public function createProject(array $validated): Project
     {
         return DB::transaction(function () use ($validated) {
-            $isDraft = $validated['save_as_draft'] ?? false;
+            // ✅ تحويل save_as_draft إلى boolean بشكل صحيح
+            // save_as_draft قد يكون "1" (string) من النموذج أو true (boolean)
+            $isDraft = isset($validated['save_as_draft']) && 
+                       $validated['save_as_draft'] !== false && 
+                       $validated['save_as_draft'] !== '0' && 
+                       $validated['save_as_draft'] !== 0;
 
-            // إنشاء المشروع
+            // ✅ إذا كان draft، نحفظ فقط الـ items (بدون باقي البيانات)
+            if ($isDraft) {
+                // إنشاء مشروع draft ببيانات أساسية فقط
+                $project = $this->projectRepository->create([
+                    'name' => $validated['name'] ?? 'Draft ' . date('Y-m-d H:i:s'),
+                    'description' => null,
+                    'client_id' => null,
+                    'start_date' => null,
+                    'end_date' => null,
+                    'status' => 'pending',
+                    'working_zone' => null,
+                    'project_type_id' => null,
+                    'working_days' => 6,
+                    'daily_work_hours' => 8,
+                    'weekly_holidays' => '',
+                    'is_draft' => true,
+                ]);
+
+                // إضافة البنود فقط
+                if (!empty($validated['items'])) {
+                    $itemMapping = $this->createProjectItems($project, $validated['items'], $validated);
+                    $this->updateItemPredecessors($validated['items'], $itemMapping);
+                }
+
+                // لا نحفظ الموظفين أو المشاريع الفرعية في حالة draft
+                return $project;
+            }
+
+            // إنشاء المشروع الكامل (غير draft)
             $project = $this->projectRepository->create([
                 'name' => $validated['name'],
                 'description' => $validated['description'] ?? null,
@@ -41,7 +74,7 @@ class ProjectService
                 'working_days' => $validated['working_days'] ?? 6,
                 'daily_work_hours' => $validated['daily_work_hours'] ?? 8,
                 'weekly_holidays' => $validated['weekly_holidays'] ?? '',
-                'is_draft' => $isDraft,
+                'is_draft' => false,
             ]);
 
             // إضافة البنود
@@ -67,9 +100,40 @@ class ProjectService
     public function updateProject(Project $project, array $validated): Project
     {
         return DB::transaction(function () use ($project, $validated) {
-            $isDraft = $validated['save_as_draft'] ?? false;
+            // ✅ تحويل save_as_draft إلى boolean بشكل صحيح
+            // save_as_draft قد يكون "1" (string) من النموذج أو true (boolean)
+            $isDraft = isset($validated['save_as_draft']) && 
+                       $validated['save_as_draft'] !== false && 
+                       $validated['save_as_draft'] !== '0' && 
+                       $validated['save_as_draft'] !== 0;
 
-            // تحديث بيانات المشروع
+            // ✅ إذا كان draft، نحفظ فقط الـ items (بدون تحديث باقي البيانات)
+            if ($isDraft) {
+                // تحديث اسم المشروع فقط إذا كان موجوداً
+                $updateData = [
+                    'is_draft' => true,
+                ];
+                
+                if (isset($validated['name']) && !empty($validated['name'])) {
+                    $updateData['name'] = $validated['name'];
+                }
+                
+                $this->projectRepository->update($project, $updateData);
+
+                // ✅ Smart Sync للبنود: يحافظ على daily_progress
+                if (!empty($validated['items'])) {
+                    $itemMapping = $this->syncProjectItems($project, $validated['items'], $validated);
+                    $this->updateItemPredecessors($validated['items'], $itemMapping);
+                } else {
+                    // إذا لم يتم إرسال بنود، احذف كل البنود القديمة
+                    $this->itemRepository->deleteAllItems($project);
+                }
+
+                // لا نحدث الموظفين أو المشاريع الفرعية في حالة draft
+                return $project->fresh();
+            }
+
+            // تحديث بيانات المشروع الكاملة (غير draft)
             $this->projectRepository->update($project, [
                 'name' => $validated['name'],
                 'description' => $validated['description'] ?? null,
@@ -82,7 +146,7 @@ class ProjectService
                 'working_days' => $validated['working_days'] ?? 6,
                 'daily_work_hours' => $validated['daily_work_hours'] ?? 8,
                 'weekly_holidays' => $validated['weekly_holidays'] ?? '',
-                'is_draft' => $isDraft,
+                'is_draft' => false,
             ]);
 
             // ✅ Smart Sync للبنود: يحافظ على daily_progress
@@ -125,6 +189,36 @@ class ProjectService
         // ✅ احفظ البنود الموجودة قبل أي تعديل
         $existingItemIdsBeforeSync = $project->items()->pluck('id')->toArray();
         Log::info('Existing items before sync', ['ids' => $existingItemIdsBeforeSync]);
+        
+        // ✅ احصل على item_order الأصلي للبنود الموجودة
+        $existingItemsOrder = [];
+        if (!empty($existingItemIdsBeforeSync)) {
+            $existingItemsOrder = ProjectItem::whereIn('id', $existingItemIdsBeforeSync)
+                ->pluck('item_order', 'id')
+                ->toArray();
+        }
+        
+        // ✅ رتب البنود حسب item_order الأصلي (للبنود الموجودة) ثم البنود الجديدة
+        if (!empty($existingItemsOrder)) {
+            uasort($items, function($a, $b) use ($existingItemsOrder) {
+                $aId = !empty($a['id']) && is_numeric($a['id']) && $a['id'] !== 'NEW' ? (int)$a['id'] : null;
+                $bId = !empty($b['id']) && is_numeric($b['id']) && $b['id'] !== 'NEW' ? (int)$b['id'] : null;
+                
+                $aOrder = $aId && isset($existingItemsOrder[$aId]) ? $existingItemsOrder[$aId] : PHP_INT_MAX;
+                $bOrder = $bId && isset($existingItemsOrder[$bId]) ? $existingItemsOrder[$bId] : PHP_INT_MAX;
+                
+                return $aOrder <=> $bOrder;
+            });
+        }
+        
+        Log::info('Items sorted by original item_order', ['sorted_items' => array_map(function($item) use ($existingItemsOrder) {
+            $itemId = !empty($item['id']) && is_numeric($item['id']) && $item['id'] !== 'NEW' ? (int)$item['id'] : null;
+            $originalOrder = $itemId && isset($existingItemsOrder[$itemId]) ? $existingItemsOrder[$itemId] : 'NEW';
+            return [
+                'id' => $item['id'] ?? 'NEW',
+                'original_order' => $originalOrder
+            ];
+        }, $items)]);
         
         $itemMapping = [];
         $order = 0;
@@ -488,7 +582,8 @@ class ProjectService
     public function copyProject(Project $project, string $newName): Project
     {
         return DB::transaction(function () use ($project, $newName) {
-            $project->load(['items', 'employees']);
+            // ✅ تحميل جميع العلاقات المطلوبة
+            $project->load(['items', 'employees', 'subprojects']);
 
             $newProject = $this->projectRepository->create([
                 'name' => $newName,
@@ -505,31 +600,64 @@ class ProjectService
                 'is_draft' => true
             ]);
 
-            // Copy items
+            // ✅ نسخ البنود مع إنشاء mapping للعلاقات (predecessor)
+            $itemMapping = []; // [old_item_id => new_item_id]
+            
             if ($project->items && $project->items->count() > 0) {
-                foreach ($project->items as $item) {
-                    $this->itemRepository->createItem($newProject, [
+                // ترتيب البنود حسب item_order للحفاظ على الترتيب
+                $sortedItems = $project->items->sortBy('item_order');
+                
+                foreach ($sortedItems as $item) {
+                    $newItem = $this->itemRepository->createItem($newProject, [
                         'work_item_id' => $item->work_item_id,
                         'total_quantity' => $item->total_quantity ?? 0,
                         'estimated_daily_qty' => $item->estimated_daily_qty ?? 0,
+                        'duration' => $item->duration ?? 0, // ✅ نسخ duration
                         'completed_quantity' => 0,
                         'remaining_quantity' => $item->total_quantity ?? 0,
-                        'predecessor' => $item->predecessor,
+                        'predecessor' => null, // ✅ سيتم تحديثه لاحقًا بعد إنشاء جميع البنود
                         'dependency_type' => $item->dependency_type ?? 'end_to_start',
                         'lag' => $item->lag ?? 0,
                         'notes' => $item->notes,
                         'is_measurable' => $item->is_measurable ?? false,
                         'item_order' => $item->item_order ?? 0,
+                        'subproject_name' => $item->subproject_name, // ✅ نسخ subproject_name
                         'start_date' => $item->start_date,
                         'end_date' => $item->end_date,
                         'planned_end_date' => $item->planned_end_date
                     ]);
+                    
+                    // ✅ حفظ mapping للعلاقات
+                    $itemMapping[$item->id] = $newItem->id;
+                }
+                
+                // ✅ تحديث العلاقات (predecessor) للبنود الجديدة
+                foreach ($sortedItems as $oldItem) {
+                    if ($oldItem->predecessor && isset($itemMapping[$oldItem->id]) && isset($itemMapping[$oldItem->predecessor])) {
+                        $newItemId = $itemMapping[$oldItem->id];
+                        $newPredecessorId = $itemMapping[$oldItem->predecessor];
+                        $this->itemRepository->updateItemPredecessor($newItemId, $newPredecessorId);
+                    }
                 }
             }
 
-            // Copy employees
+            // ✅ نسخ الموظفين
             if ($project->employees && $project->employees->count() > 0) {
                 $this->projectRepository->syncEmployees($newProject, $project->employees->pluck('id')->toArray());
+            }
+
+            // ✅ نسخ المشاريع الفرعية
+            if ($project->subprojects && $project->subprojects->count() > 0) {
+                foreach ($project->subprojects as $subproject) {
+                    Subproject::create([
+                        'project_id' => $newProject->id,
+                        'name' => $subproject->name,
+                        'start_date' => $subproject->start_date,
+                        'end_date' => $subproject->end_date,
+                        'total_quantity' => $subproject->total_quantity ?? 0,
+                        'unit' => $subproject->unit,
+                    ]);
+                }
             }
 
             return $newProject;

@@ -8,6 +8,7 @@ class ProjectItem extends Model
 {
     protected $fillable = [
         'project_id',
+        'project_template_id',
         'work_item_id',
         'item_label',
         'total_quantity',
@@ -32,6 +33,11 @@ class ProjectItem extends Model
     public function project()
     {
         return $this->belongsTo(Project::class);
+    }
+
+    public function projectTemplate()
+    {
+        return $this->belongsTo(ProjectTemplate::class);
     }
 
     public function workItem()
@@ -142,6 +148,22 @@ class ProjectItem extends Model
     public function scopeWithNotes($query)
     {
         return $query->whereNotNull('notes');
+    }
+
+    /**
+     * Scope for project items only (not template items)
+     */
+    public function scopeForProjects($query)
+    {
+        return $query->whereNotNull('project_id');
+    }
+
+    /**
+     * Scope for template items only
+     */
+    public function scopeForTemplates($query)
+    {
+        return $query->whereNotNull('project_template_id');
     }
 
     /**

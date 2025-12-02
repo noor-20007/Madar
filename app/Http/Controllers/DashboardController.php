@@ -211,9 +211,10 @@ private function getProjectStatusData($query = null)
 }
     private function calculateOverallProgress()
     {
-        $totalQuantity = ProjectItem::sum('total_quantity');
+        // ✅ فقط project items (ليس template items)
+        $totalQuantity = ProjectItem::whereNotNull('project_id')->sum('total_quantity');
         // استخدام completed_quantity المخزن بدلاً من إعادة الحساب من daily_progress
-        $completedQuantity = ProjectItem::sum('completed_quantity');
+        $completedQuantity = ProjectItem::whereNotNull('project_id')->sum('completed_quantity');
 
         return $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100) : 0;
     }

@@ -42,10 +42,10 @@ class WorkItem extends Model
         return $this->hasMany(WorkItem::class, 'predecessor_id', 'id');
     }
 
-    // العلاقة مع ProjectItem (بنود المشروع)
+    // العلاقة مع ProjectItem (بنود المشروع فقط - ليس template items)
     public function projectItems(): HasMany
     {
-        return $this->hasMany(ProjectItem::class);
+        return $this->hasMany(ProjectItem::class)->whereNotNull('project_id');
     }
 
     // العلاقة مع TemplateItem (بنود التيمبليت)

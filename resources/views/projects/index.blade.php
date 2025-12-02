@@ -1040,11 +1040,18 @@
             fetch(`/api/projects/${projectId}/subprojects`, {
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
                 }
             })
-            .then(response => response.json())
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
             .then(data => {
+                console.log('Subprojects data received:', data);
                 if (data.success && data.subprojects) {
                     renderSubprojects(data.subprojects);
                 } else {
@@ -1052,8 +1059,9 @@
                 }
             })
             .catch(error => {
-                console.error('Error:', error);
-                content.innerHTML = '<div class="alert alert-danger text-center">{{ __('general.error_loading_subprojects') }}</div>';
+                console.error('Error loading subprojects:', error);
+                console.error('Error details:', error.message);
+                content.innerHTML = '<div class="alert alert-danger text-center">{{ __('general.error_loading_subprojects') }}<br><small>' + error.message + '</small></div>';
             });
         }
         
@@ -1070,6 +1078,10 @@
             const totalWeightedProgress = subprojects.reduce((sum, sp) => sum + (sp.weighted_progress || 0), 0);
             const totalProgress = subprojects.reduce((sum, sp) => sum + (sp.progress || 0), 0);
             
+            // Calculate total weighted progress excluding items > 100%
+            const totalWeightedProgressUnder100 = subprojects.reduce((sum, sp) => sum + (sp.weighted_progress_under_100 || 0), 0);
+            const totalProgressUnder100 = subprojects.reduce((sum, sp) => sum + (sp.progress_under_100 || 0), 0);
+            
             let html = `
                 <div class="row g-4 mb-4">
                     <div class="col-12">
@@ -1080,10 +1092,24 @@
                                         <h5 class="mb-1"><i class="fas fa-chart-line me-2"></i>{{ __('general.total_weighted_progress') }}</h5>
                                         <p class="mb-0 text-white-50">{{ __('general.total_weighted_progress_description') }}</p>
                                     </div>
-                                    <div class="text-end ">
-                                        <b class="mb-0 fw-bold " >${totalProgress.toFixed(2)}%</b>
-                                        from
-                                        <b class="mb-0 fw-bold" style="font-size: 2rem;">${totalWeightedProgress.toFixed(2)}%</b>
+                                    <div class="text-end d-flex align-items-center gap-3">
+                                        <div>
+                                            <div class="mb-2">
+                                                <b class="mb-0 fw-bold" >${totalProgress.toFixed(2)}%</b>/
+                                                <b class="mb-0 fw-bold" style="">${totalWeightedProgress.toFixed(2)}%</b>
+                                            </div>
+                                            <div class="border-top pt-2" style="border-color: rgba(255,255,255,0.3) !important;">
+                                                <small class="text-white-50 d-block mb-1">( :: {{ __('general.scalable_ratio_not_included_above_100') }} ::)</small>
+                                                <b class="mb-0 fw-bold">${totalProgressUnder100.toFixed(2)}%</b>/
+                                                <b class="mb-0 fw-bold" style="font-size: 2.5rem;">${totalWeightedProgressUnder100.toFixed(2)}%</b>
+                                            </div>
+                                        </div>
+                                        <button type="button" 
+                                                class="btn btn-light btn-sm update-all-weights-btn"
+                                                style="border-radius: 10px; font-weight: 600; white-space: nowrap;"
+                                                onclick="updateAllSubprojectsWeights()">
+                                            <i class="fas fa-save me-1"></i>{{ __('general.update_all_weights') }}
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -1095,13 +1121,20 @@
             
             subprojects.forEach(subproject => {
                 const progress = subproject.progress || 0;
+                const progressUnder100 = subproject.progress_under_100 || 0;
                 const weight = subproject.weight || 0;
                 const weightedProgress = subproject.weighted_progress || 0;
+                const weightedProgressUnder100 = subproject.weighted_progress_under_100 || 0;
                 
                 let progressColor = 'bg-danger';
                 if (progress >= 75) progressColor = 'bg-success';
                 else if (progress >= 50) progressColor = 'bg-info';
                 else if (progress >= 25) progressColor = 'bg-warning';
+                
+                let progressUnder100Color = 'bg-danger';
+                if (progressUnder100 >= 75) progressUnder100Color = 'bg-success';
+                else if (progressUnder100 >= 50) progressUnder100Color = 'bg-info';
+                else if (progressUnder100 >= 25) progressUnder100Color = 'bg-warning';
                 
                 html += `
                     <div class="col-md-6">
@@ -1117,27 +1150,19 @@
                             <div class="card-body p-4">
                                 
                                 <div class="mb-3">
-                            
-                                         <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
                                         <span class="text-muted small">
                                             <i class="fas fa-tasks me-1"></i>{{ __(' progress') }}
                                         </span>
-                                        <span class="fw-bold">${progress.toFixed(2)}%</span>
-                                    </div>
-                                        <div class="fw-bold text-primary" style="font-size: 1.1rem;">
-                                                ${weightedProgress.toFixed(2)}%
-                                            </div>
-                                     
-                                            
-                                    <div class="progress" style="height: 12px; border-radius: 10px;">
-                                        <div class="progress-bar ${progressColor}" 
-                                             role="progressbar" 
-                                             style="width: ${progress}%" 
-                                             aria-valuenow="${progress}" 
-                                             aria-valuemin="0" 
-                                             aria-valuemax="100">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="text-muted small">${progress.toFixed(2)}%</span>
+                                            ${progressUnder100 !== progress ? `
+                                                <span class="fw-bold ">(${progressUnder100.toFixed(2)}%)</span>
+                                            ` : ''}
                                         </div>
                                     </div>
+                                
+                                  
                                 </div>
                                 
                                 
@@ -1189,16 +1214,108 @@
                                     </div>
                                 </div>
                                 
-                                
-                                <div class="mt-3">
-                                    <button type="button" 
-                                            class="btn btn-primary btn-sm w-100 update-weight-btn"
-                                            data-subproject-id="${subproject.id}"
-                                            style="border-radius: 10px; font-weight: 600;"
-                                            onclick="updateSubprojectWeight(${subproject.id}, ${subproject.id})">
-                                        <i class="fas fa-save me-1"></i>{{ __('general.update_weight') }}
-                                    </button>
+                                ${subproject.items && subproject.items.length > 0 ? `
+                                <div class="mt-4 border-top pt-3">
+                                    ${(() => {
+                                        // Separate measurable and non-measurable items
+                                        const measurableItems = subproject.items.filter(item => item.is_measurable ?? false);
+                                        const nonMeasurableItems = subproject.items.filter(item => !(item.is_measurable ?? false));
+                                        const totalItems = subproject.items.length;
+                                        
+                                        const accordionId = `itemsAccordion_${subproject.id}`;
+                                        
+                                        return `
+                                            <div class="accordion" id="${accordionId}">
+                                                <div class="accordion-item" style="border-radius: 10px; border: 1px solid #e9ecef;">
+                                                    <h2 class="accordion-header" id="heading_${accordionId}">
+                                                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_${accordionId}" aria-expanded="false" aria-controls="collapse_${accordionId}" style="border-radius: 10px;">
+                                                            <i class="fas fa-list-ul me-2 text-primary"></i>
+                                                            <span class="fw-semibold">{{ __('general.items') }}</span>
+                                                            <span class="badge bg-primary ms-2">${totalItems}</span>
+                                                            ${measurableItems.length > 0 && nonMeasurableItems.length > 0 ? `
+                                                                <span class="badge bg-success ms-2">${measurableItems.length} {{ __('general.measurable') }}</span>
+                                                                <span class="badge bg-secondary ms-2">${nonMeasurableItems.length} {{ __('general.not_measurable') }}</span>
+                                                            ` : ''}
+                                                        </button>
+                                                    </h2>
+                                                    <div id="collapse_${accordionId}" class="accordion-collapse collapse" aria-labelledby="heading_${accordionId}" data-bs-parent="#${accordionId}">
+                                                        <div class="accordion-body p-3">
+                                                            ${measurableItems.length > 0 ? `
+                                                                <div class="mb-3">
+                                                                    ${nonMeasurableItems.length > 0 ? `<h6 class="mb-2 text-success"><i class="fas fa-check-circle me-1"></i>{{ __('general.measurable_items') }}</h6>` : ''}
+                                                                    <div class="list-group" style="border-radius: 10px;">
+                                                                        ${measurableItems.map(item => {
+                                                                            const itemProgress = parseFloat(item.progress || 0);
+                                                                            const progressColor = itemProgress >= 75 ? 'success' : 
+                                                                                                  itemProgress >= 50 ? 'info' : 
+                                                                                                  itemProgress >= 25 ? 'warning' : 'danger';
+                                                                            
+                                                                            return `
+                                                                                <div class="list-group-item" style="border-radius: 8px; margin-bottom: 8px; border: 1px solid #e9ecef;">
+                                                                                    <div class="d-flex justify-content-between align-items-start">
+                                                                                        <div class="flex-grow-1">
+                                                                                            <div class="d-flex align-items-center mb-1">
+                                                                                                <span class="fw-semibold">${item.name}</span>
+                                                                                            </div>
+                                                                                            <div class="small text-muted mb-2">
+                                                                                                <span>{{ __('general.completed') }}: ${parseFloat(item.completed_quantity || 0).toFixed(2)} / ${parseFloat(item.total_quantity || 0).toFixed(2)} ${item.unit}</span>
+                                                                                            </div>
+                                                                                            <div class="progress" style="height: 6px; border-radius: 5px;">
+                                                                                                <div class="progress-bar bg-${progressColor}" 
+                                                                                                     role="progressbar" 
+                                                                                                     style="width: ${itemProgress}%" 
+                                                                                                     aria-valuenow="${itemProgress}" 
+                                                                                                     aria-valuemin="0" 
+                                                                                                     aria-valuemax="100">
+                                                                                                </div>
+                                                                                            </div>
+                                                                                        </div>
+                                                                                        <div class="text-end ms-2">
+                                                                                            <span class="badge bg-${progressColor}">${itemProgress.toFixed(1)}%</span>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+                                                                            `;
+                                                                        }).join('')}
+                                                                    </div>
+                                                                </div>
+                                                            ` : ''}
+                                                            
+                                                            ${nonMeasurableItems.length > 0 ? `
+                                                                <div>
+                                                                    ${measurableItems.length > 0 ? `<h6 class="mb-2 text-secondary"><i class="fas fa-info-circle me-1"></i>{{ __('general.non_measurable_items') }}</h6>` : ''}
+                                                                    <div class="list-group" style="border-radius: 10px;">
+                                                                        ${nonMeasurableItems.map(item => {
+                                                                            return `
+                                                                                <div class="list-group-item bg-light" style="border-radius: 8px; margin-bottom: 8px; border: 1px solid #e9ecef;">
+                                                                                    <div class="d-flex justify-content-between align-items-start">
+                                                                                        <div class="flex-grow-1">
+                                                                                            <div class="d-flex align-items-center mb-1">
+                                                                                                <span class="fw-semibold">${item.name}</span>
+                                                                                                <span class="badge bg-secondary ms-2" style="">
+                                                                                                    <i class="fas fa-info-circle me-1"></i>{{ __('general.not_measurable') }}
+                                                                                                </span>
+                                                                                            </div>
+                                                                                            <div class="small text-muted">
+                                                                                                <i class="fas fa-exclamation-triangle me-1 text-warning"></i>
+                                                                                                {{ __('general.not_included_in_progress_calculation') }}
+                                                                                            </div>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+                                                                            `;
+                                                                        }).join('')}
+                                                                    </div>
+                                                                </div>
+                                                            ` : ''}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        `;
+                                    })()}
                                 </div>
+                                ` : ''}
                             </div>
                         </div>
                     </div>
@@ -1289,10 +1406,166 @@
             });
         }
         
-        // Make function globally available
+        // Update all subprojects weights
+        function updateAllSubprojectsWeights() {
+            if (!currentProjectId) {
+                alert('{{ __('general.error_occurred') }}');
+                return;
+            }
+            
+            // Get all weight inputs
+            const allWeightInputs = document.querySelectorAll('.weight-input');
+            const weights = {};
+            let totalWeight = 0;
+            
+            // Collect all weights
+            allWeightInputs.forEach(input => {
+                const subprojectId = input.getAttribute('data-subproject-id');
+                const weight = parseFloat(input.value) || 0;
+                if (subprojectId) {
+                    weights[subprojectId] = weight;
+                    totalWeight += weight;
+                }
+            });
+            
+            // Validate total equals 100
+            if (Math.abs(totalWeight - 100) > 0.01) {
+                alert('{{ __('general.total_weights_must_equal_100') }}: ' + totalWeight.toFixed(2) + '%');
+                return;
+            }
+            
+            // Get button and show loading
+            const btn = document.querySelector('.update-all-weights-btn');
+            if (!btn) return;
+            
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>{{ __('general.updating') }}...';
+            btn.disabled = true;
+            
+            // Send request
+            fetch(`/api/projects/${currentProjectId}/subprojects/update-all-weights`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ weights: weights })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Reset all input borders
+                    allWeightInputs.forEach(input => {
+                        input.style.borderColor = '#e9ecef';
+                    });
+                    
+                    // Show success message
+                    const content = document.getElementById('subprojectsContent');
+                    const alert = document.createElement('div');
+                    alert.className = 'alert alert-success alert-dismissible fade show';
+                    alert.style.borderRadius = '10px';
+                    alert.style.marginBottom = '1rem';
+                    const successMsg = data.message || '{{ __('general.all_weights_updated_successfully') }}';
+                    alert.innerHTML = '<i class="fas fa-check-circle me-2"></i>' + successMsg + '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+                    content.insertBefore(alert, content.firstChild);
+                    
+                    setTimeout(() => {
+                        alert.remove();
+                    }, 3000);
+                    
+                    // Reload subprojects to update weighted progress
+                    loadSubprojects(currentProjectId);
+                } else {
+                    alert(data.message || '{{ __('general.error_occurred') }}');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('{{ __('general.error_occurred') }}');
+            })
+            .finally(() => {
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
+            });
+        }
+        
+        // Make functions globally available
         window.updateSubprojectWeight = updateSubprojectWeight;
+        window.updateAllSubprojectsWeights = updateAllSubprojectsWeights;
+        
+        // Update project progress bars with totalWeightedProgressUnder100
+        function updateProjectProgressBars() {
+            document.querySelectorAll('.project-card').forEach(card => {
+                const projectId = card.getAttribute('data-project-id');
+                if (!projectId) return;
+                
+                // Check if project has subprojects
+                const subprojectsCount = parseInt(card.getAttribute('data-project-subprojects-count') || '0');
+                if (subprojectsCount === 0) return;
+                
+                fetch(`/api/projects/${projectId}/subprojects`, {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success && data.subprojects) {
+                        const subprojects = data.subprojects;
+                        
+                        // Calculate total weighted progress excluding items > 100%
+                        const totalWeightedProgressUnder100 = subprojects.reduce((sum, sp) => sum + (sp.weighted_progress_under_100 || 0), 0);
+                        
+                        // Update progress percentage text
+                        const progressText = card.querySelector('.fw-bold[style*="background: linear-gradient"]');
+                        if (progressText) {
+                            progressText.textContent = totalWeightedProgressUnder100.toFixed(1) + '%';
+                        }
+                        
+                        // Update progress bar
+                        const progressBar = card.querySelector('.progress-bar[role="progressbar"]');
+                        if (progressBar) {
+                            const progressValue = Math.min(totalWeightedProgressUnder100, 100);
+                            progressBar.style.width = progressValue + '%';
+                            progressBar.setAttribute('aria-valuenow', progressValue);
+                            
+                            // Update progress bar color based on new value
+                            progressBar.className = 'progress-bar ' + 
+                                (progressValue >= 75 ? 'bg-success' :
+                                 progressValue >= 50 ? 'bg-info' :
+                                 progressValue >= 25 ? 'bg-warning' : 'bg-danger');
+                            
+                            // Update gradient background
+                            const gradientColors = 
+                                progressValue >= 75 ? '#28a745, #20c997' :
+                                progressValue >= 50 ? '#17a2b8, #138496' :
+                                progressValue >= 25 ? '#ffc107, #ffb300' : '#dc3545, #c82333';
+                            
+                            progressBar.style.background = `linear-gradient(90deg, ${gradientColors})`;
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error(`Error loading progress for project ${projectId}:`, error);
+                });
+            });
+        }
+        
+        // Update progress bars on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            updateProjectProgressBars();
+        });
     </script>
 
     
     <script src="{{ asset('js/projects-filter.js') }}"></script>
 @endsection
+

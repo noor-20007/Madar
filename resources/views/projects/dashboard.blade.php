@@ -296,67 +296,48 @@ return;
 
                 <div class="col-xl-3 col-md-6">
                     <div class="stat-card">
-                        <div class="d-flex align-items-center">
-                            <div class="stat-icon bg-success bg-opacity-10 text-success">
-                                <i class="fas fa-chart-pie"></i>
-                            </div>
-                            <div class="ms-3">
-                                <h3 class="fw-bold mb-0">{{ number_format($overallProgress, 1) }}%</h3>
-                                <p class="text-muted mb-0">{{ __('general.overall_progress') }}</p>
-                                <small class="text-muted d-block">
-                                    <i class="fas fa-calendar me-1"></i>{{ $today->format('d/m/Y') }}
-                                </small>
-                            </div>
-                        </div>
-                        <div class="mt-3">
-                            <div class="mb-2">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <small class="text-muted">
-                                        <i class="fas fa-check-circle me-1 text-success"></i>{{ __('general.actual_progress') }}
-                                    </small>
-                                    <small class="fw-bold text-success">{{ number_format($actualProgressUntilToday, 1) }}%</small>
-                                </div>
-                                <div class="progress" style="height: 8px; border-radius: 8px;">
-                                    <div class="progress-bar bg-success" 
-                                         style="width: {{ min($actualProgressUntilToday, 100) }}%"
-                                         role="progressbar">
+
+                    <div class="row">
+                            <div class="">
+                                <div class="text-center">
+                                    <div class="mb-2">
+                                        <i class="fas fa-chart-pie fa-2x text-primary"></i>
                                     </div>
+                                    <h4 class="fw-bold mb-1 text-primary">{{ number_format($overallProgress, 1) }}%</h4>
+                                    <small class="text-muted d-block">{{ __('general.overall_progress') }}</small>
                                 </div>
                             </div>
-                            <div>
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <small class="text-muted">
-                                        <i class="fas fa-calendar-check me-1 text-info"></i>{{ __('general.planned_progress') }}
-                                    </small>
-                                    <small class="fw-bold text-info">{{ number_format($plannedProgressUntilToday, 1) }}%</small>
-                                </div>
-                                <div class="progress" style="height: 8px; border-radius: 8px;">
-                                    <div class="progress-bar bg-info" 
-                                         style="width: {{ min($plannedProgressUntilToday, 100) }}%"
-                                         role="progressbar">
+                            <div class="">
+                                <div class="text-center">
+                                    <div class="mb-2">
+                                        <i class="fas 
+                                            @if($progressDifference > 0) fa-arrow-up text-success
+                                            @elseif($progressDifference < 0) fa-arrow-down text-danger
+                                            @else fa-equals text-secondary
+                                            @endif fa-2x"></i>
                                     </div>
+                                    <h4 class="fw-bold mb-1 
+                                        @if($progressDifference > 0) text-success
+                                        @elseif($progressDifference < 0) text-danger
+                                        @else text-secondary
+                                        @endif">
+                                        @if($progressDifference != 0)
+                                            {{ $progressDifference > 0 ? '+' : '' }}{{ number_format($progressDifference, 1) }}%
+                                        @else
+                                            0%
+                                        @endif
+                                    </h4>
+                                    <small class="text-muted d-block">
+                                        @if($progressDifference > 0)
+                                            {{ __('general.ahead_by') }}
+                                        @elseif($progressDifference < 0)
+                                            {{ __('general.behind_by') }}
+                                        @else
+                                            {{ __('general.on_track') }}
+                                        @endif
+                                    </small>
                                 </div>
                             </div>
-                            @if($progressDifference != 0)
-                            <div class="mt-2 text-center">
-                                <small class="badge 
-                                    @if($progressDifference > 0) bg-success
-                                    @else bg-danger
-                                    @endif">
-                                    @if($progressDifference > 0)
-                                        <i class="fas fa-arrow-up me-1"></i>{{ __('general.ahead_by') }} {{ number_format(abs($progressDifference), 1) }}%
-                                    @else
-                                        <i class="fas fa-arrow-down me-1"></i>{{ __('general.behind_by') }} {{ number_format(abs($progressDifference), 1) }}%
-                                    @endif
-                                </small>
-                            </div>
-                            @else
-                            <div class="mt-2 text-center">
-                                <small class="badge bg-secondary">
-                                    <i class="fas fa-equals me-1"></i>{{ __('general.on_track') }}
-                                </small>
-                            </div>
-                            @endif
                         </div>
                     </div>
                 </div>
@@ -403,6 +384,33 @@ return;
                     </div>
                 </div>
             </div>
+
+        <!-- Total Weighted Progress Section -->
+        @if($project->subprojects->count() > 0)
+        <div class="row g-4 mb-5 dashboard-component" data-component="total-weighted-progress">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm" style="border-radius: 15px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <div class="card-body text-white p-4">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="mb-1"><i class="fas fa-chart-line me-2"></i>{{ __('general.total_weighted_progress') }}</h5>
+                                <p class="mb-0 text-white-50">{{ __('general.total_weighted_progress_description') }}</p>
+                            </div>
+                            <div class="text-end d-flex align-items-center gap-3">
+                                <div id="totalWeightedProgressDisplay">
+                                    <div class="text-center">
+                                        <div class="spinner-border spinner-border-sm text-white" role="status">
+                                            <span class="visually-hidden">{{ __('general.loading') }}...</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        @endif
 
             <div class="row g-4 mb-5 dashboard-component" data-component="client-employees-info">
                 <div class="col-lg-6">
@@ -628,9 +636,14 @@ return;
                         <h4 class="gradient-text fw-bold mb-0">
                             <i class="fas fa-sitemap me-2"></i>{{ __('general.hierarchical_view') }}
                         </h4>
-                        <div>
+                        <div class="d-flex gap-2 align-items-center">
                             <input type="text" id="searchItems" class="form-control form-control-sm d-inline-block" style="width: 200px;" placeholder="{{ __('general.search') }}...">
                             <span class="badge bg-primary ms-2">{{ $totalItems }} {{ __('general.items') }}</span>
+                            @if($project->subprojects->count() > 0)
+                            <button type="button" class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#updateAllWeightsModal">
+                                <i class="fas fa-balance-scale me-1"></i>{{ __('general.update_all_weights') }}
+                            </button>
+                            @endif
                         </div>
                     </div>
 
@@ -1143,6 +1156,14 @@ return;
                     </div>
                     <div class="col-md-6 mb-3">
                         <div class="form-check">
+                            <input class="form-check-input component-checkbox" type="checkbox" value="total-weighted-progress" id="check-total-weighted-progress" checked>
+                            <label class="form-check-label" for="check-total-weighted-progress">
+                                <i class="fas fa-chart-line me-2"></i>{{ __('general.total_weighted_progress') }}
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="form-check">
                             <input class="form-check-input component-checkbox" type="checkbox" value="subprojects-chart" id="check-subprojects-chart" checked>
                             <label class="form-check-label" for="check-subprojects-chart">
                                 <i class="fas fa-sitemap me-2"></i>{{ __('general.subprojects_progress') }}
@@ -1381,6 +1402,144 @@ return;
             }
         });
 
+        // Load and display total weighted progress
+        @if($project->subprojects->count() > 0)
+        function loadTotalWeightedProgress() {
+            const displayElement = document.getElementById('totalWeightedProgressDisplay');
+            if (!displayElement) return;
+
+            fetch(`/api/projects/{{ $project->id }}/subprojects`, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success && data.subprojects) {
+                    const subprojects = data.subprojects;
+                    
+                    // Calculate total weighted progress
+                    const totalWeightedProgress = subprojects.reduce((sum, sp) => sum + (sp.weighted_progress || 0), 0);
+                    const totalProgress = subprojects.reduce((sum, sp) => sum + (sp.progress || 0), 0);
+                    
+                    // Calculate total weighted progress excluding items > 100%
+                    const totalWeightedProgressUnder100 = subprojects.reduce((sum, sp) => sum + (sp.weighted_progress_under_100 || 0), 0);
+                    const totalProgressUnder100 = subprojects.reduce((sum, sp) => sum + (sp.progress_under_100 || 0), 0);
+                    
+                    displayElement.innerHTML = `
+                        <div>
+                            <div class="mb-2">
+                                <b class="mb-0 fw-bold" style="font-size: 2.5rem;">${totalWeightedProgress.toFixed(2)}%</b>
+                            </div>
+                            <div class="border-top pt-2" style="border-color: rgba(255,255,255,0.3) !important;">
+                                <small class="text-white-50 d-block mb-1">( :: {{ __('general.scalable_ratio_not_included_above_100') }} ::)</small>
+                                <b class="mb-0 fw-bold" style="font-size: 2.5rem;">${totalWeightedProgressUnder100.toFixed(2)}%</b>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Update project progress bar with totalWeightedProgressUnder100
+                    updateProjectProgressBar(totalWeightedProgressUnder100);
+                } else {
+                    displayElement.innerHTML = '<div class="text-white-50">{{ __('general.no_subprojects_found') }}</div>';
+                }
+            })
+            .catch(error => {
+                console.error('Error loading total weighted progress:', error);
+                displayElement.innerHTML = '<div class="text-white-50">{{ __('general.error_loading_data') }}</div>';
+            });
+        }
+        
+        // Function to update project progress bar
+        function updateProjectProgressBar(progressValue) {
+            // Update progress bar width (the one under work items card)
+            const workItemsCard = document.querySelector('.stat-card .fa-tasks');
+            if (workItemsCard) {
+                const statCard = workItemsCard.closest('.stat-card');
+                const progressBar = statCard.querySelector('.progress-bar.bg-primary');
+                if (progressBar) {
+                    progressBar.style.width = Math.min(progressValue, 100) + '%';
+                }
+            }
+            
+            // Update progress percentage text (the one in overall progress card)
+            const overallProgressCard = document.querySelector('.stat-card .fa-chart-pie');
+            if (overallProgressCard) {
+                const statCard = overallProgressCard.closest('.stat-card');
+                const progressText = statCard.querySelector('h4.fw-bold.mb-1.text-primary');
+                if (progressText) {
+                    progressText.textContent = progressValue.toFixed(1) + '%';
+                }
+            }
+        }
+        
+        // Load total weighted progress on page load
+        loadTotalWeightedProgress();
+        
+        // Update hierarchical view progress bars with weighted_progress_under_100
+        function updateHierarchicalViewProgress() {
+            fetch(`/api/projects/{{ $project->id }}/subprojects`, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success && data.subprojects) {
+                    data.subprojects.forEach(subproject => {
+                        // Find the accordion item for this subproject
+                        const subprojectName = subproject.name;
+                        const accordionItems = document.querySelectorAll('#hierarchicalAccordion .accordion-item');
+                        
+                        accordionItems.forEach(item => {
+                            const subprojectNameElement = item.querySelector('strong');
+                            if (subprojectNameElement && subprojectNameElement.textContent.trim() === subprojectName) {
+                                // Update progress percentage text
+                                const progressText = item.querySelector('.small.text-muted.mb-1');
+                                if (progressText) {
+                                    progressText.textContent = subproject.weighted_progress_under_100.toFixed(1) + '% {{ __('general.completed') }}';
+                                }
+                                
+                                // Update progress bar
+                                const progressBar = item.querySelector('.progress-bar');
+                                if (progressBar) {
+                                    const progressValue = Math.min(subproject.weighted_progress_under_100, 100);
+                                    progressBar.style.width = progressValue + '%';
+                                    
+                                    // Update progress bar color based on new value
+                                    progressBar.className = 'progress-bar ' + 
+                                        (progressValue >= 80 ? 'bg-success' :
+                                         progressValue >= 50 ? 'bg-primary' :
+                                         progressValue >= 30 ? 'bg-warning' : 'bg-danger');
+                                }
+                            }
+                        });
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error loading hierarchical view progress:', error);
+            });
+        }
+        
+        // Update hierarchical view progress on page load
+        updateHierarchicalViewProgress();
+        @endif
+
         // مخطط بنود المشروع الفرعي (Subproject Items Chart)
         const subprojectItemsData = @json($subprojectItemsChartData);
         let subprojectItemsChart = null;
@@ -1546,6 +1705,7 @@ return;
             'employees-info': 'check-employees',
             'bar-chart': 'check-bar-chart',
             'donut-chart': 'check-donut-chart',
+            'total-weighted-progress': 'check-total-weighted-progress',
             'subprojects-chart': 'check-subprojects-chart',
             'categories-chart': 'check-categories-chart',
             'subproject-items-chart': 'check-subproject-items-chart',
@@ -2061,5 +2221,205 @@ return;
             });
         }
     })();
+</script>
+
+<!-- Modal for Update All Subproject Weights -->
+<div class="modal fade" id="updateAllWeightsModal" tabindex="-1" aria-labelledby="updateAllWeightsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="updateAllWeightsModalLabel">
+                    <i class="fas fa-balance-scale me-2"></i>{{ __('general.update_all_weights') }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted mb-3">{{ __('general.update_all_weights_description') }}</p>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>{{ __('general.subproject') }}</th>
+                                <th class="text-end" style="width: 200px;">{{ __('general.weight') }} (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="weightsTableBody">
+                            @foreach($hierarchicalData ?? [] as $subprojectName => $subprojectData)
+                            @php
+                                $subproject = $subprojectData['subproject'] ?? null;
+                            @endphp
+                            @if($subproject)
+                            <tr>
+                                <td>
+                                    <strong>{{ $subprojectName }}</strong>
+                                </td>
+                                <td>
+                                    <div class="input-group">
+                                        <input type="number" 
+                                               class="form-control form-control-sm weight-input-dashboard" 
+                                               data-subproject-id="{{ $subproject->id }}"
+                                               value="{{ $subproject->weight ?? 0 }}"
+                                               min="0"
+                                               max="100"
+                                               step="0.1"
+                                               onchange="updateWeightInput(this)">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            @endif
+                            @endforeach
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-info">
+                                <th>{{ __('general.total') }}</th>
+                                <th class="text-end">
+                                    <span id="totalWeightDisplay" class="fw-bold">0%</span>
+                                </th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <div id="weightValidationMessage" class="alert alert-warning mt-3" style="display: none;">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <span id="weightValidationText"></span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('general.cancel') }}</button>
+                <button type="button" class="btn btn-primary" id="confirmUpdateAllWeightsBtn">
+                    <i class="fas fa-save me-1"></i>{{ __('general.update_all_weights') }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const updateAllWeightsModal = new bootstrap.Modal(document.getElementById('updateAllWeightsModal'));
+    const confirmUpdateAllWeightsBtn = document.getElementById('confirmUpdateAllWeightsBtn');
+    const totalWeightDisplay = document.getElementById('totalWeightDisplay');
+    const weightValidationMessage = document.getElementById('weightValidationMessage');
+    const weightValidationText = document.getElementById('weightValidationText');
+
+    // Function to update total weight display
+    function updateTotalWeight() {
+        const allWeightInputs = document.querySelectorAll('.weight-input-dashboard');
+        let totalWeight = 0;
+        
+        allWeightInputs.forEach(input => {
+            const weight = parseFloat(input.value) || 0;
+            totalWeight += weight;
+        });
+        
+        totalWeightDisplay.textContent = totalWeight.toFixed(2) + '%';
+        
+        // Validate total
+        if (Math.abs(totalWeight - 100) > 0.01) {
+            weightValidationMessage.style.display = 'block';
+            weightValidationText.textContent = '{{ __('general.total_weights_must_equal_100') }}: ' + totalWeight.toFixed(2) + '%';
+            weightValidationMessage.className = 'alert alert-warning mt-3';
+            confirmUpdateAllWeightsBtn.disabled = true;
+        } else {
+            weightValidationMessage.style.display = 'none';
+            confirmUpdateAllWeightsBtn.disabled = false;
+        }
+    }
+
+    // Update weight input function
+    window.updateWeightInput = function(input) {
+        const weight = parseFloat(input.value) || 0;
+        if (weight < 0) input.value = 0;
+        if (weight > 100) input.value = 100;
+        
+        // Change border color on input
+        input.style.borderColor = weight > 0 ? '#28a745' : '#e9ecef';
+        
+        updateTotalWeight();
+    };
+
+    // Initialize total weight on modal show
+    const modalElement = document.getElementById('updateAllWeightsModal');
+    if (modalElement) {
+        modalElement.addEventListener('show.bs.modal', function() {
+            // Wait a bit for DOM to be ready
+            setTimeout(() => {
+                updateTotalWeight();
+                // Re-attach event listeners for inputs inside modal
+                const inputs = modalElement.querySelectorAll('.weight-input-dashboard');
+                inputs.forEach(input => {
+                    input.addEventListener('input', updateTotalWeight);
+                    input.addEventListener('change', updateTotalWeight);
+                });
+            }, 100);
+        });
+    }
+
+    // Update total weight on any input change (for inputs already in DOM)
+    document.querySelectorAll('.weight-input-dashboard').forEach(input => {
+        input.addEventListener('input', updateTotalWeight);
+        input.addEventListener('change', updateTotalWeight);
+    });
+
+    if (confirmUpdateAllWeightsBtn) {
+        confirmUpdateAllWeightsBtn.addEventListener('click', function() {
+            const allWeightInputs = document.querySelectorAll('.weight-input-dashboard');
+            const weights = {};
+            
+            // Collect all weights
+            allWeightInputs.forEach(input => {
+                const subprojectId = input.getAttribute('data-subproject-id');
+                const weight = parseFloat(input.value) || 0;
+                if (subprojectId) {
+                    weights[subprojectId] = weight;
+                }
+            });
+
+            // Validate total equals 100
+            const totalWeight = Object.values(weights).reduce((sum, w) => sum + w, 0);
+            if (Math.abs(totalWeight - 100) > 0.01) {
+                alert('{{ __('general.total_weights_must_equal_100') }}: ' + totalWeight.toFixed(2) + '%');
+                return;
+            }
+
+            // Disable button
+            confirmUpdateAllWeightsBtn.disabled = true;
+            confirmUpdateAllWeightsBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>{{ __('general.updating') }}...';
+
+            // Send request
+            fetch('{{ route("projects.update-all-subprojects-weight", $project) }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({
+                    weights: weights
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message || '{{ __('general.all_weights_updated_successfully') }}');
+                    updateAllWeightsModal.hide();
+                    // Reload page to show updated weights
+                    location.reload();
+                } else {
+                    alert(data.message || '{{ __('general.error_occurred') }}');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('{{ __('general.error_occurred') }}: ' + error.message);
+            })
+            .finally(() => {
+                confirmUpdateAllWeightsBtn.disabled = false;
+                confirmUpdateAllWeightsBtn.innerHTML = '<i class="fas fa-save me-1"></i>{{ __('general.update_all_weights') }}';
+            });
+        });
+    }
+});
 </script>
 @endsection

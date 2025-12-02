@@ -249,7 +249,19 @@
 
         // Filter
         if (elements.itemsFilter) {
-            elements.itemsFilter.addEventListener('input', filterItems);
+            elements.itemsFilter.addEventListener('input', function() {
+                // Clear any existing timeout
+                if (state.searchTimeout) {
+                    clearTimeout(state.searchTimeout);
+                }
+                // Debounce the search for better performance
+                state.searchTimeout = setTimeout(filterItems, 150);
+            });
+            // Also trigger on paste and change events
+            elements.itemsFilter.addEventListener('paste', function() {
+                setTimeout(filterItems, 150);
+            });
+            elements.itemsFilter.addEventListener('change', filterItems);
         }
 
         if (elements.resetFilter) {
@@ -851,13 +863,66 @@
     // Filter Items
     // ========================================
     function filterItems() {
-        const query = elements.itemsFilter.value.toLowerCase().trim();
+        const query = elements.itemsFilter.value.trim();
+        if (!query) {
+            // If query is empty, show all rows and category groups
+            const rows = elements.container.querySelectorAll('tr[data-item-id]');
+            rows.forEach(row => row.style.display = '');
+            const categoryGroups = elements.container.querySelectorAll('.category-group-row');
+            categoryGroups.forEach(group => group.style.display = '');
+            return;
+        }
+
+        const queryLower = query.toLowerCase();
         const rows = elements.container.querySelectorAll('tr[data-item-id]');
+        let visibleCount = 0;
 
         rows.forEach(row => {
-            const text = row.textContent.toLowerCase();
-            row.style.display = text.includes(query) ? '' : 'none';
+            // Search in specific columns: name, category, unit, subproject, notes
+            const nameCell = row.querySelector('td:nth-child(4)'); // Item name column
+            const subprojectInput = row.querySelector('input[name*="[subproject_name]"]');
+            const notesInput = row.querySelector('input[name*="[notes]"]');
+            
+            let searchableText = '';
+            
+            // Get text from name cell (includes name, category, unit)
+            if (nameCell) {
+                // Get all text content including nested elements
+                const nameText = nameCell.innerText || nameCell.textContent || '';
+                searchableText += nameText.toLowerCase();
+            }
+            
+            // Get subproject name
+            if (subprojectInput && subprojectInput.value) {
+                searchableText += ' ' + subprojectInput.value.toLowerCase();
+            }
+            
+            // Get notes
+            if (notesInput && notesInput.value) {
+                searchableText += ' ' + notesInput.value.toLowerCase();
+            }
+            
+            // Normalize whitespace and search
+            searchableText = searchableText.replace(/\s+/g, ' ').trim();
+            
+            // Check if query matches (supports both Arabic and English)
+            const matches = searchableText.includes(queryLower);
+            row.style.display = matches ? '' : 'none';
+            
+            if (matches) {
+                visibleCount++;
+            }
         });
+
+        // If in grouped view, show/hide category groups based on visible items
+        if (state.viewMode === 'grouped') {
+            const categoryGroups = elements.container.querySelectorAll('.category-group-row');
+            categoryGroups.forEach(group => {
+                const groupRows = group.querySelectorAll('tr[data-item-id]');
+                const hasVisibleRows = Array.from(groupRows).some(row => row.style.display !== 'none');
+                group.style.display = hasVisibleRows ? '' : 'none';
+            });
+        }
     }
 
     function resetFilter() {
