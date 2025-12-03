@@ -27,7 +27,7 @@ Route::pattern('project_template', '[0-9]+');
 Route::get('/projects/drafts', [ProjectController::class, 'drafts'])
     ->name('projects.drafts');
 
-    Route::post('/projects/{project}/publish', [ProjectController::class, 'publishDraft'])
+    Route::post('/projects/{project}/publish', [ProjectController::class, 'publish'])
         ->name('projects.publish')
         ->middleware('can:projects-edit');
 

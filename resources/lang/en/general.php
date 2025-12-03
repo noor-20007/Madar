@@ -910,6 +910,7 @@ return [
     'save_template' => 'Save Template',
     'template_created_successfully' => 'Template created successfully',
     'uncategorized' => 'Uncategorized',
+    'without_subproject' => 'Without Subproject',
     'select_templates' => 'Select Templates',
     'multiple_template_selection_hint' => 'You can select multiple templates to merge their items and settings',
     'template_name_required' => 'Template name is required',

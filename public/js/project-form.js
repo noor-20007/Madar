@@ -276,6 +276,66 @@
         // Bulk execute button
         document.getElementById('bulk-execute-btn')?.addEventListener('click', executeBulkAction);
 
+        // Move to subproject modal confirm button
+        document.getElementById('confirmMoveBtn')?.addEventListener('click', function() {
+            if (!pendingMoveRows || pendingMoveRows.length === 0) {
+                showNotification('warning', 'لا توجد بنود محددة للنقل');
+                return;
+            }
+            
+            const subprojectSelect = document.getElementById('subprojectSelect');
+            const newSubprojectInput = document.getElementById('newSubprojectName');
+            
+            let selectedSubproject = '';
+            
+            // Check if a subproject is selected from dropdown
+            if (subprojectSelect && subprojectSelect.value) {
+                selectedSubproject = subprojectSelect.value.trim();
+            } 
+            // Check if a new subproject name is entered
+            else if (newSubprojectInput && newSubprojectInput.value.trim()) {
+                selectedSubproject = newSubprojectInput.value.trim();
+            }
+            
+            if (!selectedSubproject) {
+                showNotification('warning', 'الرجاء اختيار مشروع فرعي أو إدخال اسم جديد');
+                return;
+            }
+            
+            // Execute the move (pass category name if exists)
+            executeBulkMove(pendingMoveRows, selectedSubproject, pendingMoveCategoryName);
+            
+            // Hide modal
+            const modalElement = document.getElementById('moveToSubprojectModal');
+            if (modalElement && typeof bootstrap !== 'undefined') {
+                const modal = bootstrap.Modal.getInstance(modalElement);
+                if (modal) {
+                    modal.hide();
+                }
+            } else if (modalElement) {
+                // Fallback hide
+                modalElement.style.display = 'none';
+                modalElement.classList.remove('show');
+            }
+        });
+
+        // Clear pending rows and reset modal when modal is hidden
+        const moveModal = document.getElementById('moveToSubprojectModal');
+        if (moveModal) {
+            moveModal.addEventListener('hidden.bs.modal', function() {
+                pendingMoveRows = null;
+                pendingMoveCategoryName = null;
+                pendingMoveSelectAllCheckbox = null;
+                pendingMoveBulkActionSelect = null;
+                
+                // Reset modal title
+                const modalTitle = document.querySelector('#moveToSubprojectModalLabel');
+                if (modalTitle) {
+                    modalTitle.innerHTML = '<i class="fas fa-folder-open me-2"></i> نقل البنود إلى مشروع فرعي';
+                }
+            });
+        }
+
         // Date changes
         if (elements.startDate) {
             elements.startDate.addEventListener('change', calculateAllDates);
@@ -1055,20 +1115,73 @@
         showNotification('success', `تم نسخ ${duplicatedCount} بند بنجاح`);
     }
 
+    // Store selected rows for bulk move operation
+    let pendingMoveRows = null;
+    let pendingMoveCategoryName = null; // For subproject bulk move
+    let pendingMoveSelectAllCheckbox = null; // For resetting after subproject move
+    let pendingMoveBulkActionSelect = null; // For resetting after subproject move
+
     function bulkMove(selectedRows) {
+        // Store rows for later use
+        pendingMoveRows = selectedRows;
+        pendingMoveCategoryName = null; // Clear category name for regular bulk move
+        pendingMoveSelectAllCheckbox = null; // Clear for regular bulk move
+        pendingMoveBulkActionSelect = null; // Clear for regular bulk move
+        
         // Get unique subprojects
         const subprojects = getUniqueSubprojects();
         
-        let subprojectsList = '';
-        if (subprojects.length > 0) {
-            subprojectsList = `\n\nالمشاريع الفرعية الموجودة:\n• ${subprojects.join('\n• ')}`;
+        // Update modal with item count
+        const itemsCountEl = document.getElementById('moveItemsCount');
+        if (itemsCountEl) {
+            itemsCountEl.textContent = selectedRows.length;
         }
         
-        const subprojectName = prompt(
-            `نقل ${selectedRows.length} بند إلى مشروع فرعي:${subprojectsList}\n\nأدخل اسم المشروع الفرعي:`
-        );
-
-        if (subprojectName === null) return;
+        // Reset modal title to default
+        const modalTitle = document.querySelector('#moveToSubprojectModalLabel');
+        if (modalTitle) {
+            modalTitle.innerHTML = '<i class="fas fa-folder-open me-2"></i> نقل البنود إلى مشروع فرعي';
+        }
+        
+        // Populate subprojects select
+        const subprojectSelect = document.getElementById('subprojectSelect');
+        const newSubprojectInput = document.getElementById('newSubprojectName');
+        
+        if (subprojectSelect) {
+            // Clear existing options except the first one
+            subprojectSelect.innerHTML = '<option value="">-- مشروع جديد --</option>';
+            
+            // Add existing subprojects
+            subprojects.forEach(subproject => {
+                const option = document.createElement('option');
+                option.value = subproject;
+                option.textContent = subproject;
+                subprojectSelect.appendChild(option);
+            });
+        }
+        
+        // Clear new subproject input
+        if (newSubprojectInput) {
+            newSubprojectInput.value = '';
+        }
+        
+        // Show modal using Bootstrap
+        const modalElement = document.getElementById('moveToSubprojectModal');
+        if (modalElement && typeof bootstrap !== 'undefined') {
+            const modal = new bootstrap.Modal(modalElement);
+            modal.show();
+        } else if (modalElement) {
+            // Fallback if Bootstrap is not available
+            modalElement.style.display = 'block';
+            modalElement.classList.add('show');
+        }
+    }
+    
+    function executeBulkMove(selectedRows, subprojectName, fromCategoryName = null) {
+        if (!subprojectName || !subprojectName.trim()) {
+            showNotification('warning', 'الرجاء اختيار مشروع فرعي أو إدخال اسم جديد');
+            return;
+        }
         
         const trimmedName = subprojectName.trim();
         
@@ -1083,7 +1196,29 @@
             elements.selectAllItems.checked = false;
         }
         
-        showNotification('success', `تم نقل ${selectedRows.length} بند إلى "${trimmedName}"`);
+        const successMessage = fromCategoryName 
+            ? `✅ تم نقل ${selectedRows.length} بند من "${fromCategoryName}" إلى "${trimmedName}"`
+            : `تم نقل ${selectedRows.length} بند إلى "${trimmedName}"`;
+        showNotification('success', successMessage);
+        
+        // If moving from a subproject category, re-render grouped view and reset UI elements
+        if (fromCategoryName && typeof renderGroupedView === 'function') {
+            setTimeout(() => renderGroupedView(), 300);
+            
+            // Reset select all checkbox and bulk action select if they exist
+            if (pendingMoveSelectAllCheckbox) {
+                pendingMoveSelectAllCheckbox.checked = false;
+            }
+            if (pendingMoveBulkActionSelect) {
+                pendingMoveBulkActionSelect.value = '';
+            }
+        }
+        
+        // Clear pending rows and UI elements
+        pendingMoveRows = null;
+        pendingMoveCategoryName = null;
+        pendingMoveSelectAllCheckbox = null;
+        pendingMoveBulkActionSelect = null;
     }
 
     function bulkExport(selectedRows) {
@@ -1855,9 +1990,9 @@
         // Clear container
         elements.container.innerHTML = '';
         
-        // Render each category group
-        Object.keys(groupedItems).forEach(categoryName => {
-            const categoryGroup = createCategoryGroup(categoryName, groupedItems[categoryName]);
+        // Render each category group in insertion order (no sorting)
+        groupedItems.forEach((categoryRows, categoryName) => {
+            const categoryGroup = createCategoryGroup(categoryName, categoryRows);
             elements.container.appendChild(categoryGroup);
         });
         
@@ -1880,18 +2015,19 @@
     }
 
     function groupItemsByCategory(rows) {
-        const groups = {};
+        // Use Map to preserve insertion order (no sorting)
+        const groups = new Map();
         
         rows.forEach(row => {
             // Get subproject name from input, or use "غير مصنف"
             const subprojectInput = row.querySelector('.subproject-input');
             const subprojectName = subprojectInput?.value.trim() || 'بدون مشروع فرعي';
             
-            if (!groups[subprojectName]) {
-                groups[subprojectName] = [];
+            if (!groups.has(subprojectName)) {
+                groups.set(subprojectName, []);
             }
             
-            groups[subprojectName].push(row);
+            groups.get(subprojectName).push(row);
         });
         
         return groups;
@@ -2449,29 +2585,62 @@
                 break;
                 
             case 'move':
+                // Store rows, category name, and UI elements for modal
+                pendingMoveRows = selectedRows;
+                pendingMoveCategoryName = categoryName;
+                pendingMoveSelectAllCheckbox = selectAllCheckbox;
+                pendingMoveBulkActionSelect = bulkActionSelect;
+                
+                // Get unique subprojects excluding current category
                 const subprojects = getUniqueSubprojects().filter(sp => sp !== categoryName);
-                let subprojectsList = '';
-                if (subprojects.length > 0) {
-                    subprojectsList = `\n\nالمشاريع الفرعية الموجودة:\n• ${subprojects.join('\n• ')}`;
+                
+                // Update modal with item count and category info
+                const itemsCountEl = document.getElementById('moveItemsCount');
+                if (itemsCountEl) {
+                    itemsCountEl.textContent = selectedRows.length;
                 }
                 
-                const newSubproject = prompt(
-                    `نقل ${selectedRows.length} بند من "${categoryName}" إلى مشروع فرعي آخر:${subprojectsList}\n\nأدخل اسم المشروع الفرعي الجديد:`
-                );
+                // Update modal title to show source category
+                const modalTitle = document.querySelector('#moveToSubprojectModalLabel');
+                if (modalTitle) {
+                    modalTitle.innerHTML = `<i class="fas fa-folder-open me-2"></i> نقل البنود من "${categoryName}" إلى مشروع فرعي`;
+                }
                 
-                if (newSubproject !== null && newSubproject.trim() !== '') {
-                    selectedRows.forEach(row => {
-                        const subprojectInput = row.querySelector('.subproject-input');
-                        if (subprojectInput) {
-                            subprojectInput.value = newSubproject.trim();
-                        }
-                    });
-                    showNotification('success', `✅ تم نقل ${selectedRows.length} بند إلى "${newSubproject.trim()}"`);
+                // Populate subprojects select
+                const subprojectSelect = document.getElementById('subprojectSelect');
+                const newSubprojectInput = document.getElementById('newSubprojectName');
+                
+                if (subprojectSelect) {
+                    // Clear existing options except the first one
+                    subprojectSelect.innerHTML = '<option value="">-- مشروع جديد --</option>';
                     
-                    // Re-render grouped view to reflect changes
-                    setTimeout(() => renderGroupedView(), 300);
+                    // Add existing subprojects (excluding current category)
+                    subprojects.forEach(subproject => {
+                        const option = document.createElement('option');
+                        option.value = subproject;
+                        option.textContent = subproject;
+                        subprojectSelect.appendChild(option);
+                    });
                 }
-                break;
+                
+                // Clear new subproject input
+                if (newSubprojectInput) {
+                    newSubprojectInput.value = '';
+                }
+                
+                // Show modal using Bootstrap
+                const modalElement = document.getElementById('moveToSubprojectModal');
+                if (modalElement && typeof bootstrap !== 'undefined') {
+                    const modal = new bootstrap.Modal(modalElement);
+                    modal.show();
+                } else if (modalElement) {
+                    // Fallback if Bootstrap is not available
+                    modalElement.style.display = 'block';
+                    modalElement.classList.add('show');
+                }
+                
+                // Don't reset select and checkbox here - will be done after move is confirmed
+                return; // Return early, actual move will happen in modal confirm handler
                 
             case 'export':
                 bulkExport(selectedRows);
@@ -2567,13 +2736,21 @@
     function renderFlatView() {
         if (!elements.container) return;
 
-        // Get all rows from all categories
+        // Get all rows preserving order - iterate through categories in DOM order
         const allRows = [];
-        document.querySelectorAll('.sortable-category-items tr').forEach(row => {
-            allRows.push(row);
+        
+        // Get all category groups in DOM order
+        const categoryGroups = document.querySelectorAll('.category-group-row');
+        
+        // Collect rows from each category group in order
+        categoryGroups.forEach(categoryGroup => {
+            const categoryRows = categoryGroup.querySelectorAll('.sortable-category-items tr[data-item-id]');
+            categoryRows.forEach(row => {
+                allRows.push(row);
+            });
         });
         
-        // Also get any standalone rows
+        // Also get any standalone rows (not in categories)
         document.querySelectorAll('#selected-items-container > tr[data-item-id]').forEach(row => {
             if (!allRows.includes(row)) {
                 allRows.push(row);

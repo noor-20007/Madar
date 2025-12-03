@@ -331,7 +331,7 @@
         
         // Setup group toggle functionality (only once, using event delegation)
         function setupGroupToggle() {
-            // Remove any existing listeners first
+            // Remove any existing listeners first to avoid duplicates
             $(document).off('click', '.group-header');
             
             // Add listener with event delegation (works for dynamically added elements)
@@ -339,42 +339,40 @@
                 e.preventDefault();
                 e.stopPropagation();
                 
-                console.log('🔵 Group header clicked!');
-                
                 const $header = $(this);
-                const groupName = $header.data('group');
-                console.log('📦 Group name:', groupName);
                 
-                const $groupItems = $(`.group-item[data-group="${groupName}"]`);
-                console.log('📋 Found items:', $groupItems.length);
+                // Find all items that come after this header until the next header
+                let $groupItems = $();
+                let $nextElement = $header.next();
+                
+                while ($nextElement.length && !$nextElement.hasClass('group-header')) {
+                    if ($nextElement.hasClass('group-item')) {
+                        $groupItems = $groupItems.add($nextElement);
+                    }
+                    $nextElement = $nextElement.next();
+                }
                 
                 const $toggle = $header.find('.group-toggle');
-                console.log('🔽 Toggle element:', $toggle.length);
                 
                 if ($groupItems.length === 0) {
-                    console.warn('⚠️ No items found for group:', groupName);
+                    console.warn('⚠️ No items found for this group');
                     return;
                 }
                 
                 // Check if items are currently visible (check first item)
                 const isVisible = $groupItems.first().is(':visible');
-                console.log('👁️ Is visible:', isVisible);
                 
                 // Toggle visibility with smooth animation
                 if (isVisible) {
                     // Currently open, so close it
-                    console.log('⬆️ Closing group...');
                     $groupItems.slideUp(300);
                     $toggle.removeClass('fa-chevron-up').addClass('fa-chevron-down');
                 } else {
                     // Currently closed, so open it
-                    console.log('⬇️ Opening group...');
                     $groupItems.slideDown(300);
                     $toggle.removeClass('fa-chevron-down').addClass('fa-chevron-up');
                 }
             });
-            
-            console.log('✅ Group toggle setup complete');
         }
         
         // Initialize group toggle on page load
@@ -567,16 +565,18 @@
                 const escapedGroupName = escapeHtml(groupName);
                 
                 // Use original groupName in data-group attribute (not escaped) to match items
+                // Escape quotes and special characters for HTML attribute
+                const safeGroupName = groupName.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
                 const groupHeader = `
-                      <tr class="group-header" style="background: ${groupColor}; cursor: pointer;" data-group="${groupName.replace(/"/g, '&quot;')}">
+                      <tr class="group-header" style="background: ${groupColor}; cursor: pointer; user-select: none;" data-group="${safeGroupName}">
                           <td colspan="3" class="fw-bold py-3">
-                             <div class="d-flex align-items-center justify-content-between" style="color: black;">
+                             <div class="d-flex align-items-center justify-content-between" style="color: #ffffff; text-shadow: 1px 1px 2px rgba(0,0,0,0.3);">
                                 <div>
-                                    <i class="fas fa-layer-group me-2"></i>
-                                    ${escapedGroupName}
-                                    <span class="badge bg-light text-dark ms-2">${items.length} بند</span>
+                                    <i class="fas fa-layer-group me-2" style="color:rgb(255, 255, 255);"></i>
+                                    <span style="color:rgb(0, 0, 0); font-weight: 700; font-size: 1.1rem;">${escapedGroupName}</span>
+                                    <span class="badge bg-light text-dark ms-2" style="font-weight: 600;">${items.length} بند</span>
                                 </div>
-                                <i class="fas fa-chevron-down group-toggle"></i>
+                                <i class="fas fa-chevron-down group-toggle" style="color: #ffffff; font-size: 1.2rem;"></i>
                             </div>
                         </td>
                     </tr>
@@ -584,56 +584,16 @@
                 const $groupHeaderRow = $(groupHeader);
                 $('#items_table_body').append($groupHeaderRow);
                 
-                // Add click handler directly to this header
-                // Store the original groupName in a closure to use in the handler
-                const headerGroupName = groupName;
+                // Group items - store group name before creating rows
+                const currentGroupName = groupName; // Store in closure
                 
-                $groupHeaderRow.on('click', function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    
-                    const $header = $(this);
-                    
-                    // Find all items with matching data-group attribute
-                    // Use the original groupName (not escaped) since items use the original value
-                    const $groupItems = $('.group-item').filter(function() {
-                        const itemGroupName = $(this).attr('data-group') || $(this).data('group');
-                        return itemGroupName === headerGroupName;
-                    });
-                    
-                    const $toggle = $header.find('.group-toggle');
-                    
-                    if ($groupItems.length === 0) {
-                        console.warn('⚠️ No items found for group:', headerGroupName);
-                        console.log('🔍 Searching for items with data-group:', headerGroupName);
-                        console.log('📋 All group items:', $('.group-item').map(function() {
-                            return $(this).attr('data-group');
-                        }).get());
-                        return;
-                    }
-                    
-                    // Check if items are currently visible (check first item)
-                    const isVisible = $groupItems.first().is(':visible');
-                    
-                    // Toggle visibility with smooth animation
-                    if (isVisible) {
-                        // Currently open, so close it
-                        $groupItems.slideUp(300);
-                        $toggle.removeClass('fa-chevron-up').addClass('fa-chevron-down');
-                    } else {
-                        // Currently closed, so open it
-                        $groupItems.slideDown(300);
-                        $toggle.removeClass('fa-chevron-down').addClass('fa-chevron-up');
-                    }
-                });
-                
-                // Group items
                 $.each(items, function(i, item) {
                     const row = createItemRow(item);
-                    $(row).addClass('group-item').attr('data-group', groupName);
+                    const $row = $(row);
+                    $row.addClass('group-item').attr('data-group', currentGroupName);
                     // Hide items by default (accordion starts collapsed)
-                    $(row).hide();
-                    $('#items_table_body').append(row);
+                    $row.hide();
+                    $('#items_table_body').append($row);
                 });
             });
             
