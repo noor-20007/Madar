@@ -27,19 +27,19 @@ class ProjectTemplate extends Model
     ];
 
     /**
-     * Get template items from project_items table
+     * Get template items from template_items table
      */
     public function items()
     {
-        return $this->hasMany(ProjectItem::class, 'project_template_id')->orderBy('item_order');
+        return $this->hasMany(TemplateItem::class)->orderBy('item_order');
     }
 
     /**
-     * Legacy: Get template items from template_items table (for backward compatibility)
+     * Legacy: Get template items from project_items table (if project_template_id exists)
      */
-    public function legacyItems()
+    public function projectItems()
     {
-        return $this->hasMany(TemplateItem::class);
+        return $this->hasMany(ProjectItem::class, 'project_template_id')->orderBy('item_order');
     }
 
     public function projectType()

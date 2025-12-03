@@ -537,11 +537,17 @@ return;
                         </h4>
                         <select id="subprojectSelect" class="form-select form-select-sm" style="width: auto;">
                             <option value="">{{ __('general.select_subproject') }}</option>
-                            @foreach($project->subprojects as $subproject)
-                                <option value="{{ $subproject->name }}">{{ $subproject->name }}</option>
-                            @endforeach
-                            @if($project->items->whereNull('subproject_name')->isNotEmpty())
-                                <option value="{{ __('general.uncategorized') }}">{{ __('general.uncategorized') }}</option>
+                            @if(isset($subprojectsWithItems))
+                                @foreach($subprojectsWithItems as $subproject)
+                                    <option value="{{ $subproject->name }}">{{ $subproject->name }}</option>
+                                @endforeach
+                            @else
+                                @foreach($project->subprojects as $subproject)
+                                    <option value="{{ $subproject->name }}">{{ $subproject->name }}</option>
+                                @endforeach
+                                @if($project->items->whereNull('subproject_name')->isNotEmpty())
+                                    <option value="{{ __('general.without_subproject') }}">{{ __('general.without_subproject') }}</option>
+                                @endif
                             @endif
                         </select>
                     </div>
@@ -749,10 +755,18 @@ return;
                                     <label class="form-label small text-muted">{{ __('general.subproject') }}</label>
                                     <select id="workItemsSubprojectFilter" class="form-select form-select-sm">
                                         <option value="">{{ __('general.all_subprojects') }}</option>
-                                        @foreach($project->subprojects as $subproject)
-                                            <option value="{{ $subproject->name }}">{{ $subproject->name }}</option>
-                                        @endforeach
-                                        <option value="uncategorized">{{ __('general.uncategorized') }}</option>
+                                        @if(isset($subprojectsWithItems))
+                                            @foreach($subprojectsWithItems as $subproject)
+                                                <option value="{{ $subproject->name }}">{{ $subproject->name }}</option>
+                                            @endforeach
+                                        @else
+                                            @foreach($project->subprojects as $subproject)
+                                                <option value="{{ $subproject->name }}">{{ $subproject->name }}</option>
+                                            @endforeach
+                                            @if($project->items->whereNull('subproject_name')->isNotEmpty())
+                                                <option value="{{ __('general.without_subproject') }}">{{ __('general.without_subproject') }}</option>
+                                            @endif
+                                        @endif
                                     </select>
                                 </div>
                                 <div class="col-md-3">
@@ -840,7 +854,7 @@ return;
                         @endphp
                         <div class="col-md-6 mb-4 work-item-card" 
                              data-item-name="{{ strtolower($item->workItem->name ?? '') }}"
-                             data-subproject="{{ $item->subproject_name ?? 'uncategorized' }}"
+                             data-subproject="{{ $item->subproject_name ?? __('general.without_subproject') }}"
                              data-category="{{ $item->workItem && $item->workItem->category ? strtolower($item->workItem->category->name) : 'uncategorized' }}"
                              data-status="{{ $itemStatus }}">
                             <div class="d-flex justify-content-between align-items-center mb-2">
@@ -852,7 +866,7 @@ return;
                                     @if($item->subproject_name ?? null)
                                     <small class="text-muted d-block"><i class="fas fa-sitemap me-1"></i>{{ $item->subproject_name }}</small>
                                     @else
-                                    <small class="text-muted d-block"><i class="fas fa-sitemap me-1"></i>{{ __('general.uncategorized') }}</small>
+                                    <small class="text-muted d-block"><i class="fas fa-sitemap me-1"></i>{{ __('general.without_subproject') }}</small>
                                     @endif
                                     @if($item->workItem->unit ?? null)
                                     <small class="text-muted d-block"><i class="fas fa-ruler me-1"></i>{{ $item->workItem->unit }}</small>
@@ -1940,8 +1954,14 @@ return;
                 // Subproject filter
                 let matchesSubproject = true;
                 if (subprojectFilter) {
-                    if (subprojectFilter === 'uncategorized') {
-                        matchesSubproject = (itemSubproject === 'uncategorized' || itemSubproject === '');
+                    const withoutSubprojectValue = '{{ __('general.without_subproject') }}';
+                    if (subprojectFilter === withoutSubprojectValue || subprojectFilter === 'بدون فرعي' || subprojectFilter === 'Without Subproject') {
+                        // Match items without subproject (empty, null, uncategorized, or without_subproject)
+                        matchesSubproject = (!itemSubproject || itemSubproject === '' || 
+                                           itemSubproject === 'uncategorized' || 
+                                           itemSubproject === withoutSubprojectValue ||
+                                           itemSubproject === 'بدون فرعي' ||
+                                           itemSubproject === 'Without Subproject');
                     } else {
                         matchesSubproject = (itemSubproject === subprojectFilter.toLowerCase() || 
                                            itemSubproject === subprojectFilter);

@@ -864,6 +864,7 @@ return [
     'save_template' => 'حفظ القالب',
     'template_created_successfully' => 'تم إنشاء القالب بنجاح',
     'uncategorized' => 'غير مصنف',
+    'without_subproject' => 'بدون فرعي',
     'select_templates' => 'اختر القوالب',
     'multiple_template_selection_hint' => 'يمكنك اختيار عدة قوالب لدمج بنودها وإعداداتها',
     'template_name_required' => 'اسم القالب مطلوب',

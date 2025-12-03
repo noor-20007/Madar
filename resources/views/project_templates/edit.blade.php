@@ -45,13 +45,52 @@
                     <textarea name="description" class="form-control shadow-sm rounded-3" rows="3">{{ old('description', $project_template->description) }}</textarea>
                 </div>
 
-
+                
 
                 
                 <div class="mb-4">
                     <label class="form-label fw-semibold text-primary">
                         <i class="fas fa-list-check me-1"></i>{{ __('general.select_items_for_template') }}
                     </label>
+
+                    <div class="mb-3" style="position: relative;">
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="fas fa-search"></i>
+                            </span>
+                            <input type="text"
+                                id="work-item-search"
+                                class="form-control"
+                                placeholder="{{ __('general.search_work_items') }}"
+                                autocomplete="off">
+                            <span class="input-group-text" id="search-loading" style="display: none;">
+                                <span class="spinner-border spinner-border-sm" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </span>
+                            </span>
+                        </div>
+
+                        <div id="search-results"
+                            class="list-group position-absolute w-100 shadow-lg"
+                            style="display: none; z-index: 1000; max-height: 400px; overflow-y: auto;">
+                            <div class="list-group-item bg-light d-flex justify-content-between align-items-center">
+                                <span class="fw-bold" id="results-count">0 {{ __('general.results') }}</span>
+                                <button type="button" class="btn-close btn-sm" id="close-search"></button>
+                            </div>
+                            <div id="search-results-list"></div>
+                            <div class="list-group-item bg-light text-center">
+                                <small class="text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    {{ __('general.click_to_add_item') }}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <small class="form-text text-muted d-block mb-3">
+                        <i class="fas fa-keyboard me-1"></i>
+                        {{ __('general.type_to_search_items') }}
+                    </small>
 
                     
                     <ul class="nav nav-tabs mb-3" id="categoryTabs" role="tablist">
@@ -130,29 +169,63 @@
 
                 
                 <div class="mt-3">
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="fas fa-filter"></i>
+                                </span>
+                                <input type="text"
+                                    id="items-filter"
+                                    class="form-control"
+                                    placeholder="{{ __('general.filter_items') }}">
+                                <button type="button"
+                                    id="reset-filter"
+                                    class="btn btn-outline-secondary">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h6 class="mb-0">{{ __('general.selected_items') }}</h6>
                         <small class="text-muted">{{ __('general.drag_to_reorder') }}</small>
                     </div>
-                    <table class="table table-bordered table-striped align-middle shadow-sm" id="selected-items-table">
-                        <thead class="table-primary">
-                            <tr>
-                                <th style="width: 30px;">#</th>
-                                <th>{{ __('general.item_name') }}</th>
-                                <th>{{ __('general.notes') }}</th>
-                                <th>{{ __('general.default_quantity') }}</th>
-                                <th>{{ __('general.estimated_daily_qty') }}</th>
-                                <th>{{ __('general.duration') }}</th>
-                                <th>{{ __('general.predecessor') }}</th>
-                                <th>{{ __('general.dependency_type') }}</th>
-                                <th>{{ __('general.lag') }}</th>
-                                <th>{{ __('general.actions') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody id="selected-items-container" class="sortable-table">
-                            
-                        </tbody>
-                    </table>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover align-middle" id="selected-items-table">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th style="width: 40px;">
+                                        <input type="checkbox" id="selectAllItems" class="form-check-input">
+                                    </th>
+                                    <th style="width: 40px;" class="text-center">
+                                        <i class="fas fa-grip-vertical"></i>
+                                    </th>
+                                    <th style="width: 50px;" class="text-center">#</th>
+                                    <th style="min-width: 300px;">{{ __('general.item_name') }}</th>
+                                    <th style="min-width: 200px;">المشروع الفرعي</th>
+                                    <th style="min-width: 350px;">{{ __('general.notes') }}</th>
+                                    <th style="width: 100px;" class="text-center">قابل للقياس</th>
+                                    <th style="width: 120px;">{{ __('general.default_quantity') }}</th>
+                                    <th style="width: 120px;">{{ __('general.estimated_daily_qty') }}</th>
+                                    <th style="width: 100px;">{{ __('general.duration') }}</th>
+                                    <th style="width: 150px;">{{ __('general.predecessor') }}</th>
+                                    <th style="width: 150px;">{{ __('general.dependency_type') }}</th>
+                                    <th style="width: 100px;">{{ __('general.lag') }}</th>
+                                    <th style="width: 100px;" class="text-center">{{ __('general.actions') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody id="selected-items-container" class="sortable-table">
+                                
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div id="empty-state" class="text-center py-5 d-none">
+                        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">{{ __('general.no_items_selected') }}</p>
+                    </div>
                 </div>
 
                 <div class="text-end mt-4">
@@ -264,26 +337,50 @@
                 const itemOrder = templateItem ? templateItem.item_order : container.querySelectorAll('tr[data-item-id]').length;
                 const itemIdValue = templateItem ? templateItem.id : '';
 
+                // استخدام البيانات من templateItem إذا وجد
+                const subprojectName = templateItem ? (templateItem.subproject_name || '') : '';
+                const isMeasurable = templateItem ? (templateItem.is_measurable || false) : true;
+                
                 const row = document.createElement('tr');
                 row.dataset.itemId = rowId;
                 row.dataset.workItemId = itemId; // Store work_item_id for reference
+                
+                const rowNumber = container.querySelectorAll('tr[data-item-id]').length + 1;
 
                 row.innerHTML = `
+                    <td>
+                        <input type="checkbox" class="form-check-input item-checkbox" value="${rowId}">
+                    </td>
                     <td class="drag-handle text-center" style="cursor: move;">
                         <i class="fas fa-grip-vertical text-muted"></i>
                         <input type="hidden" class="item-order" name="items[${rowId}][item_order]" value="${itemOrder}">
                         ${itemIdValue ? `<input type="hidden" name="items[${rowId}][id]" value="${itemIdValue}">` : ''}
                     </td>
+                    <td class="text-center">${rowNumber}</td>
                     <td>
                         <input type="hidden" name="items[${rowId}][work_item_id]" value="${itemId}">
                         <div class="fw-semibold">${name}</div>
-                        <small class="text-muted">${__('general.base_duration')}: ${baseDuration} ${__('general.days')}</small>
+                        <small class="text-muted">${unit}</small>
+                    </td>
+                    <td>
+                        <input type="text"
+                               name="items[${rowId}][subproject_name]"
+                               class="form-control form-control-sm subproject-name"
+                               value="${subprojectName}"
+                               placeholder="اسم المشروع الفرعي">
                     </td>
                     <td>
                         <textarea name="items[${rowId}][notes]"
                                   class="form-control form-control-sm notes-textarea"
                                   rows="2"
                                   placeholder="${__('general.notes_placeholder')}">${notes ?? ''}</textarea>
+                    </td>
+                    <td class="text-center">
+                        <input type="checkbox"
+                               name="items[${rowId}][is_measurable]"
+                               class="form-check-input"
+                               ${isMeasurable ? 'checked' : ''}
+                               value="1">
                     </td>
                     <td>
                         <input type="number" step="0.01" min="0"
@@ -321,7 +418,6 @@
                                value="${lag}"
                                placeholder="${__('general.positive_or_negative')}">
                     </td>
-
                     <td>
                         <div class="btn-group btn-group-sm">
                             <button type="button" class="btn btn-outline-success duplicate-item" title="${__('general.duplicate')}">

@@ -335,8 +335,28 @@
                 $templateId = $templateArray['id'] ?? ($template->id ?? '');
                 $templateName = $templateArray['name'] ?? ($template->name ?? '');
                 $templateDesc = $templateArray['description'] ?? ($template->description ?? '');
-                $templateCount = $templateArray['items_count'] ?? 0;
                 $templateType = $templateArray['type'] ?? 'template';
+                
+                // Get items_count - prioritize from model attribute, then from array, then calculate
+                $templateCount = 0;
+                if (is_object($template)) {
+                    // Check if items_count attribute exists (from withCount)
+                    if (isset($template->items_count)) {
+                        $templateCount = $template->items_count;
+                        $templateArray['items_count'] = $template->items_count;
+                    } elseif (method_exists($template, 'items')) {
+                        // Fallback: count items relationship
+                        $templateCount = $template->items()->count();
+                        $templateArray['items_count'] = $templateCount;
+                    }
+                } elseif (isset($templateArray['items_count'])) {
+                    $templateCount = $templateArray['items_count'];
+                }
+                
+                // Ensure items_count is in the array for JSON encoding
+                if (!isset($templateArray['items_count'])) {
+                    $templateArray['items_count'] = $templateCount;
+                }
                 @endphp
 
                 <div class="list-group-item">
@@ -664,6 +684,7 @@
                         {{ __('general.save') }}
                     </button>
 
+                    @if(!isset($project) || empty($project->id))
                     <button type="submit"
                         name="save_as_draft"
                         value="1"
@@ -671,6 +692,7 @@
                         <i class="fas fa-file-alt me-2"></i>
                         {{ __('general.save_as_draft') }}
                     </button>
+                    @endif
 
                     <button type="button"
                         id="saveAsTemplateBtn"
@@ -813,5 +835,59 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
+
+<!-- Modal for Moving Items to Subproject -->
+<div class="modal fade" id="moveToSubprojectModal" tabindex="-1" aria-labelledby="moveToSubprojectModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="moveToSubprojectModalLabel">
+                    <i class="fas fa-folder-open me-2"></i>
+                    نقل البنود إلى مشروع فرعي
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3">
+                    <i class="fas fa-info-circle text-info me-2"></i>
+                    سيتم نقل <strong id="moveItemsCount">0</strong> بند إلى المشروع الفرعي المحدد
+                </p>
+                <div class="mb-3">
+                    <label for="subprojectSelect" class="form-label fw-bold">
+                        <i class="fas fa-folder me-1"></i>
+                        اختر المشروع الفرعي:
+                    </label>
+                    <select class="form-select" id="subprojectSelect" size="8">
+                        <option value="">-- مشروع جديد --</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="newSubprojectName" class="form-label fw-bold">
+                        <i class="fas fa-plus-circle me-1"></i>
+                        أو أدخل اسم مشروع فرعي جديد:
+                    </label>
+                    <input type="text" 
+                           class="form-control" 
+                           id="newSubprojectName" 
+                           placeholder="اسم المشروع الفرعي الجديد">
+                    <small class="text-muted">
+                        <i class="fas fa-lightbulb me-1"></i>
+                        اتركه فارغاً إذا اخترت مشروعاً من القائمة أعلاه
+                    </small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>
+                    إلغاء
+                </button>
+                <button type="button" class="btn btn-primary" id="confirmMoveBtn">
+                    <i class="fas fa-check me-1"></i>
+                    نقل
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <script src="{{ asset('js/project-form.js') }}"></script>

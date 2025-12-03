@@ -146,14 +146,20 @@
                      data-project-daily-hours="{{ $project->daily_work_hours ?? '' }}"
                      data-project-weekly-holidays="{{ $project->weekly_holidays ?? '' }}"
                      data-project-items-count="{{ $project->projectItems->count() ?? 0 }}"
-                     @php
-                         // ✅ Count only subprojects that have items
-                         $subprojectNamesWithItems = $project->items()->whereNotNull('subproject_name')->distinct()->pluck('subproject_name')->filter()->toArray();
-                         $subprojectsWithItemsCount = $project->subprojects->filter(function ($subproject) use ($subprojectNamesWithItems) {
-                             return in_array($subproject->name, $subprojectNamesWithItems);
-                         })->count();
-                     @endphp
-                     data-project-subprojects-count="{{ $subprojectsWithItemsCount }}"
+                    @php
+                        // ✅ Count only subprojects that have items (includes virtual "بدون فرعي" subproject)
+                        $subprojectNamesWithItems = $project->items()->whereNotNull('subproject_name')->distinct()->pluck('subproject_name')->filter()->toArray();
+                        $subprojectsWithItemsCount = $project->subprojects->filter(function ($subproject) use ($subprojectNamesWithItems) {
+                            return in_array($subproject->name, $subprojectNamesWithItems);
+                        })->count();
+                        
+                        // Add virtual "بدون فرعي" subproject if there are items without subproject
+                        $itemsWithoutSubproject = $project->items()->whereNull('subproject_name')->exists();
+                        if ($itemsWithoutSubproject) {
+                            $subprojectsWithItemsCount++;
+                        }
+                    @endphp
+                    data-project-subprojects-count="{{ $subprojectsWithItemsCount }}"
                      data-project-employees-count="{{ $project->employees->count() ?? 0 }}"
                      data-project-progress="{{ $project->overall_progress ?? 0 }}"
                      data-project-created="{{ $project->created_at ? \Carbon\Carbon::parse($project->created_at)->format('d-m-Y') : '' }}">

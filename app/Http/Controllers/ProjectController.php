@@ -83,7 +83,7 @@ class ProjectController extends Controller
         $clients = Client::orderBy('name')->get();
         $workItems = WorkItem::with('category')->orderBy('name')->get();
         $employees = $this->employeeRepository->getAll();
-        $templates = ProjectTemplate::orderBy('name')->get();
+        $templates = ProjectTemplate::withCount('items')->orderBy('name')->get();
         $projectTypes = ProjectType::orderBy('name')->get();
         $categories = WorkItemCategory::with('workItems')->orderBy('name')->get();
         
@@ -110,6 +110,10 @@ class ProjectController extends Controller
     {
         try {
             $validated = $request->validated();
+            
+            // ✅ إضافة save_as_draft إلى البيانات المعتمدة
+            $validated['save_as_draft'] = $request->input('save_as_draft');
+            
             $project = $this->projectService->createProject($validated);
 
             $message = !empty($validated['save_as_draft'])
@@ -134,9 +138,19 @@ class ProjectController extends Controller
     {
         $project = $this->projectRepository->getProjectWithProgress($project);
 
+        // Load relationships
+        $project->load([
+            'subprojects',
+            'items.workItem.category',
+            'items.subproject',
+            'client',
+            'employees',
+            'type'
+        ]);
+
         // Group items by subproject
         $itemsBySubproject = $project->items->groupBy(function ($item) {
-            return $item->subproject_name ?? 'default';
+            return $item->subproject_name ?? __('general.without_subproject');
         });
 
         // Calculate overall progress
@@ -147,9 +161,9 @@ class ProjectController extends Controller
         $employees = $this->employeeRepository->getAll();
         $categories = WorkItemCategory::with('workItems')->orderBy('name')->get();
         
-        // ✅ Get only subprojects that have items
+        // Get subprojects with items (includes virtual "بدون فرعي" subproject)
         $subprojectsWithItems = $this->getSubprojectsWithItems($project);
-
+        
         return view('projects.show', compact(
             'project',
             'itemsBySubproject',
@@ -180,7 +194,7 @@ class ProjectController extends Controller
 
         // Group items by subproject and then by category
         $itemsBySubproject = $project->items->groupBy(function ($item) {
-            return $item->subproject_name ?? __('general.uncategorized');
+            return $item->subproject_name ?? __('general.without_subproject');
         });
 
         // Create hierarchical structure: Subprojects → Categories → Items
@@ -190,7 +204,24 @@ class ProjectController extends Controller
         $subprojects = $this->getSubprojectsWithItems($project);
         
         foreach ($subprojects as $subproject) {
-            $subprojectItems = $project->items->where('subproject_name', $subproject->name);
+            // Check if this is the virtual "بدون فرعي" subproject
+            $withoutSubprojectName = __('general.without_subproject');
+            $isWithoutSubproject = ($subproject->name === $withoutSubprojectName);
+            
+            if ($isWithoutSubproject) {
+                // Get items without subproject (where subproject_name is null or empty)
+                $subprojectItems = $project->items->filter(function ($item) {
+                    return empty($item->subproject_name);
+                })->values();
+            } else {
+                // Get items for regular subprojects
+                $subprojectItems = $project->items->where('subproject_name', $subproject->name)->values();
+            }
+            
+            // Skip if no items found
+            if ($subprojectItems->isEmpty()) {
+                continue;
+            }
             
             // Calculate subproject progress
             $totalQuantity = $subprojectItems->sum('total_quantity');
@@ -202,58 +233,33 @@ class ProjectController extends Controller
                 return $item->workItem->category->name ?? __('general.uncategorized');
             });
             
+            // Build categories array keyed by category name
+            $categoriesData = [];
+            foreach ($itemsByCategory as $categoryName => $categoryItems) {
+                $catTotal = $categoryItems->sum('total_quantity');
+                $catCompleted = $categoryItems->sum('completed_quantity');
+                $catProgress = $catTotal > 0 ? round(($catCompleted / $catTotal) * 100, 2) : 0;
+                
+                $categoriesData[$categoryName] = [
+                    'name' => $categoryName,
+                    'items' => $categoryItems->values(), // Ensure items is a collection with numeric keys
+                    'progress' => $catProgress,
+                    'total_quantity' => $catTotal,
+                    'completed_quantity' => $catCompleted,
+                    'count' => $categoryItems->count()
+                ];
+            }
+            
             $hierarchicalData[$subproject->name] = [
                 'subproject' => $subproject,
                 'progress' => $progress,
                 'total_quantity' => $totalQuantity,
                 'completed_quantity' => $completedQuantity,
                 'weight' => $subproject->weight ?? 0,
-                'categories' => $itemsByCategory->map(function ($categoryItems, $categoryName) {
-                    $catTotal = $categoryItems->sum('total_quantity');
-                    $catCompleted = $categoryItems->sum('completed_quantity');
-                    $catProgress = $catTotal > 0 ? round(($catCompleted / $catTotal) * 100, 2) : 0;
-                    
-                    return [
-                        'name' => $categoryName,
-                        'items' => $categoryItems,
-                        'progress' => $catProgress,
-                        'total_quantity' => $catTotal,
-                        'completed_quantity' => $catCompleted,
-                        'count' => $categoryItems->count()
-                    ];
-                })
+                'categories' => $categoriesData
             ];
         }
         
-        // Handle items without subproject
-        $itemsWithoutSubproject = $project->items->whereNull('subproject_name');
-        if ($itemsWithoutSubproject->isNotEmpty()) {
-            $itemsByCategory = $itemsWithoutSubproject->groupBy(function ($item) {
-                return $item->workItem->category->name ?? __('general.uncategorized');
-            });
-            
-            $hierarchicalData[__('general.uncategorized')] = [
-                'subproject' => null,
-                'progress' => 0,
-                'total_quantity' => $itemsWithoutSubproject->sum('total_quantity'),
-                'completed_quantity' => $itemsWithoutSubproject->sum('completed_quantity'),
-                'weight' => 0,
-                'categories' => $itemsByCategory->map(function ($categoryItems, $categoryName) {
-                    $catTotal = $categoryItems->sum('total_quantity');
-                    $catCompleted = $categoryItems->sum('completed_quantity');
-                    $catProgress = $catTotal > 0 ? round(($catCompleted / $catTotal) * 100, 2) : 0;
-                    
-                    return [
-                        'name' => $categoryName,
-                        'items' => $categoryItems,
-                        'progress' => $catProgress,
-                        'total_quantity' => $catTotal,
-                        'completed_quantity' => $catCompleted,
-                        'count' => $categoryItems->count()
-                    ];
-                })
-            ];
-        }
 
         // Calculate overall progress
         $overallProgress = $project->overall_progress;
@@ -314,6 +320,9 @@ class ProjectController extends Controller
 
         // Project status with color, icon, and message
         $projectStatus = $this->getProjectStatusInfo($project->status);
+        
+        // Get subprojects with items (includes virtual "بدون فرعي" subproject)
+        $subprojectsWithItems = $this->getSubprojectsWithItems($project);
 
         return view('projects.dashboard', compact(
             'project',
@@ -334,7 +343,8 @@ class ProjectController extends Controller
             'plannedProgressUntilToday',
             'actualProgressUntilToday',
             'progressDifference',
-            'today'
+            'today',
+            'subprojectsWithItems'
         ));
     }
 
@@ -474,7 +484,7 @@ class ProjectController extends Controller
             $completedQuantity = $itemsWithoutSubproject->sum('completed_quantity');
             $progress = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100, 2) : 0;
             
-            $labels[] = __('general.uncategorized');
+            $labels[] = __('general.without_subproject');
             $completionPercentages[] = $progress;
         }
         
@@ -581,7 +591,7 @@ class ProjectController extends Controller
                 }
             }
             
-            $dataBySubproject[__('general.uncategorized')] = [
+            $dataBySubproject[__('general.without_subproject')] = [
                 'labels' => $labels,
                 'completion_percentages' => $completionPercentages
             ];
@@ -1007,13 +1017,9 @@ class ProjectController extends Controller
                 }
             }
 
-            $message = !empty($validated['save_as_draft'])
-                ? __('general.draft_updated_successfully')
-                : __('general.project_updated_successfully');
-
             return redirect()
                 ->route('projects.show', $project)
-                ->with('success', $message);
+                ->with('success', __('general.project_updated_successfully'));
 
         } catch (\Exception $e) {
             \Log::error('Project update failed', [
@@ -1210,10 +1216,22 @@ class ProjectController extends Controller
                 'subprojects'
             ]);
             
-            // ✅ Get only subprojects that have items
+            // ✅ Get only subprojects that have items (includes virtual "بدون فرعي" subproject)
             $subprojects = $this->getSubprojectsWithItems($project)->map(function ($subproject) use ($project) {
+                // Check if this is the virtual "بدون فرعي" subproject
+                $withoutSubprojectName = __('general.without_subproject');
+                $isWithoutSubproject = ($subproject->name === $withoutSubprojectName && ($subproject->id === null || !isset($subproject->id)));
+                
                 // Get all items for this subproject
-                $allItems = $project->items->where('subproject_name', $subproject->name);
+                if ($isWithoutSubproject) {
+                    // Get items without subproject (where subproject_name is null or empty)
+                    $allItems = $project->items->filter(function ($item) {
+                        return empty($item->subproject_name);
+                    })->values();
+                } else {
+                    // Get items for regular subprojects
+                    $allItems = $project->items->where('subproject_name', $subproject->name)->values();
+                }
                 
                 // Filter only measurable items for progress calculation
                 $measurableItems = $allItems->filter(function ($item) {
@@ -1693,12 +1711,37 @@ class ProjectController extends Controller
             ->whereNotNull('subproject_name')
             ->distinct()
             ->pluck('subproject_name')
-            ->filter()
             ->toArray();
         
         // Filter subprojects to include only those with items
-        return $project->subprojects->filter(function ($subproject) use ($subprojectNamesWithItems) {
+        $subprojects = $project->subprojects->filter(function ($subproject) use ($subprojectNamesWithItems) {
             return in_array($subproject->name, $subprojectNamesWithItems);
         });
+        
+        // Check if there are items without subproject
+        $itemsWithoutSubproject = $project->items()->whereNull('subproject_name')->exists();
+        
+        // Add virtual "بدون فرعي" subproject if there are items without subproject
+        if ($itemsWithoutSubproject) {
+            $withoutSubprojectName = __('general.without_subproject');
+            
+            // Create a virtual Subproject object for "بدون فرعي"
+            $virtualSubproject = new \App\Models\Subproject([
+                'id' => null,
+                'project_id' => $project->id,
+                'name' => $withoutSubprojectName,
+                'start_date' => null,
+                'end_date' => null,
+                'total_quantity' => 0,
+                'unit' => null,
+                'description' => null,
+                'weight' => 0,
+            ]);
+            
+            // Add virtual subproject to the collection
+            $subprojects->push($virtualSubproject);
+        }
+        
+        return $subprojects;
     }
 }

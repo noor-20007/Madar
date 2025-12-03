@@ -33,35 +33,8 @@ class ProjectService
                        $validated['save_as_draft'] !== '0' && 
                        $validated['save_as_draft'] !== 0;
 
-            // ✅ إذا كان draft، نحفظ فقط الـ items (بدون باقي البيانات)
-            if ($isDraft) {
-                // إنشاء مشروع draft ببيانات أساسية فقط
-                $project = $this->projectRepository->create([
-                    'name' => $validated['name'] ?? 'Draft ' . date('Y-m-d H:i:s'),
-                    'description' => null,
-                    'client_id' => null,
-                    'start_date' => null,
-                    'end_date' => null,
-                    'status' => 'pending',
-                    'working_zone' => null,
-                    'project_type_id' => null,
-                    'working_days' => 6,
-                    'daily_work_hours' => 8,
-                    'weekly_holidays' => '',
-                    'is_draft' => true,
-                ]);
-
-                // إضافة البنود فقط
-                if (!empty($validated['items'])) {
-                    $itemMapping = $this->createProjectItems($project, $validated['items'], $validated);
-                    $this->updateItemPredecessors($validated['items'], $itemMapping);
-                }
-
-                // لا نحفظ الموظفين أو المشاريع الفرعية في حالة draft
-                return $project;
-            }
-
-            // إنشاء المشروع الكامل (غير draft)
+            // ✅ إنشاء المشروع بكل البيانات (سواء كان draft أم لا)
+            // الفرق الوحيد هو قيمة is_draft
             $project = $this->projectRepository->create([
                 'name' => $validated['name'],
                 'description' => $validated['description'] ?? null,
@@ -74,7 +47,7 @@ class ProjectService
                 'working_days' => $validated['working_days'] ?? 6,
                 'daily_work_hours' => $validated['daily_work_hours'] ?? 8,
                 'weekly_holidays' => $validated['weekly_holidays'] ?? '',
-                'is_draft' => false,
+                'is_draft' => $isDraft,
             ]);
 
             // إضافة البنود
@@ -100,40 +73,8 @@ class ProjectService
     public function updateProject(Project $project, array $validated): Project
     {
         return DB::transaction(function () use ($project, $validated) {
-            // ✅ تحويل save_as_draft إلى boolean بشكل صحيح
-            // save_as_draft قد يكون "1" (string) من النموذج أو true (boolean)
-            $isDraft = isset($validated['save_as_draft']) && 
-                       $validated['save_as_draft'] !== false && 
-                       $validated['save_as_draft'] !== '0' && 
-                       $validated['save_as_draft'] !== 0;
-
-            // ✅ إذا كان draft، نحفظ فقط الـ items (بدون تحديث باقي البيانات)
-            if ($isDraft) {
-                // تحديث اسم المشروع فقط إذا كان موجوداً
-                $updateData = [
-                    'is_draft' => true,
-                ];
-                
-                if (isset($validated['name']) && !empty($validated['name'])) {
-                    $updateData['name'] = $validated['name'];
-                }
-                
-                $this->projectRepository->update($project, $updateData);
-
-                // ✅ Smart Sync للبنود: يحافظ على daily_progress
-                if (!empty($validated['items'])) {
-                    $itemMapping = $this->syncProjectItems($project, $validated['items'], $validated);
-                    $this->updateItemPredecessors($validated['items'], $itemMapping);
-                } else {
-                    // إذا لم يتم إرسال بنود، احذف كل البنود القديمة
-                    $this->itemRepository->deleteAllItems($project);
-                }
-
-                // لا نحدث الموظفين أو المشاريع الفرعية في حالة draft
-                return $project->fresh();
-            }
-
-            // تحديث بيانات المشروع الكاملة (غير draft)
+            // ✅ تحديث المشروع بكل البيانات
+            // لا نغير is_draft عند التحديث - نبقيه كما هو
             $this->projectRepository->update($project, [
                 'name' => $validated['name'],
                 'description' => $validated['description'] ?? null,
@@ -146,7 +87,7 @@ class ProjectService
                 'working_days' => $validated['working_days'] ?? 6,
                 'daily_work_hours' => $validated['daily_work_hours'] ?? 8,
                 'weekly_holidays' => $validated['weekly_holidays'] ?? '',
-                'is_draft' => false,
+                // لا نغير is_draft - نبقيه كما هو
             ]);
 
             // ✅ Smart Sync للبنود: يحافظ على daily_progress
