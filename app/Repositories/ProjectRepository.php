@@ -37,9 +37,9 @@ class ProjectRepository
 
     public function getByUserId(int $userId, bool $isDraft = false): Collection
     {
-        // استخدام user_id كأنه employee_id
+        // البحث عن المشاريع المرتبطة بالموظف الذي user_id = $userId
         return Project::whereHas('employees', function ($query) use ($userId) {
-            $query->where('employee_id', $userId);
+            $query->where('user_id', $userId);
         })
             ->where('is_draft', $isDraft)
             ->with('client')

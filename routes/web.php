@@ -62,13 +62,11 @@ Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard
 // Save template from form (before creating project) - MUST be before resource route
 // Support both POST and PUT methods to handle form submissions
 Route::match(['POST', 'PUT'], '/project-templates/store-from-form', [ProjectTemplateController::class, 'storeFromForm'])
-    ->name('project-templates.store-from-form')
-    ->middleware('can:projects-save-as-template');
+    ->name('project-templates.store-from-form');
 
 // Save project as template from index - MUST be before resource route
 Route::post('/project-templates/store-from-project', [ProjectTemplateController::class, 'storeFromProject'])
-    ->name('project-templates.store-from-project')
-    ->middleware('can:projects-save-as-template');
+    ->name('project-templates.store-from-project');
 
 // Save project as template (temporarily without middleware for testing)
 Route::post('/projects/{project}/save-as-template', [ProjectController::class, 'saveAsTemplate'])

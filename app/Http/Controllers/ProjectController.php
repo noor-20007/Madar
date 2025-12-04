@@ -1328,8 +1328,8 @@ class ProjectController extends Controller
                 })->filter()->values();
                 
                 return [
-                    'id' => $subproject->id,
-                    'name' => $subproject->name,
+                    'id' => $subproject->id ?? null,
+                    'name' => $subproject->name ?? __('general.without_subproject'),
                     'weight' => $weight,
                     'progress' => $progress,
                     'weighted_progress' => round($weightedProgress, 2),
@@ -1345,10 +1345,8 @@ class ProjectController extends Controller
                 ];
             })->values(); // Re-index array after filtering
 
-            return response()->json([
-                'success' => true,
-                'subprojects' => $subprojects,
-            ]);
+            // Return subprojects directly (not wrapped in success object) for compatibility
+            return response()->json($subprojects);
         } catch (\Exception $e) {
             \Log::error('Error loading subprojects', [
                 'project_id' => $project->id,

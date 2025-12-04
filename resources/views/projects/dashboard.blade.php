@@ -1389,8 +1389,18 @@ return;
                 return response.json();
             })
             .then(data => {
-                if (data.success && data.subprojects) {
-                    const subprojects = data.subprojects;
+                // Handle both formats: direct array or object with success property
+                let subprojects = null;
+                
+                if (Array.isArray(data)) {
+                    subprojects = data;
+                } else if (data.success && Array.isArray(data.subprojects)) {
+                    subprojects = data.subprojects;
+                } else if (Array.isArray(data.subprojects)) {
+                    subprojects = data.subprojects;
+                }
+                
+                if (subprojects && subprojects.length > 0) {
                     
                     // Translation strings
                     const actualProgressLabel = '{{ __('general.actual_progress') }}';
@@ -1527,8 +1537,19 @@ return;
                 return response.json();
             })
             .then(data => {
-                if (data.success && data.subprojects) {
-                    data.subprojects.forEach(subproject => {
+                // Handle both formats: direct array or object with success property
+                let subprojects = null;
+                
+                if (Array.isArray(data)) {
+                    subprojects = data;
+                } else if (data.success && Array.isArray(data.subprojects)) {
+                    subprojects = data.subprojects;
+                } else if (Array.isArray(data.subprojects)) {
+                    subprojects = data.subprojects;
+                }
+                
+                if (subprojects && subprojects.length > 0) {
+                    subprojects.forEach(subproject => {
                         // Find the accordion item for this subproject
                         const subprojectName = subproject.name;
                         const accordionItems = document.querySelectorAll('#hierarchicalAccordion .accordion-item');

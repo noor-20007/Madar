@@ -47,6 +47,12 @@ class ProjectTemplateController extends Controller
 
     public function store(Request $request)
     {
+        // Debug: Log received data
+        \Log::info('=== Template Store Request ===');
+        \Log::info('Request data:', $request->all());
+        \Log::info('Items count:', ['count' => count($request->input('items', []))]);
+        \Log::info('Items data:', $request->input('items', []));
+        
         try {
             $validated = $request->validate([
             'name' => ['required','string','max:255'],
@@ -82,16 +88,26 @@ class ProjectTemplateController extends Controller
             }
             throw $e;
         } catch (\Exception $e) {
+            \Log::error('Template store error:', [
+                'message' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+                'request_data' => $request->all()
+            ]);
+            
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Error: ' . $e->getMessage()
+                    'message' => 'Error: ' . $e->getMessage(),
+                    'error_details' => config('app.debug') ? $e->getTraceAsString() : null
                 ], 500);
             }
             throw $e;
         }
 
         DB::transaction(function () use ($validated) {
+            \Log::info('=== Creating Template ===');
+            \Log::info('Validated items count:', ['count' => count($validated['items'] ?? [])]);
+            
             $template = ProjectTemplate::create([
                 'name' => $validated['name'],
                 'description' => $validated['description'] ?? null,
@@ -99,42 +115,111 @@ class ProjectTemplateController extends Controller
                 'project_type_id' => $validated['project_type_id'] ?? null,
             ]);
 
+            \Log::info('Template created:', ['id' => $template->id, 'name' => $template->name]);
+
             // Create mapping of work_item_id to project_item_id
             $workItemToProjectItemMap = [];
+            // Create mapping of itemId (from form) to work_item_id
+            $itemIdToWorkItemIdMap = [];
             
             // First pass: Create items without predecessors in project_items table
-            foreach ($validated['items'] as $item) {
-                $projectItem = ProjectItem::create([
-                    'project_id' => null, // Template items don't have project_id
-                    'project_template_id' => $template->id,
-                    'work_item_id' => $item['work_item_id'],
-                    'total_quantity' => $item['default_quantity'] ?? 1,
-                    'completed_quantity' => 0, // Template items have no progress
-                    'remaining_quantity' => $item['default_quantity'] ?? 1,
-                    'estimated_daily_qty' => $item['estimated_daily_qty'] ?? 0,
-                    'duration' => $item['duration'] ?? 0,
-                    'predecessor' => null, // Will be set in second pass
-                    'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
-                    'lag' => $item['lag'] ?? 0,
-                    'notes' => $item['notes'] ?? null,
-                    'item_order' => $item['item_order'] ?? 0,
-                    'subproject_name' => $item['subproject_name'] ?? null,
-                    'is_measurable' => isset($item['is_measurable']) ? (bool)$item['is_measurable'] : false,
-                ]);
-                $workItemToProjectItemMap[$item['work_item_id']] = $projectItem->id;
+            foreach ($validated['items'] as $itemId => $item) {
+                \Log::info("Processing item {$itemId}:", $item);
+                
+                // Skip if work_item_id is missing
+                if (empty($item['work_item_id'])) {
+                    continue;
+                }
+                
+                // Map itemId to work_item_id for predecessor lookup
+                $itemIdToWorkItemIdMap[$itemId] = $item['work_item_id'];
+                
+                try {
+                    // Ensure default_quantity is properly set
+                    $defaultQuantity = isset($item['default_quantity']) && $item['default_quantity'] !== '' 
+                        ? (float)$item['default_quantity'] 
+                        : 1;
+                    
+                    $projectItem = ProjectItem::create([
+                        'project_id' => null, // Template items don't have project_id
+                        'project_template_id' => $template->id,
+                        'work_item_id' => $item['work_item_id'],
+                        'total_quantity' => $defaultQuantity,
+                        'completed_quantity' => 0, // Template items have no progress
+                        'remaining_quantity' => $defaultQuantity,
+                        'estimated_daily_qty' => isset($item['estimated_daily_qty']) && $item['estimated_daily_qty'] !== '' 
+                            ? (float)$item['estimated_daily_qty'] 
+                            : 0,
+                        'duration' => isset($item['duration']) && $item['duration'] !== '' 
+                            ? (int)$item['duration'] 
+                            : 0,
+                        'predecessor' => null, // Will be set in second pass
+                        'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
+                        'lag' => isset($item['lag']) && $item['lag'] !== '' ? (int)$item['lag'] : 0,
+                        'notes' => $item['notes'] ?? null,
+                        'item_order' => isset($item['item_order']) && $item['item_order'] !== '' 
+                            ? (int)$item['item_order'] 
+                            : 0,
+                        'subproject_name' => $item['subproject_name'] ?? null,
+                        'start_date' => !empty($item['start_date']) ? $item['start_date'] : now()->format('Y-m-d'),
+                        'end_date' => !empty($item['end_date']) ? $item['end_date'] : now()->addDays(30)->format('Y-m-d'),
+                        'is_measurable' => isset($item['is_measurable']) ? (bool)$item['is_measurable'] : false,
+                    ]);
+                    \Log::info("Item created successfully:", [
+                        'id' => $projectItem->id, 
+                        'work_item_id' => $projectItem->work_item_id,
+                        'total_quantity' => $projectItem->total_quantity,
+                        'default_quantity_received' => $item['default_quantity'] ?? 'NOT SET'
+                    ]);
+                    $workItemToProjectItemMap[$item['work_item_id']] = $projectItem->id;
+                } catch (\Exception $e) {
+                    \Log::error("Error creating item {$itemId}:", [
+                        'error' => $e->getMessage(),
+                        'trace' => $e->getTraceAsString(),
+                        'item_data' => $item
+                    ]);
+                    throw $e;
+                }
             }
             
-            // Second pass: Update predecessors using work_item_id
-            foreach ($validated['items'] as $item) {
-                if (!empty($item['predecessor']) && isset($workItemToProjectItemMap[$item['work_item_id']])) {
+            \Log::info('Total items created:', ['count' => count($workItemToProjectItemMap)]);
+            \Log::info('ItemId to WorkItemId mapping:', $itemIdToWorkItemIdMap);
+            
+            // Second pass: Update predecessors
+            // Predecessor comes as itemId from form, need to convert to work_item_id first
+            foreach ($validated['items'] as $itemId => $item) {
+                if (!empty($item['predecessor']) && !empty($item['work_item_id']) && isset($workItemToProjectItemMap[$item['work_item_id']])) {
                     $currentProjectItemId = $workItemToProjectItemMap[$item['work_item_id']];
                     
-                    // Find predecessor project_item_id by work_item_id
-                    $predecessorWorkItemId = $item['predecessor'];
-                    if (isset($workItemToProjectItemMap[$predecessorWorkItemId])) {
-                        $predecessorProjectItemId = $workItemToProjectItemMap[$predecessorWorkItemId];
-                        ProjectItem::where('id', $currentProjectItemId)
-                            ->update(['predecessor' => $predecessorProjectItemId]);
+                    // Predecessor is itemId (like "1" or "dup_123_1"), convert to work_item_id
+                    $predecessorItemId = $item['predecessor'];
+                    if (isset($itemIdToWorkItemIdMap[$predecessorItemId])) {
+                        $predecessorWorkItemId = $itemIdToWorkItemIdMap[$predecessorItemId];
+                        
+                        // Now find the project_item_id for this work_item_id
+                        if (isset($workItemToProjectItemMap[$predecessorWorkItemId])) {
+                            $predecessorProjectItemId = $workItemToProjectItemMap[$predecessorWorkItemId];
+                            ProjectItem::where('id', $currentProjectItemId)
+                                ->update(['predecessor' => $predecessorProjectItemId]);
+                            
+                            \Log::info('Predecessor saved in template', [
+                                'current_work_item_id' => $item['work_item_id'],
+                                'predecessor_item_id' => $predecessorItemId,
+                                'predecessor_work_item_id' => $predecessorWorkItemId,
+                                'predecessor_project_item_id' => $predecessorProjectItemId,
+                                'current_project_item_id' => $currentProjectItemId
+                            ]);
+                        } else {
+                            \Log::warning('Predecessor work_item_id not found in map', [
+                                'predecessor_work_item_id' => $predecessorWorkItemId,
+                                'available_work_items' => array_keys($workItemToProjectItemMap)
+                            ]);
+                        }
+                    } else {
+                        \Log::warning('Predecessor itemId not found in mapping', [
+                            'predecessor_item_id' => $predecessorItemId,
+                            'available_item_ids' => array_keys($itemIdToWorkItemIdMap)
+                        ]);
                     }
                 }
             }
@@ -270,6 +355,8 @@ public function show(ProjectTemplate $project_template)
                         'notes' => $item['notes'] ?? null,
                         'item_order' => $item['item_order'] ?? 0,
                         'subproject_name' => $item['subproject_name'] ?? null,
+                        'start_date' => $item['start_date'] ?? now()->format('Y-m-d'),
+                        'end_date' => $item['end_date'] ?? now()->addDays(30)->format('Y-m-d'),
                         'is_measurable' => isset($item['is_measurable']) ? (bool)$item['is_measurable'] : false,
                     ]);
                     $keptIds[] = $projectItem->id;
@@ -539,14 +626,19 @@ public function show(ProjectTemplate $project_template)
 
                 // Create mapping of work_item_id to project_item_id
                 $workItemToProjectItemMap = [];
+                // Create mapping of rowId (from form) to work_item_id
+                $rowIdToWorkItemIdMap = [];
                 
                 // First pass: Create items without predecessors in project_items table
                 $itemOrder = 0;
-                foreach ($items as $item) {
+                foreach ($items as $rowId => $item) {
                     // Skip if work_item_id is missing
                     if (empty($item['work_item_id'])) {
                         continue;
                     }
+                    
+                    // Map rowId to work_item_id for predecessor lookup
+                    $rowIdToWorkItemIdMap[$rowId] = $item['work_item_id'];
                     
                     $totalQuantity = isset($item['default_quantity']) && $item['default_quantity'] !== '' 
                         ? (float)$item['default_quantity'] 
@@ -575,24 +667,38 @@ public function show(ProjectTemplate $project_template)
                             ? (int)$item['item_order'] 
                             : $itemOrder++,
                         'subproject_name' => $item['subproject_name'] ?? null,
-                        'start_date' => $item['start_date'] ?? null,
-                        'end_date' => $item['end_date'] ?? null,
+                        'start_date' => $item['start_date'] ?? now()->format('Y-m-d'),
+                        'end_date' => $item['end_date'] ?? now()->addDays(30)->format('Y-m-d'),
                         'is_measurable' => isset($item['is_measurable']) ? (bool)$item['is_measurable'] : false,
                     ]);
                     $workItemToProjectItemMap[$item['work_item_id']] = $projectItem->id;
                 }
                 
-                // Second pass: Update predecessors using work_item_id
-                foreach ($items as $item) {
+                // Second pass: Update predecessors
+                // Predecessor comes as rowId from form, need to convert to work_item_id first
+                foreach ($items as $rowId => $item) {
                     if (!empty($item['predecessor']) && !empty($item['work_item_id']) && isset($workItemToProjectItemMap[$item['work_item_id']])) {
                         $currentProjectItemId = $workItemToProjectItemMap[$item['work_item_id']];
                         
-                        // Find predecessor project_item_id by work_item_id
-                        $predecessorWorkItemId = $item['predecessor'];
-                        if (isset($workItemToProjectItemMap[$predecessorWorkItemId])) {
-                            $predecessorProjectItemId = $workItemToProjectItemMap[$predecessorWorkItemId];
-                            ProjectItem::where('id', $currentProjectItemId)
-                                ->update(['predecessor' => $predecessorProjectItemId]);
+                        // Predecessor is rowId (like "item_1_1764877607624"), convert to work_item_id
+                        $predecessorRowId = $item['predecessor'];
+                        if (isset($rowIdToWorkItemIdMap[$predecessorRowId])) {
+                            $predecessorWorkItemId = $rowIdToWorkItemIdMap[$predecessorRowId];
+                            
+                            // Now find the project_item_id for this work_item_id
+                            if (isset($workItemToProjectItemMap[$predecessorWorkItemId])) {
+                                $predecessorProjectItemId = $workItemToProjectItemMap[$predecessorWorkItemId];
+                                ProjectItem::where('id', $currentProjectItemId)
+                                    ->update(['predecessor' => $predecessorProjectItemId]);
+                                
+                                Log::info('Predecessor saved in template', [
+                                    'current_work_item_id' => $item['work_item_id'],
+                                    'predecessor_row_id' => $predecessorRowId,
+                                    'predecessor_work_item_id' => $predecessorWorkItemId,
+                                    'predecessor_project_item_id' => $predecessorProjectItemId,
+                                    'current_project_item_id' => $currentProjectItemId
+                                ]);
+                            }
                         }
                     }
                 }
@@ -667,19 +773,23 @@ public function show(ProjectTemplate $project_template)
                     'project_id' => null, // Template items don't have project_id
                     'project_template_id' => $template->id,
                     'work_item_id' => $item->work_item_id,
+                    'item_label' => $item->item_label ?? null,
                     'total_quantity' => $item->total_quantity,
                     'completed_quantity' => 0, // Template items have no progress
                     'remaining_quantity' => $item->total_quantity,
                     'estimated_daily_qty' => $item->estimated_daily_qty,
+                    'daily_quantity' => $item->daily_quantity ?? null,
                     'duration' => $item->duration,
+                    'shift' => $item->shift ?? null,
                     'predecessor' => null, // Will be set in second pass
                     'dependency_type' => $item->dependency_type,
                     'lag' => $item->lag,
                     'notes' => $item->notes,
                     'item_order' => $item->item_order,
                     'subproject_name' => $item->subproject_name,
-                    'start_date' => $item->start_date,
-                    'end_date' => $item->end_date,
+                    'start_date' => !empty($item->start_date) ? $item->start_date : now()->format('Y-m-d'),
+                    'end_date' => !empty($item->end_date) ? $item->end_date : now()->addDays(30)->format('Y-m-d'),
+                    'planned_end_date' => !empty($item->planned_end_date) ? $item->planned_end_date : (!empty($item->end_date) ? $item->end_date : now()->addDays(30)->format('Y-m-d')),
                     'is_measurable' => $item->is_measurable ?? false,
                 ]);
                 $templateItemMapping[$item->work_item_id] = $projectItem->id;

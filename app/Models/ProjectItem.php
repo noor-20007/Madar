@@ -69,6 +69,22 @@ class ProjectItem extends Model
     }
 
     /**
+     * Get predecessor work item (through predecessorItem relationship)
+     * Uses hasOneThrough to get WorkItem through the predecessor ProjectItem
+     */
+    public function predecessorWorkItem()
+    {
+        return $this->hasOneThrough(
+            WorkItem::class,
+            ProjectItem::class,
+            'id', // Foreign key on intermediate table (project_items)
+            'id', // Foreign key on final table (work_items)
+            'predecessor', // Local key on this table (current item's predecessor id)
+            'work_item_id' // Local key on intermediate table (predecessor item's work_item_id)
+        )->withTrashed();
+    }
+
+    /**
      * Get successor items
      */
     public function successorItems()

@@ -25,7 +25,8 @@
         searchTimeout: null,
         viewMode: 'flat', // 'flat' or 'grouped'
         autoSaveInterval: null,
-        lastAutoSaveTime: null
+        lastAutoSaveTime: null,
+        originalItemOrder: null // حفظ الترتيب الأصلي للبنود
     };
 
     // ========================================
@@ -63,16 +64,6 @@
             state.project = window.projectFormData.project || null;
             state.projectItems = window.projectFormData.projectItems || [];
             state.subprojects = window.projectFormData.subprojects || [];
-            
-            // Debug: Log subprojects data
-            if (state.subprojects && state.subprojects.length > 0) {
-                console.log('📦 Loaded subprojects:', state.subprojects.map(sp => ({
-                    id: sp.id,
-                    name: sp.name,
-                    unit: sp.unit,
-                    total_quantity: sp.total_quantity
-                })));
-            }
             
             // Debug: Log project items data
             if (state.projectItems && state.projectItems.length > 0) {
@@ -1757,6 +1748,9 @@
             calculateAllDates();
             console.log('✅ Dates recalculated');
             
+            // ✅ حفظ الترتيب الأصلي بعد تحميل البنود
+            saveOriginalOrder();
+            
             // Debug: Log final state
             console.log('✅ Finished loading existing items');
             const allSelects = elements.container.querySelectorAll('.predecessor-select');
@@ -1977,21 +1971,53 @@
     function renderGroupedView() {
         if (!elements.container) return;
 
-        // Get all current rows
+        // Get all current rows in DOM order (preserve current visual order)
         const rows = Array.from(elements.container.querySelectorAll('tr[data-item-id]'));
         
         if (rows.length === 0) {
             return; // Nothing to group
         }
 
-        // Group items by category
-        const groupedItems = groupItemsByCategory(rows);
+        // ✅ حفظ الترتيب الأصلي قبل التجميع إذا لم يكن محفوظاً
+        if (!state.originalItemOrder) {
+            saveOriginalOrder();
+        }
+        
+        // ✅ استخدام الترتيب الأصلي لترتيب الصفوف قبل التجميع
+        const sortedRows = state.originalItemOrder ? restoreOriginalOrder(rows) : rows;
+        
+        // ✅ تحديث item_order بناءً على الترتيب الأصلي (وليس الترتيب الحالي)
+        sortedRows.forEach((row, index) => {
+            const orderInput = row.querySelector('input[name*="[item_order]"]');
+            if (orderInput) {
+                orderInput.value = index;
+            }
+        });
+
+        // Group items by category (preserving original order within groups)
+        const groupedItems = groupItemsByCategory(sortedRows);
         
         // Clear container
         elements.container.innerHTML = '';
         
-        // Render each category group in insertion order (no sorting)
-        groupedItems.forEach((categoryRows, categoryName) => {
+        // ✅ Sort groups by the minimum item_order in each group to preserve overall order
+        const sortedGroups = Array.from(groupedItems.entries()).sort((a, b) => {
+            // Get minimum item_order from each group
+            const getMinOrder = (rows) => {
+                const orders = rows.map(row => {
+                    const orderInput = row.querySelector('input[name*="[item_order]"]');
+                    return parseInt(orderInput?.value || '999999') || 999999;
+                });
+                return Math.min(...orders);
+            };
+            
+            const minOrderA = getMinOrder(a[1]);
+            const minOrderB = getMinOrder(b[1]);
+            return minOrderA - minOrderB;
+        });
+        
+        // Render each category group in order
+        sortedGroups.forEach(([categoryName, categoryRows]) => {
             const categoryGroup = createCategoryGroup(categoryName, categoryRows);
             elements.container.appendChild(categoryGroup);
         });
@@ -2015,7 +2041,8 @@
     }
 
     function groupItemsByCategory(rows) {
-        // Use Map to preserve insertion order (no sorting)
+        // ✅ Don't sort - preserve DOM order (rows are already in correct order)
+        // Use Map to preserve insertion order
         const groups = new Map();
         
         rows.forEach(row => {
@@ -2387,9 +2414,10 @@
             </td>
         `;
         
+        // ✅ Don't sort - preserve DOM order (rows are already in correct order)
         // Add items to category body
         const tbody = groupDiv.querySelector('.sortable-category-items');
-        rows.forEach(row => {
+        rows.forEach((row, index) => {
             // Save predecessor, dependency type, and lag values before cloning
             const predecessorSelect = row.querySelector('.predecessor-select');
             const dependencyTypeSelect = row.querySelector('select[name*="[dependency_type]"]');
@@ -2427,6 +2455,16 @@
             const workItem = state.workItems.find(item => item.id == workItemId);
             if (workItem) {
                 attachRowEventListeners(newRow, workItem, newRow.dataset.itemId);
+            }
+            
+            // ✅ Preserve original item_order (don't change it when grouping)
+            // The item_order should remain as it was in flat view
+            const originalOrderInput = row.querySelector('input[name*="[item_order]"]');
+            if (originalOrderInput) {
+                const newOrderInput = newRow.querySelector('input[name*="[item_order]"]');
+                if (newOrderInput) {
+                    newOrderInput.value = originalOrderInput.value;
+                }
             }
         });
         
@@ -2736,19 +2774,27 @@
     function renderFlatView() {
         if (!elements.container) return;
 
-        // Get all rows preserving order - iterate through categories in DOM order
+        // Get all rows preserving DOM order (current visual order)
         const allRows = [];
         
-        // Get all category groups in DOM order
+        // Check if we're coming from grouped view
         const categoryGroups = document.querySelectorAll('.category-group-row');
         
-        // Collect rows from each category group in order
-        categoryGroups.forEach(categoryGroup => {
-            const categoryRows = categoryGroup.querySelectorAll('.sortable-category-items tr[data-item-id]');
-            categoryRows.forEach(row => {
+        if (categoryGroups.length > 0) {
+            // Coming from grouped view: preserve DOM order within each group
+            categoryGroups.forEach(categoryGroup => {
+                const categoryRows = categoryGroup.querySelectorAll('.sortable-category-items tr[data-item-id]');
+                categoryRows.forEach(row => {
+                    allRows.push(row);
+                });
+            });
+        } else {
+            // Already in flat view: preserve current DOM order
+            const flatRows = elements.container.querySelectorAll('tr[data-item-id]');
+            flatRows.forEach(row => {
                 allRows.push(row);
             });
-        });
+        }
         
         // Also get any standalone rows (not in categories)
         document.querySelectorAll('#selected-items-container > tr[data-item-id]').forEach(row => {
@@ -2757,11 +2803,24 @@
             }
         });
         
+        // ✅ استعادة الترتيب الأصلي دائماً إذا كان موجوداً
+        let sortedRows;
+        if (state.originalItemOrder && state.originalItemOrder.length > 0) {
+            sortedRows = restoreOriginalOrder(allRows);
+            console.log('🔄 Restoring original order:', state.originalItemOrder);
+        } else {
+            sortedRows = allRows;
+            // ✅ حفظ الترتيب الحالي كترتيب أصلي إذا لم يكن محفوظاً
+            if (allRows.length > 0) {
+                saveOriginalOrder();
+            }
+        }
+        
         // Clear container
         elements.container.innerHTML = '';
         
         // Add all rows back in order
-        allRows.forEach(row => {
+        sortedRows.forEach((row, index) => {
             // Save predecessor, dependency type, and lag values before cloning
             const predecessorSelect = row.querySelector('.predecessor-select');
             const dependencyTypeSelect = row.querySelector('select[name*="[dependency_type]"]');
@@ -2800,10 +2859,72 @@
             if (workItem) {
                 attachRowEventListeners(newRow, workItem, newRow.dataset.itemId);
             }
+            
+            // ✅ Update item_order to match the new index (preserve order)
+            const orderInput = newRow.querySelector('input[name*="[item_order]"]');
+            if (orderInput) {
+                orderInput.value = index;
+            }
+            
+            // ✅ Update badge number
+            const badge = newRow.querySelector('.badge.bg-primary');
+            if (badge) {
+                badge.textContent = index + 1;
+            }
         });
         
-        // Update orders
-        updateItemOrders();
+        // ✅ item_order already updated above, just update predecessors
+        updatePredecessors();
+        
+        // ✅ لا نحفظ الترتيب هنا لأنه قد يكون تم استعادته من الترتيب الأصلي
+        // الترتيب الأصلي يتم حفظه فقط في loadExistingItems
+    }
+    
+    // ========================================
+    // حفظ الترتيب الأصلي
+    // ========================================
+    function saveOriginalOrder() {
+        // ✅ فقط احفظ إذا لم يكن محفوظاً من قبل
+        if (state.originalItemOrder && state.originalItemOrder.length > 0) {
+            console.log('⚠️ Original order already saved, skipping...');
+            return;
+        }
+        
+        const rows = elements.container.querySelectorAll('tr[data-item-id]');
+        if (rows.length === 0) {
+            console.log('⚠️ No rows to save order');
+            return;
+        }
+        
+        state.originalItemOrder = Array.from(rows).map(row => {
+            const itemId = row.dataset.itemId;
+            const orderInput = row.querySelector('input[name*="[item_order]"]');
+            const order = orderInput ? parseInt(orderInput.value) : 999999;
+            return { itemId, order };
+        });
+        console.log('💾 Saved original order:', state.originalItemOrder);
+    }
+    
+    // ========================================
+    // استعادة الترتيب الأصلي
+    // ========================================
+    function restoreOriginalOrder(rows) {
+        if (!state.originalItemOrder || state.originalItemOrder.length === 0) {
+            return rows; // لا يوجد ترتيب أصلي محفوظ
+        }
+        
+        // إنشاء خريطة من itemId إلى order
+        const orderMap = new Map();
+        state.originalItemOrder.forEach(item => {
+            orderMap.set(item.itemId, item.order);
+        });
+        
+        // ترتيب الصفوف حسب الترتيب الأصلي
+        return Array.from(rows).sort((a, b) => {
+            const orderA = orderMap.get(a.dataset.itemId) ?? 999999;
+            const orderB = orderMap.get(b.dataset.itemId) ?? 999999;
+            return orderA - orderB;
+        });
     }
 
     // ========================================
