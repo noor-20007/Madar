@@ -442,13 +442,24 @@
             // تحميل المشاريع الفرعية
             if (projectId) {
                 // تحميل المشاريع الفرعية
-                $.get('/api/projects/' + projectId + '/subprojects', function(subprojects) {
+                $.get('/api/projects/' + projectId + '/subprojects', function(response) {
                     $('#subproject_id').empty().append('<option value="">جميع المشاريع الفرعية</option>');
-                    $.each(subprojects, function(index, subproject) {
-                        $('#subproject_id').append('<option value="' + subproject.id + '">' + subproject.name + '</option>');
-                    });
+                    
+                    // Handle both response formats: direct array or {success: true, subprojects: [...]}
+                    const subprojects = response.subprojects || response || [];
+                    
+                    if (Array.isArray(subprojects) && subprojects.length > 0) {
+                        $.each(subprojects, function(index, subproject) {
+                            const subprojectId = subproject.id || null;
+                            const subprojectName = subproject.name || 'بدون اسم';
+                            
+                            $('#subproject_id').append('<option value="' + (subprojectId || '') + '">' + subprojectName + '</option>');
+                        });
+                    }
+                    
                     $('#subproject_id').trigger('change');
-                }).fail(function() {
+                }).fail(function(xhr, status, error) {
+                    console.error('Error loading subprojects:', error);
                     $('#subproject_id').empty().append('<option value="">جميع المشاريع الفرعية</option>');
                 });
                 

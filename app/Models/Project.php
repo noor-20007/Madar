@@ -52,6 +52,14 @@ class Project extends Model
         return $this->hasMany(ProjectItem::class)->orderBy('item_order');
     }
 
+    /**
+     * Get all issues for the project
+     */
+    public function issues()
+    {
+        return $this->hasMany(Issue::class);
+    }
+
     public function subprojects()
     {
         return $this->hasMany(Subproject::class);

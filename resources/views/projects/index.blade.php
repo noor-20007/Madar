@@ -1058,9 +1058,26 @@
             })
             .then(data => {
                 console.log('Subprojects data received:', data);
-                if (data.success && data.subprojects) {
-                    renderSubprojects(data.subprojects);
+                
+                // Handle both formats: direct array or object with success property
+                let subprojectsArray = null;
+                
+                if (Array.isArray(data)) {
+                    // Data is directly an array
+                    subprojectsArray = data;
+                } else if (data.success && Array.isArray(data.subprojects)) {
+                    // Data is an object with success and subprojects
+                    subprojectsArray = data.subprojects;
+                } else if (Array.isArray(data.subprojects)) {
+                    // Data is an object with subprojects array
+                    subprojectsArray = data.subprojects;
+                }
+                
+                if (subprojectsArray && subprojectsArray.length > 0) {
+                    console.log('Rendering', subprojectsArray.length, 'subprojects');
+                    renderSubprojects(subprojectsArray);
                 } else {
+                    console.warn('No subprojects found or invalid data:', data);
                     content.innerHTML = '<div class="alert alert-warning text-center">{{ __('general.no_subprojects_found') }}</div>';
                 }
             })
@@ -1071,14 +1088,32 @@
             });
         }
         
-        // Render subprojects
+        // Render subprojects - دالة منفصلة لعرض subprojects في صفحة /projects
         function renderSubprojects(subprojects) {
+            console.log('renderSubprojects called with:', subprojects);
+            
             const content = document.getElementById('subprojectsContent');
             
+            // Validate input
+            if (!content) {
+                console.error('subprojectsContent element not found!');
+                return;
+            }
+            
+            // Check if subprojects is valid array
+            if (!Array.isArray(subprojects)) {
+                console.error('subprojects is not an array:', subprojects);
+                content.innerHTML = '<div class="alert alert-danger text-center" style="border-radius: 15px;">{{ __('general.error_loading_subprojects') }}</div>';
+                return;
+            }
+            
             if (subprojects.length === 0) {
+                console.log('No subprojects to render');
                 content.innerHTML = '<div class="alert alert-info text-center" style="border-radius: 15px;">{{ __('general.no_subprojects_found') }}</div>';
                 return;
             }
+            
+            console.log('Rendering', subprojects.length, 'subprojects');
             
             // Calculate total weighted progress
             const totalWeightedProgress = subprojects.reduce((sum, sp) => sum + (sp.weighted_progress || 0), 0);

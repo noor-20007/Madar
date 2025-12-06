@@ -8,6 +8,30 @@
             <h5 class="mb-0"><i class="fas fa-layer-group me-2"></i>{{ __('general.create_template') }}</h5>
         </div>
         <div class="card-body p-4">
+            @if ($errors->any())
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <h5 class="alert-heading"><i class="fas fa-exclamation-triangle me-2"></i>خطأ في التحقق من البيانات</h5>
+                    <ul class="mb-0">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            @endif
+
+            <div id="error-alert" class="alert alert-danger alert-dismissible fade show d-none" role="alert">
+                <h5 class="alert-heading"><i class="fas fa-exclamation-triangle me-2"></i>خطأ</h5>
+                <div id="error-message"></div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+
+            <div id="success-alert" class="alert alert-success alert-dismissible fade show d-none" role="alert">
+                <h5 class="alert-heading"><i class="fas fa-check-circle me-2"></i>نجح</h5>
+                <div id="success-message"></div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+
             <form action="{{ route('project-templates.store') }}" method="POST" id="templateForm">
                 @csrf
                 <input type="hidden" name="prevent_enter_submission" value="1">
@@ -124,24 +148,35 @@
                         <h6 class="mb-0">{{ __('general.selected_items') }}</h6>
                         <small class="text-muted">{{ __('general.drag_to_reorder') }}</small>
                     </div>
-                    <table class="table table-bordered table-striped align-middle shadow-sm" id="selected-items-table">
-                        <thead class="table-primary">
-                            <tr>
-                                <th style="width: 30px;">#</th>
-                                <th>{{ __('general.item_name') }}</th>
-                                <th>{{ __('general.notes') }}</th>
-                                <th>{{ __('general.total_quantity') }}</th>
-                                <th>{{ __('general.estimated_daily_qty') }}</th>
-                                <th>{{ __('general.estimated_duration') }}</th>
-                                <th>{{ __('general.predecessor') }}</th>
-                                <th>{{ __('general.dependency_type') }}</th>
-                                <th>{{ __('general.lag') }} ({{ __('general.days') }})</th>
-
-                                <th>{{ __('general.actions') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody id="selected-items-container" class="sortable-table"></tbody>
-                    </table>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped align-middle shadow-sm" id="selected-items-table">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th style="width: 40px;">
+                                        <input type="checkbox" id="selectAllItems" class="form-check-input">
+                                    </th>
+                                    <th style="width: 40px;" class="text-center">
+                                        <i class="fas fa-grip-vertical"></i>
+                                    </th>
+                                    <th style="width: 50px;" class="text-center">#</th>
+                                    <th style="min-width: 300px;">{{ __('general.item_name') }}</th>
+                                    <th style="min-width: 200px;">المشروع الفرعي</th>
+                                    <th style="min-width: 350px;">{{ __('general.notes') }}</th>
+                                    <th style="width: 100px;" class="text-center">قابل للقياس</th>
+                                    <th style="width: 120px;">{{ __('general.total_quantity') }}</th>
+                                    <th style="width: 120px;">{{ __('general.estimated_daily_qty') }}</th>
+                                    <th style="width: 100px;">{{ __('general.estimated_duration') }}</th>
+                                    <th style="width: 150px;">{{ __('general.predecessor') }}</th>
+                                    <th style="width: 150px;">{{ __('general.dependency_type') }}</th>
+                                    <th style="width: 100px;">{{ __('general.lag') }}</th>
+                                    <th style="width: 140px;">{{ __('general.start_date') }}</th>
+                                    <th style="width: 140px;">{{ __('general.end_date') }}</th>
+                                    <th style="width: 100px;" class="text-center">{{ __('general.actions') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody id="selected-items-container" class="sortable-table"></tbody>
+                        </table>
+                    </div>
                 </div>
 
 
@@ -228,9 +263,15 @@
                 const rowCount = container.querySelectorAll('tr[data-item-id]').length;
 
                 row.innerHTML = `
+                    <td class="text-center">
+                        <input type="checkbox" class="form-check-input item-checkbox">
+                    </td>
                     <td class="drag-handle text-center" style="cursor: move;">
                         <i class="fas fa-grip-vertical text-muted"></i>
                         <input type="hidden" class="item-order" name="items[${itemId}][item_order]" value="${rowCount}">
+                    </td>
+                    <td class="text-center">
+                        <span class="badge bg-primary">${rowCount + 1}</span>
                     </td>
                     <td>
                         <input type="hidden" name="items[${itemId}][work_item_id]" value="${itemId}">
@@ -238,10 +279,22 @@
                         <small class="text-muted">${__('general.base_duration')}: ${baseDuration} ${__('general.days')}</small>
                     </td>
                     <td>
+                        <input type="text" 
+                               name="items[${itemId}][subproject_name]" 
+                               class="form-control form-control-sm subproject-input" 
+                               placeholder="اختر أو أدخل مشروع فرعي"
+                               list="subproject-list-${itemId}">
+                        <datalist id="subproject-list-${itemId}">
+                        </datalist>
+                    </td>
+                    <td>
                         <textarea name="items[${itemId}][notes]"
                                   class="form-control form-control-sm notes-textarea"
                                   rows="2"
                                   placeholder="${__('general.notes_placeholder')}"></textarea>
+                    </td>
+                    <td class="text-center">
+                        <input type="checkbox" name="items[${itemId}][is_measurable]" class="form-check-input" value="1" checked>
                     </td>
                     <td>
                         <input type="number" step="0.01" min="0"
@@ -278,6 +331,17 @@
                                class="form-control form-control-sm lag-input"
                                value="0"
                                placeholder="${__('general.positive_or_negative')}">
+                    </td>
+                    <td>
+                        <input type="date" name="items[${itemId}][start_date]" 
+                               class="form-control form-control-sm item-start-date"
+                               value="${new Date().toISOString().split('T')[0]}">
+                    </td>
+                    <td>
+                        <input type="date" name="items[${itemId}][end_date]" 
+                               class="form-control form-control-sm item-end-date" 
+                               value="${new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}"
+                               readonly>
                     </td>
                     <td>
                         <div class="btn-group btn-group-sm">
@@ -378,18 +442,46 @@
                 const originalPredecessor = originalRow.querySelector('.predecessor-select').value;
                 const originalDependencyType = originalRow.querySelector('.dependency-type-select').value;
                 const originalLag = originalRow.querySelector('.lag-input').value;
+                const originalSubproject = originalRow.querySelector('.subproject-input')?.value || '';
+                const originalIsMeasurable = originalRow.querySelector('input[name*="[is_measurable]"]')?.checked || false;
+                const originalStartDate = originalRow.querySelector('.item-start-date')?.value || '';
+                const originalEndDate = originalRow.querySelector('.item-end-date')?.value || '';
 
                 row.innerHTML = `
+                    <td class="text-center">
+                        <input type="checkbox" class="form-check-input item-checkbox">
+                    </td>
                     <td class="drag-handle text-center" style="cursor: move;">
                         <i class="fas fa-grip-vertical text-muted"></i>
                         <input type="hidden" class="item-order" name="items[${newItemId}][item_order]" value="${rowCount}">
+                    </td>
+                    <td class="text-center">
+                        <span class="badge bg-primary">${rowCount + 1}</span>
                     </td>
                     <td>
                         <input type="hidden" name="items[${newItemId}][work_item_id]" value="${itemId}">
                         <div class="fw-semibold">${name}</div>
                         <small class="text-muted">${__('general.base_duration')}: ${baseDuration} ${__('general.days')}</small>
                     </td>
-                    <td><span class="badge bg-light text-dark">${unit}</span></td>
+                    <td>
+                        <input type="text" 
+                               name="items[${newItemId}][subproject_name]" 
+                               class="form-control form-control-sm subproject-input" 
+                               placeholder="اختر أو أدخل مشروع فرعي"
+                               list="subproject-list-${newItemId}"
+                               value="${originalSubproject}">
+                        <datalist id="subproject-list-${newItemId}">
+                        </datalist>
+                    </td>
+                    <td>
+                        <textarea name="items[${newItemId}][notes]"
+                                  class="form-control form-control-sm notes-textarea"
+                                  rows="2"
+                                  placeholder="${__('general.notes_placeholder')}">${originalNotes}</textarea>
+                    </td>
+                    <td class="text-center">
+                        <input type="checkbox" name="items[${newItemId}][is_measurable]" class="form-check-input" value="1" ${originalIsMeasurable ? 'checked' : ''}>
+                    </td>
                     <td>
                         <input type="number" step="0.01" min="0"
                                name="items[${newItemId}][default_quantity]"
@@ -427,10 +519,15 @@
                                placeholder="${__('general.positive_or_negative')}">
                     </td>
                     <td>
-                        <textarea name="items[${newItemId}][notes]"
-                                  class="form-control form-control-sm notes-textarea"
-                                  rows="2"
-                                  placeholder="${__('general.notes_placeholder')}">${originalNotes}</textarea>
+                        <input type="date" name="items[${newItemId}][start_date]" 
+                               class="form-control form-control-sm item-start-date"
+                               value="${originalStartDate || new Date().toISOString().split('T')[0]}">
+                    </td>
+                    <td>
+                        <input type="date" name="items[${newItemId}][end_date]" 
+                               class="form-control form-control-sm item-end-date" 
+                               value="${originalEndDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}"
+                               readonly>
                     </td>
                     <td>
                         <div class="btn-group btn-group-sm">
@@ -485,7 +582,7 @@
                     allRows.forEach(otherRow => {
                         const otherItemId = otherRow.dataset.itemId;
                         if (otherItemId !== currentItemId) {
-                            const itemName = otherRow.querySelector('td:nth-child(2) .fw-semibold')
+                            const itemName = otherRow.querySelector('td:nth-child(4) .fw-semibold')
                                 .textContent;
                             const option = document.createElement('option');
                             option.value = otherItemId;
@@ -498,6 +595,29 @@
                     });
                 });
             }
+
+            // Select All Items functionality
+            const selectAllCheckbox = document.getElementById('selectAllItems');
+            if (selectAllCheckbox) {
+                selectAllCheckbox.addEventListener('change', function() {
+                    const itemCheckboxes = container.querySelectorAll('.item-checkbox');
+                    itemCheckboxes.forEach(checkbox => {
+                        checkbox.checked = this.checked;
+                    });
+                });
+            }
+
+            // Update select all checkbox when individual checkboxes change
+            container.addEventListener('change', function(e) {
+                if (e.target.classList.contains('item-checkbox')) {
+                    const itemCheckboxes = container.querySelectorAll('.item-checkbox');
+                    const checkedCount = container.querySelectorAll('.item-checkbox:checked').length;
+                    if (selectAllCheckbox) {
+                        selectAllCheckbox.checked = checkedCount === itemCheckboxes.length && itemCheckboxes.length > 0;
+                        selectAllCheckbox.indeterminate = checkedCount > 0 && checkedCount < itemCheckboxes.length;
+                    }
+                }
+            });
 
             function updateWorkItemStyle(checkbox) {
                 const workItemOption = checkbox.closest('.work-item-option');
@@ -532,12 +652,54 @@
                 }
             });
 
+            // Function to show error message
+            function showError(message, errors = null) {
+                const errorAlert = document.getElementById('error-alert');
+                const errorMessage = document.getElementById('error-message');
+                const successAlert = document.getElementById('success-alert');
+                
+                successAlert.classList.add('d-none');
+                errorMessage.innerHTML = '<strong>' + message + '</strong>';
+                
+                if (errors) {
+                    let errorsHtml = '<ul class="mb-0 mt-2">';
+                    if (typeof errors === 'object') {
+                        Object.keys(errors).forEach(key => {
+                            if (Array.isArray(errors[key])) {
+                                errors[key].forEach(error => {
+                                    errorsHtml += '<li>' + error + '</li>';
+                                });
+                            } else {
+                                errorsHtml += '<li>' + errors[key] + '</li>';
+                            }
+                        });
+                    }
+                    errorsHtml += '</ul>';
+                    errorMessage.innerHTML += errorsHtml;
+                }
+                
+                errorAlert.classList.remove('d-none');
+                errorAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            // Function to show success message
+            function showSuccess(message) {
+                const successAlert = document.getElementById('success-alert');
+                const successMessage = document.getElementById('success-message');
+                const errorAlert = document.getElementById('error-alert');
+                
+                errorAlert.classList.add('d-none');
+                successMessage.innerHTML = '<strong>' + message + '</strong>';
+                successAlert.classList.remove('d-none');
+                successAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
             // Form validation
             document.getElementById('templateForm').addEventListener('submit', function(e) {
                 const selectedItems = container.querySelectorAll('tr[data-item-id]');
                 if (selectedItems.length === 0) {
                     e.preventDefault();
-                    alert('{{ __('general.select_at_least_one_work_item') }}');
+                    showError('{{ __('general.select_at_least_one_work_item') }}');
                     return false;
                 }
 
@@ -555,9 +717,89 @@
 
                 if (hasErrors) {
                     e.preventDefault();
-                    alert('{{ __('general.please_set_quantity_for_all_items') }}');
+                    showError('{{ __('general.please_set_quantity_for_all_items') }}');
                     return false;
                 }
+
+                // Submit form via AJAX to catch errors
+                e.preventDefault();
+                
+                const form = this;
+                const formData = new FormData(form);
+                
+                // Debug: Log form data
+                console.log('=== Form Data Debug ===');
+                const itemsData = {};
+                for (let [key, value] of formData.entries()) {
+                    if (key.startsWith('items[')) {
+                        const match = key.match(/items\[([^\]]+)\]\[([^\]]+)\]/);
+                        if (match) {
+                            const itemId = match[1];
+                            const field = match[2];
+                            if (!itemsData[itemId]) {
+                                itemsData[itemId] = {};
+                            }
+                            itemsData[itemId][field] = value;
+                        }
+                    }
+                }
+                console.log('Items to be sent:', itemsData);
+                console.log('Total items count:', Object.keys(itemsData).length);
+                
+                // Show loading
+                const submitBtn = form.querySelector('button[type="submit"]');
+                const originalBtnText = submitBtn.innerHTML;
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> جاري الحفظ...';
+
+                fetch(form.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    }
+                })
+                .then(response => {
+                    return response.json().then(data => {
+                        if (!response.ok) {
+                            throw { status: response.status, data: data };
+                        }
+                        return data;
+                    });
+                })
+                .then(data => {
+                    if (data.success) {
+                        showSuccess(data.message || 'تم إنشاء القالب بنجاح');
+                        setTimeout(() => {
+                            window.location.href = '{{ route("project-templates.index") }}';
+                        }, 1500);
+                    } else {
+                        showError(data.message || 'حدث خطأ أثناء حفظ القالب', data.errors);
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = originalBtnText;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    let errorMessage = 'حدث خطأ أثناء حفظ القالب';
+                    let errors = null;
+                    
+                    if (error.data) {
+                        if (error.data.message) {
+                            errorMessage = error.data.message;
+                        }
+                        if (error.data.errors) {
+                            errors = error.data.errors;
+                        }
+                    } else if (error.message) {
+                        errorMessage = error.message;
+                    }
+                    
+                    showError(errorMessage, errors);
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnText;
+                });
             });
         });
     </script>
@@ -629,19 +871,81 @@
             font-weight: 600;
         }
 
+        .table-responsive {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
         #selected-items-table {
             font-size: 0.875rem;
+            min-width: 2000px; /* Minimum width to ensure all columns are visible */
         }
 
         #selected-items-table th {
             white-space: nowrap;
             font-size: 0.8rem;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background-color: #0d6efd;
+            color: white;
         }
 
         #selected-items-table .form-control-sm,
         #selected-items-table .form-select-sm {
             padding: 0.25rem 0.5rem;
             font-size: 0.775rem;
+        }
+
+        #selected-items-table td {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            padding: 0.5rem !important;
+        }
+
+        #selected-items-table td:nth-child(4) {
+            white-space: normal;
+            word-wrap: break-word;
+            overflow: visible;
+        }
+
+        #selected-items-table td:nth-child(6) {
+            white-space: normal;
+            word-wrap: break-word;
+            overflow: hidden !important;
+        }
+
+        #selected-items-table input[type="text"],
+        #selected-items-table input[type="number"],
+        #selected-items-table input[type="date"],
+        #selected-items-table select {
+            width: 100% !important;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* Responsive styles for smaller screens */
+        @media (max-width: 768px) {
+            .table-responsive {
+                border: 1px solid #dee2e6;
+                border-radius: 0.375rem;
+            }
+
+            #selected-items-table {
+                font-size: 0.75rem;
+            }
+
+            #selected-items-table th,
+            #selected-items-table td {
+                padding: 0.375rem !important;
+            }
+
+            #selected-items-table .form-control-sm,
+            #selected-items-table .form-select-sm {
+                padding: 0.2rem 0.4rem;
+                font-size: 0.7rem;
+            }
         }
 
         .drag-handle {

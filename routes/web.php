@@ -13,6 +13,8 @@ use App\Http\Controllers\LangController;
 use App\Http\Controllers\LocalizationController;
 use App\Http\Controllers\ProjectTemplateController;
 use App\Http\Controllers\ProjectTypeController;
+use App\Http\Controllers\ItemStatusController;
+use App\Http\Controllers\IssueController;
 use Illuminate\Support\Facades\Config;
 use Spatie\Permission\Models\Permission;
 use App\Http\Controllers\DashboardController;
@@ -62,13 +64,11 @@ Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard
 // Save template from form (before creating project) - MUST be before resource route
 // Support both POST and PUT methods to handle form submissions
 Route::match(['POST', 'PUT'], '/project-templates/store-from-form', [ProjectTemplateController::class, 'storeFromForm'])
-    ->name('project-templates.store-from-form')
-    ->middleware('can:projects-save-as-template');
+    ->name('project-templates.store-from-form');
 
 // Save project as template from index - MUST be before resource route
 Route::post('/project-templates/store-from-project', [ProjectTemplateController::class, 'storeFromProject'])
-    ->name('project-templates.store-from-project')
-    ->middleware('can:projects-save-as-template');
+    ->name('project-templates.store-from-project');
 
 // Save project as template (temporarily without middleware for testing)
 Route::post('/projects/{project}/save-as-template', [ProjectController::class, 'saveAsTemplate'])
@@ -95,6 +95,31 @@ Route::get('/project-templates/{id}/items', function ($id) {
     return response()->json($template->items);
 });
 Route::resource('project_types', ProjectTypeController::class);
+Route::resource('item-statuses', ItemStatusController::class)->middleware('auth');
+
+// Issues Routes
+Route::middleware('auth')->prefix('issues')->name('issues.')->group(function () {
+    Route::get('/', [IssueController::class, 'index'])->name('index');
+    Route::get('/kanban', [IssueController::class, 'kanban'])->name('kanban');
+    Route::get('/statistics', [IssueController::class, 'statistics'])->name('statistics');
+    Route::get('/create', [IssueController::class, 'create'])->name('create');
+    Route::post('/', [IssueController::class, 'store'])->name('store');
+    Route::get('/{issue}', [IssueController::class, 'show'])->name('show');
+    Route::get('/{issue}/edit', [IssueController::class, 'edit'])->name('edit');
+    Route::put('/{issue}', [IssueController::class, 'update'])->name('update');
+    Route::delete('/{issue}', [IssueController::class, 'destroy'])->name('destroy');
+    
+    // Comments
+    Route::post('/{issue}/comments', [IssueController::class, 'addComment'])->name('comments.store');
+    Route::delete('/comments/{comment}', [IssueController::class, 'deleteComment'])->name('comments.destroy');
+    
+    // Attachments
+    Route::get('/attachments/{attachment}/download', [IssueController::class, 'downloadAttachment'])->name('attachments.download');
+    Route::delete('/attachments/{attachment}', [IssueController::class, 'deleteAttachment'])->name('attachments.destroy');
+    
+    // Status update (for Kanban)
+    Route::patch('/{issue}/status', [IssueController::class, 'updateStatus'])->name('update-status');
+});
 
 // Copy project
 Route::post('/projects/{project}/copy', [ProjectController::class, 'copy'])
@@ -161,6 +186,8 @@ Route::prefix('projects/{project}')->middleware('auth')->group(function () {
     Route::delete('/items/{projectItem}', [ProjectItemController::class, 'destroy'])->name('project-items.destroy');
     // ✅ تحديث وزن جميع المشاريع الفرعية دفعة واحدة
     Route::post('/subprojects/update-all-weights', [App\Http\Controllers\ProjectController::class, 'updateAllSubprojectsWeight'])->name('projects.update-all-subprojects-weight');
+    // ✅ تحديث حالة البند
+    Route::patch('/items/{projectItem}/status', [ProjectController::class, 'updateItemStatus'])->name('projects.items.update-status');
 });
 
 // صلاحيات الموظفين
@@ -212,7 +239,6 @@ Route::group(['middleware' => 'auth'], function () {
 
 Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
 Route::resource('categories', CategoryController::class)->except(['show']);
-Route::resource('categories', CategoryController::class);
 Route::post('/work-items/reorder', [WorkItemController::class, 'reorder'])->name('work-items.reorder')->middleware('auth');
 Route::get('/work-items/search-ajax', [WorkItemController::class, 'search'])->name('work-items.search')->middleware('auth');
 

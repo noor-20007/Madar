@@ -28,6 +28,7 @@ class ProjectItem extends Model
         'predecessor',
         'dependency_type',
         'is_measurable',
+        'item_status_id',
     ];
 
     public function project()
@@ -50,6 +51,14 @@ class ProjectItem extends Model
         return $this->belongsTo(Subproject::class, 'subproject_name', 'name');
     }
 
+    /**
+     * Get item status
+     */
+    public function itemStatus()
+    {
+        return $this->belongsTo(ItemStatus::class);
+    }
+
     public function dailyProgresses()
     {
         return $this->hasMany(DailyProgress::class);
@@ -66,6 +75,22 @@ class ProjectItem extends Model
     public function predecessorItem()
     {
         return $this->belongsTo(ProjectItem::class, 'predecessor', 'id');
+    }
+
+    /**
+     * Get predecessor work item (through predecessorItem relationship)
+     * Uses hasOneThrough to get WorkItem through the predecessor ProjectItem
+     */
+    public function predecessorWorkItem()
+    {
+        return $this->hasOneThrough(
+            WorkItem::class,
+            ProjectItem::class,
+            'id', // Foreign key on intermediate table (project_items)
+            'id', // Foreign key on final table (work_items)
+            'predecessor', // Local key on this table (current item's predecessor id)
+            'work_item_id' // Local key on intermediate table (predecessor item's work_item_id)
+        )->withTrashed();
     }
 
     /**

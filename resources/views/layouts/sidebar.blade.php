@@ -40,6 +40,15 @@
                 </li>
             @endcan
 
+            @can('issues-list')
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('issues.*') ? 'active' : '' }}"
+                        href="{{ route('issues.index') }}" data-title="{{ __('general.issues_management') }}">
+                        <i class="fas fa-bug me-2"></i> <span>{{ __('general.issues') }}</span>
+                    </a>
+                </li>
+            @endcan
+
             @can('dailyprogress-list')
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('daily-progress.index') ? 'active' : '' }}"
@@ -89,6 +98,15 @@
                     <a class="nav-link {{ request()->routeIs('work-items.*') ? 'active' : '' }}"
                         href="{{ route('work-items.index') }}" data-title="{{ __('general.work_items') }}">
                         <i class="fas fa-tasks me-2"></i> <span>{{ __('general.work_items') }}</span>
+                    </a>
+                </li>
+            @endcan
+
+            @can('item-statuses-list')
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('item-statuses.*') ? 'active' : '' }}"
+                        href="{{ route('item-statuses.index') }}" data-title="{{ __('general.item_statuses') }}">
+                        <i class="fas fa-tags me-2"></i> <span>{{ __('general.item_statuses') }}</span>
                     </a>
                 </li>
             @endcan

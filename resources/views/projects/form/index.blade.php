@@ -316,11 +316,30 @@
     
     <div class="card mb-4">
         <div class="card-header bg-primary text-white">
-            <h5 class="mb-0">
-                <i class="fas fa-layer-group me-2"></i>
-                {{ __('general.select_templates') }}
-                <span class="badge bg-light text-dark ms-2">{{ __('general.optional') }}</span>
-            </h5>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h5 class="mb-0">
+                    <i class="fas fa-layer-group me-2"></i>
+                    {{ __('general.select_templates') }}
+                    <span class="badge bg-light text-dark ms-2">{{ __('general.optional') }}</span>
+                </h5>
+                <div class="flex-grow-1" style="max-width: 300px;">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-white text-dark">
+                            <i class="fas fa-search"></i>
+                        </span>
+                        <input type="text" 
+                               id="templates-filter" 
+                               class="form-control" 
+                               placeholder="{{ __('general.search_templates') }}...">
+                        <button type="button" 
+                                class="btn btn-outline-light" 
+                                id="clear-templates-filter"
+                                title="{{ __('general.clear_filter') }}">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
         <div class="card-body">
             @php
@@ -328,7 +347,7 @@
             @endphp
 
             @if($templatesCollection && $templatesCollection->count() > 0)
-            <div class="list-group" style="max-height: 400px; overflow-y: auto;">
+            <div class="list-group" id="templates-list" style="max-height: 400px; overflow-y: auto;">
                 @foreach ($templatesCollection as $template)
                 @php
                 $templateArray = is_array($template) ? $template : $template->toArray();
@@ -359,7 +378,7 @@
                 }
                 @endphp
 
-                <div class="list-group-item">
+                <div class="list-group-item template-item" data-template-name="{{ strtolower($templateName) }}" data-template-desc="{{ strtolower($templateDesc ?? '') }}">
                     <div class="form-check">
                         <input class="form-check-input template-checkbox"
                             type="checkbox"
@@ -891,3 +910,64 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 
 <script src="{{ asset('js/project-form.js') }}"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const templatesFilter = document.getElementById('templates-filter');
+    const clearFilterBtn = document.getElementById('clear-templates-filter');
+    const templatesList = document.getElementById('templates-list');
+    
+    if (templatesFilter && templatesList) {
+        // Filter templates on input
+        templatesFilter.addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase().trim();
+            const templateItems = templatesList.querySelectorAll('.template-item');
+            let visibleCount = 0;
+            
+            templateItems.forEach(item => {
+                const templateName = item.dataset.templateName || '';
+                const templateDesc = item.dataset.templateDesc || '';
+                const matches = templateName.includes(searchTerm) || templateDesc.includes(searchTerm);
+                
+                if (matches || searchTerm === '') {
+                    item.style.display = '';
+                    visibleCount++;
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+            
+            // Show message if no results
+            let noResultsMsg = templatesList.querySelector('.no-results-message');
+            if (visibleCount === 0 && searchTerm !== '') {
+                if (!noResultsMsg) {
+                    noResultsMsg = document.createElement('div');
+                    noResultsMsg.className = 'alert alert-info no-results-message mb-0';
+                    noResultsMsg.innerHTML = '<i class="fas fa-info-circle me-2"></i>{{ __('general.no_templates_found') }}';
+                    templatesList.appendChild(noResultsMsg);
+                }
+                noResultsMsg.style.display = '';
+            } else if (noResultsMsg) {
+                noResultsMsg.style.display = 'none';
+            }
+        });
+        
+        // Clear filter
+        if (clearFilterBtn) {
+            clearFilterBtn.addEventListener('click', function() {
+                templatesFilter.value = '';
+                templatesFilter.dispatchEvent(new Event('input'));
+                templatesFilter.focus();
+            });
+        }
+        
+        // Clear filter on Escape key
+        templatesFilter.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                this.value = '';
+                this.dispatchEvent(new Event('input'));
+            }
+        });
+    }
+});
+</script>

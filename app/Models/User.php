@@ -23,6 +23,38 @@ public function projects()
     return $this->belongsToMany(Project::class);
 }
 
+/**
+ * Get issues reported by this user
+ */
+public function reportedIssues()
+{
+    return $this->hasMany(Issue::class, 'reporter_id');
+}
+
+/**
+ * Get issues assigned to this user
+ */
+public function assignedIssues()
+{
+    return $this->hasMany(Issue::class, 'assigned_to');
+}
+
+/**
+ * Get comments made by this user
+ */
+public function issueComments()
+{
+    return $this->hasMany(IssueComment::class);
+}
+
+/**
+ * Get attachments uploaded by this user
+ */
+public function issueAttachments()
+{
+    return $this->hasMany(IssueAttachment::class);
+}
+
 // في ملف app/Models/Project.php
 // public function employees()
 // {
