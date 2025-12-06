@@ -28,6 +28,7 @@ class ProjectItem extends Model
         'predecessor',
         'dependency_type',
         'is_measurable',
+        'item_status_id',
     ];
 
     public function project()
@@ -48,6 +49,14 @@ class ProjectItem extends Model
     public function subproject()
     {
         return $this->belongsTo(Subproject::class, 'subproject_name', 'name');
+    }
+
+    /**
+     * Get item status
+     */
+    public function itemStatus()
+    {
+        return $this->belongsTo(ItemStatus::class);
     }
 
     public function dailyProgresses()

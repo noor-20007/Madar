@@ -29,6 +29,10 @@ class DatabaseSeeder extends Seeder
                 AddMissingPermissionsSeeder::class,
         ]);
 
+        $this->call([
+            IssuesPermissionsSeeder::class,
+        ]);
+
  
     }
 }

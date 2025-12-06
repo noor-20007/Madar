@@ -9,6 +9,8 @@ use App\Models\Employee;
 use App\Models\ProjectTemplate;
 use App\Models\ProjectType;
 use App\Models\WorkItemCategory;
+use App\Models\ItemStatus;
+use App\Models\ProjectItem;
 use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
 use App\Http\Requests\ProjectProgressRequest;
@@ -324,6 +326,9 @@ class ProjectController extends Controller
         // Get subprojects with items (includes virtual "بدون فرعي" subproject)
         $subprojectsWithItems = $this->getSubprojectsWithItems($project);
 
+        // Get all active item statuses for the status dropdown and filter
+        $itemStatuses = ItemStatus::active()->ordered()->get();
+
         return view('projects.dashboard', compact(
             'project',
             'itemsBySubproject',
@@ -344,7 +349,8 @@ class ProjectController extends Controller
             'actualProgressUntilToday',
             'progressDifference',
             'today',
-            'subprojectsWithItems'
+            'subprojectsWithItems',
+            'itemStatuses'
         ));
     }
 
@@ -405,18 +411,74 @@ class ProjectController extends Controller
             ->orderBy('date')
             ->get();
 
-        // Get work items progress data
-        $project->load('items.workItem');
+        // Get work items progress data with weighted ratio
+        $project->load(['items.workItem', 'subprojects']);
         $workItems = [];
         $completionPercentages = [];
+        $weightedRatios = [];
+        $plannedWeightedRatios = [];
+        
+        // Get project dates and holidays for planned calculation
+        $projectStartDate = $project->start_date ? Carbon::parse($project->start_date) : Carbon::today();
+        $projectEndDate = $project->end_date ? Carbon::parse($project->end_date) : Carbon::today()->addMonth();
+        $todayObj = Carbon::today();
+        $weeklyHolidays = $project->weekly_holidays 
+            ? explode(',', $project->weekly_holidays) 
+            : [];
+        
+        // Create subproject weight map
+        $subprojectWeights = [];
+        foreach ($project->subprojects as $subproject) {
+            $subprojectWeights[$subproject->name] = $subproject->weight ?? 0;
+        }
         
         foreach ($project->items as $item) {
             if ($item->workItem) {
                 $workItems[] = $item->workItem->name;
+                
+                // Calculate completion percentage
                 $percentage = $item->total_quantity > 0 
                     ? round(($item->completed_quantity / $item->total_quantity) * 100, 2)
                     : 0;
                 $completionPercentages[] = $percentage;
+                
+                // Get subproject weight for this item
+                $subprojectName = $item->subproject_name;
+                $weight = 0;
+                if ($subprojectName && isset($subprojectWeights[$subprojectName])) {
+                    $weight = $subprojectWeights[$subprojectName];
+                } elseif (empty($subprojectName)) {
+                    // Items without subproject - find virtual subproject weight
+                    $withoutSubprojectName = __('general.without_subproject');
+                    if (isset($subprojectWeights[$withoutSubprojectName])) {
+                        $weight = $subprojectWeights[$withoutSubprojectName];
+                    }
+                }
+                
+                // Calculate weighted ratio
+                $weightedRatio = $percentage * ($weight / 100);
+                $weightedRatios[] = round($weightedRatio, 2);
+                
+                // Calculate planned progress for this item
+                $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
+                $itemEndDate = $item->end_date ? Carbon::parse($item->end_date) : $projectEndDate;
+                $dailyPlannedQuantity = $item->estimated_daily_qty ?? 0;
+                
+                $plannedTotalQuantity = 0;
+                if ($todayObj->gte($itemStartDate)) {
+                    $workingDaysUntilToday = $this->calculateWorkingDays($itemStartDate, $todayObj, $weeklyHolidays);
+                    $plannedTotalQuantity = $dailyPlannedQuantity > 0 
+                        ? min($workingDaysUntilToday * $dailyPlannedQuantity, $item->total_quantity) 
+                        : 0;
+                }
+                
+                $plannedProgress = $item->total_quantity > 0 
+                    ? min(100, round(($plannedTotalQuantity / $item->total_quantity) * 100, 2)) 
+                    : 0;
+                
+                // Calculate planned weighted ratio
+                $plannedWeightedRatio = $plannedProgress * ($weight / 100);
+                $plannedWeightedRatios[] = round($plannedWeightedRatio, 2);
             }
         }
 
@@ -452,6 +514,8 @@ class ProjectController extends Controller
             })->toArray(),
             'work_items' => $workItems,
             'completion_percentages' => $completionPercentages,
+            'weighted_ratios' => $weightedRatios,
+            'planned_weighted_ratios' => $plannedWeightedRatios,
             'weekly_progress' => $weeklyProgressArray,
             'day_names' => array_slice($dayNames, 1) // Remove empty first element
         ];
@@ -466,6 +530,16 @@ class ProjectController extends Controller
         $subprojects = $this->getSubprojectsWithItems($project);
         $labels = [];
         $completionPercentages = [];
+        $weightedRatios = [];
+        $plannedWeightedRatios = [];
+        
+        // Get project dates and holidays for planned calculation
+        $projectStartDate = $project->start_date ? Carbon::parse($project->start_date) : Carbon::today();
+        $projectEndDate = $project->end_date ? Carbon::parse($project->end_date) : Carbon::today()->addMonth();
+        $todayObj = Carbon::today();
+        $weeklyHolidays = $project->weekly_holidays 
+            ? explode(',', $project->weekly_holidays) 
+            : [];
         
         foreach ($subprojects as $subproject) {
             $subprojectItems = $project->items->where('subproject_name', $subproject->name);
@@ -473,8 +547,37 @@ class ProjectController extends Controller
             $completedQuantity = $subprojectItems->sum('completed_quantity');
             $progress = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100, 2) : 0;
             
+            // Calculate planned progress
+            $plannedTotalQuantity = 0;
+            foreach ($subprojectItems as $item) {
+                $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
+                $itemEndDate = $item->end_date ? Carbon::parse($item->end_date) : $projectEndDate;
+                $dailyPlannedQuantity = $item->estimated_daily_qty ?? 0;
+                
+                if ($todayObj->gte($itemStartDate)) {
+                    $workingDaysUntilToday = $this->calculateWorkingDays($itemStartDate, $todayObj, $weeklyHolidays);
+                    $itemPlannedTotal = $dailyPlannedQuantity > 0 
+                        ? min($workingDaysUntilToday * $dailyPlannedQuantity, $item->total_quantity) 
+                        : 0;
+                    $plannedTotalQuantity += $itemPlannedTotal;
+                }
+            }
+            
+            $plannedProgress = $totalQuantity > 0 
+                ? min(100, round(($plannedTotalQuantity / $totalQuantity) * 100, 2)) 
+                : 0;
+            
+            // Get weight
+            $weight = $subproject->weight ?? 0;
+            
+            // Calculate weighted ratios
+            $weightedRatio = $progress * ($weight / 100);
+            $plannedWeightedRatio = $plannedProgress * ($weight / 100);
+            
             $labels[] = $subproject->name;
             $completionPercentages[] = $progress;
+            $weightedRatios[] = round($weightedRatio, 2);
+            $plannedWeightedRatios[] = round($plannedWeightedRatio, 2);
         }
         
         // Handle items without subproject
@@ -484,13 +587,51 @@ class ProjectController extends Controller
             $completedQuantity = $itemsWithoutSubproject->sum('completed_quantity');
             $progress = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100, 2) : 0;
             
-            $labels[] = __('general.without_subproject');
+            // Calculate planned progress for items without subproject
+            $plannedTotalQuantity = 0;
+            foreach ($itemsWithoutSubproject as $item) {
+                $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
+                $itemEndDate = $item->end_date ? Carbon::parse($item->end_date) : $projectEndDate;
+                $dailyPlannedQuantity = $item->estimated_daily_qty ?? 0;
+                
+                if ($todayObj->gte($itemStartDate)) {
+                    $workingDaysUntilToday = $this->calculateWorkingDays($itemStartDate, $todayObj, $weeklyHolidays);
+                    $itemPlannedTotal = $dailyPlannedQuantity > 0 
+                        ? min($workingDaysUntilToday * $dailyPlannedQuantity, $item->total_quantity) 
+                        : 0;
+                    $plannedTotalQuantity += $itemPlannedTotal;
+                }
+            }
+            
+            $plannedProgress = $totalQuantity > 0 
+                ? min(100, round(($plannedTotalQuantity / $totalQuantity) * 100, 2)) 
+                : 0;
+            
+            // Find weight for items without subproject (virtual subproject)
+            $withoutSubprojectName = __('general.without_subproject');
+            $weight = 0;
+            foreach ($subprojects as $sp) {
+                if ($sp->name === $withoutSubprojectName) {
+                    $weight = $sp->weight ?? 0;
+                    break;
+                }
+            }
+            
+            // Calculate weighted ratios
+            $weightedRatio = $progress * ($weight / 100);
+            $plannedWeightedRatio = $plannedProgress * ($weight / 100);
+            
+            $labels[] = $withoutSubprojectName;
             $completionPercentages[] = $progress;
+            $weightedRatios[] = round($weightedRatio, 2);
+            $plannedWeightedRatios[] = round($plannedWeightedRatio, 2);
         }
         
         return [
             'labels' => $labels,
-            'completion_percentages' => $completionPercentages
+            'completion_percentages' => $completionPercentages,
+            'weighted_ratios' => $weightedRatios,
+            'planned_weighted_ratios' => $plannedWeightedRatios
         ];
     }
 
@@ -499,7 +640,7 @@ class ProjectController extends Controller
      */
     private function getCategoriesChartData(Project $project)
     {
-        $project->load('items.workItem.category');
+        $project->load(['items.workItem.category', 'subprojects']);
         $categoriesData = [];
         
         foreach ($project->items as $item) {
@@ -508,11 +649,13 @@ class ProjectController extends Controller
                 if (!isset($categoriesData[$categoryName])) {
                     $categoriesData[$categoryName] = [
                         'total_quantity' => 0,
-                        'completed_quantity' => 0
+                        'completed_quantity' => 0,
+                        'items' => []
                     ];
                 }
                 $categoriesData[$categoryName]['total_quantity'] += $item->total_quantity;
                 $categoriesData[$categoryName]['completed_quantity'] += $item->completed_quantity;
+                $categoriesData[$categoryName]['items'][] = $item;
             }
         }
         
@@ -524,12 +667,36 @@ class ProjectController extends Controller
         if ($uncategorizedItems->isNotEmpty()) {
             $categoriesData[__('general.uncategorized')] = [
                 'total_quantity' => $uncategorizedItems->sum('total_quantity'),
-                'completed_quantity' => $uncategorizedItems->sum('completed_quantity')
+                'completed_quantity' => $uncategorizedItems->sum('completed_quantity'),
+                'items' => $uncategorizedItems->values()->all()
             ];
+        }
+        
+        // Get project dates and holidays for planned calculation
+        $projectStartDate = $project->start_date ? Carbon::parse($project->start_date) : Carbon::today();
+        $projectEndDate = $project->end_date ? Carbon::parse($project->end_date) : Carbon::today()->addMonth();
+        $todayObj = Carbon::today();
+        $weeklyHolidays = $project->weekly_holidays 
+            ? explode(',', $project->weekly_holidays) 
+            : [];
+        
+        // Create subproject weight map
+        $subprojectWeights = [];
+        foreach ($project->subprojects as $subproject) {
+            $subprojectWeights[$subproject->name] = $subproject->weight ?? 0;
+        }
+        $withoutSubprojectName = __('general.without_subproject');
+        foreach ($project->subprojects as $subproject) {
+            if ($subproject->name === $withoutSubprojectName) {
+                $subprojectWeights[$withoutSubprojectName] = $subproject->weight ?? 0;
+                break;
+            }
         }
         
         $labels = [];
         $completionPercentages = [];
+        $weightedRatios = [];
+        $plannedWeightedRatios = [];
         
         foreach ($categoriesData as $categoryName => $data) {
             $labels[] = $categoryName;
@@ -537,11 +704,61 @@ class ProjectController extends Controller
                 ? round(($data['completed_quantity'] / $data['total_quantity']) * 100, 2) 
                 : 0;
             $completionPercentages[] = $progress;
+            
+            // Calculate weighted ratio for category (sum of weighted ratios of all items in category)
+            $categoryWeightedRatio = 0;
+            $categoryPlannedWeightedRatio = 0;
+            
+            foreach ($data['items'] as $item) {
+                // Get subproject weight for this item
+                $subprojectName = $item->subproject_name;
+                $weight = 0;
+                if ($subprojectName && isset($subprojectWeights[$subprojectName])) {
+                    $weight = $subprojectWeights[$subprojectName];
+                } elseif (empty($subprojectName) && isset($subprojectWeights[$withoutSubprojectName])) {
+                    $weight = $subprojectWeights[$withoutSubprojectName];
+                }
+                
+                // Item progress
+                $itemProgress = $item->total_quantity > 0 
+                    ? round(($item->completed_quantity / $item->total_quantity) * 100, 2) 
+                    : 0;
+                
+                // Item weighted ratio
+                $itemWeightedRatio = $itemProgress * ($weight / 100);
+                $categoryWeightedRatio += $itemWeightedRatio;
+                
+                // Item planned progress
+                $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
+                $itemEndDate = $item->end_date ? Carbon::parse($item->end_date) : $projectEndDate;
+                $dailyPlannedQuantity = $item->estimated_daily_qty ?? 0;
+                
+                $itemPlannedTotalQuantity = 0;
+                if ($todayObj->gte($itemStartDate)) {
+                    $workingDaysUntilToday = $this->calculateWorkingDays($itemStartDate, $todayObj, $weeklyHolidays);
+                    $itemPlannedTotalQuantity = $dailyPlannedQuantity > 0 
+                        ? min($workingDaysUntilToday * $dailyPlannedQuantity, $item->total_quantity) 
+                        : 0;
+                }
+                
+                $itemPlannedProgress = $item->total_quantity > 0 
+                    ? min(100, round(($itemPlannedTotalQuantity / $item->total_quantity) * 100, 2)) 
+                    : 0;
+                
+                // Item planned weighted ratio
+                $itemPlannedWeightedRatio = $itemPlannedProgress * ($weight / 100);
+                $categoryPlannedWeightedRatio += $itemPlannedWeightedRatio;
+            }
+            
+            $weightedRatios[] = round($categoryWeightedRatio, 2);
+            $plannedWeightedRatios[] = round($categoryPlannedWeightedRatio, 2);
         }
         
         return [
             'labels' => $labels,
-            'completion_percentages' => $completionPercentages
+            'completion_percentages' => $completionPercentages,
+            'weighted_ratios' => $weightedRatios,
+            'planned_weighted_ratios' => $plannedWeightedRatios
         ];
     }
 
@@ -554,10 +771,23 @@ class ProjectController extends Controller
         $subprojects = $this->getSubprojectsWithItems($project);
         $dataBySubproject = [];
         
+        // Get project dates and holidays for planned calculation
+        $projectStartDate = $project->start_date ? Carbon::parse($project->start_date) : Carbon::today();
+        $projectEndDate = $project->end_date ? Carbon::parse($project->end_date) : Carbon::today()->addMonth();
+        $todayObj = Carbon::today();
+        $weeklyHolidays = $project->weekly_holidays 
+            ? explode(',', $project->weekly_holidays) 
+            : [];
+        
         foreach ($subprojects as $subproject) {
             $subprojectItems = $project->items->where('subproject_name', $subproject->name);
             $labels = [];
             $completionPercentages = [];
+            $weightedRatios = [];
+            $plannedWeightedRatios = [];
+            
+            // Get subproject weight
+            $weight = $subproject->weight ?? 0;
             
             foreach ($subprojectItems as $item) {
                 if ($item->workItem) {
@@ -566,12 +796,39 @@ class ProjectController extends Controller
                         ? round(($item->completed_quantity / $item->total_quantity) * 100, 2)
                         : 0;
                     $completionPercentages[] = $percentage;
+                    
+                    // Calculate weighted ratio
+                    $weightedRatio = $percentage * ($weight / 100);
+                    $weightedRatios[] = round($weightedRatio, 2);
+                    
+                    // Calculate planned progress
+                    $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
+                    $itemEndDate = $item->end_date ? Carbon::parse($item->end_date) : $projectEndDate;
+                    $dailyPlannedQuantity = $item->estimated_daily_qty ?? 0;
+                    
+                    $plannedTotalQuantity = 0;
+                    if ($todayObj->gte($itemStartDate)) {
+                        $workingDaysUntilToday = $this->calculateWorkingDays($itemStartDate, $todayObj, $weeklyHolidays);
+                        $plannedTotalQuantity = $dailyPlannedQuantity > 0 
+                            ? min($workingDaysUntilToday * $dailyPlannedQuantity, $item->total_quantity) 
+                            : 0;
+                    }
+                    
+                    $plannedProgress = $item->total_quantity > 0 
+                        ? min(100, round(($plannedTotalQuantity / $item->total_quantity) * 100, 2)) 
+                        : 0;
+                    
+                    // Calculate planned weighted ratio
+                    $plannedWeightedRatio = $plannedProgress * ($weight / 100);
+                    $plannedWeightedRatios[] = round($plannedWeightedRatio, 2);
                 }
             }
             
             $dataBySubproject[$subproject->name] = [
                 'labels' => $labels,
-                'completion_percentages' => $completionPercentages
+                'completion_percentages' => $completionPercentages,
+                'weighted_ratios' => $weightedRatios,
+                'planned_weighted_ratios' => $plannedWeightedRatios
             ];
         }
         
@@ -580,6 +837,18 @@ class ProjectController extends Controller
         if ($itemsWithoutSubproject->isNotEmpty()) {
             $labels = [];
             $completionPercentages = [];
+            $weightedRatios = [];
+            $plannedWeightedRatios = [];
+            
+            // Find weight for items without subproject (virtual subproject)
+            $withoutSubprojectName = __('general.without_subproject');
+            $weight = 0;
+            foreach ($subprojects as $sp) {
+                if ($sp->name === $withoutSubprojectName) {
+                    $weight = $sp->weight ?? 0;
+                    break;
+                }
+            }
             
             foreach ($itemsWithoutSubproject as $item) {
                 if ($item->workItem) {
@@ -588,12 +857,39 @@ class ProjectController extends Controller
                         ? round(($item->completed_quantity / $item->total_quantity) * 100, 2)
                         : 0;
                     $completionPercentages[] = $percentage;
+                    
+                    // Calculate weighted ratio
+                    $weightedRatio = $percentage * ($weight / 100);
+                    $weightedRatios[] = round($weightedRatio, 2);
+                    
+                    // Calculate planned progress
+                    $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
+                    $itemEndDate = $item->end_date ? Carbon::parse($item->end_date) : $projectEndDate;
+                    $dailyPlannedQuantity = $item->estimated_daily_qty ?? 0;
+                    
+                    $plannedTotalQuantity = 0;
+                    if ($todayObj->gte($itemStartDate)) {
+                        $workingDaysUntilToday = $this->calculateWorkingDays($itemStartDate, $todayObj, $weeklyHolidays);
+                        $plannedTotalQuantity = $dailyPlannedQuantity > 0 
+                            ? min($workingDaysUntilToday * $dailyPlannedQuantity, $item->total_quantity) 
+                            : 0;
+                    }
+                    
+                    $plannedProgress = $item->total_quantity > 0 
+                        ? min(100, round(($plannedTotalQuantity / $item->total_quantity) * 100, 2)) 
+                        : 0;
+                    
+                    // Calculate planned weighted ratio
+                    $plannedWeightedRatio = $plannedProgress * ($weight / 100);
+                    $plannedWeightedRatios[] = round($plannedWeightedRatio, 2);
                 }
             }
             
-            $dataBySubproject[__('general.without_subproject')] = [
+            $dataBySubproject[$withoutSubprojectName] = [
                 'labels' => $labels,
-                'completion_percentages' => $completionPercentages
+                'completion_percentages' => $completionPercentages,
+                'weighted_ratios' => $weightedRatios,
+                'planned_weighted_ratios' => $plannedWeightedRatios
             ];
         }
         
@@ -605,8 +901,29 @@ class ProjectController extends Controller
      */
     private function getCategoryItemsChartData(Project $project)
     {
-        $project->load('items.workItem.category');
+        $project->load(['items.workItem.category', 'subprojects']);
         $dataByCategory = [];
+        
+        // Get project dates and holidays for planned calculation
+        $projectStartDate = $project->start_date ? Carbon::parse($project->start_date) : Carbon::today();
+        $projectEndDate = $project->end_date ? Carbon::parse($project->end_date) : Carbon::today()->addMonth();
+        $todayObj = Carbon::today();
+        $weeklyHolidays = $project->weekly_holidays 
+            ? explode(',', $project->weekly_holidays) 
+            : [];
+        
+        // Create subproject weight map
+        $subprojectWeights = [];
+        foreach ($project->subprojects as $subproject) {
+            $subprojectWeights[$subproject->name] = $subproject->weight ?? 0;
+        }
+        $withoutSubprojectName = __('general.without_subproject');
+        foreach ($project->subprojects as $subproject) {
+            if ($subproject->name === $withoutSubprojectName) {
+                $subprojectWeights[$withoutSubprojectName] = $subproject->weight ?? 0;
+                break;
+            }
+        }
         
         // Group items by category
         $itemsByCategory = $project->items->groupBy(function($item) {
@@ -618,6 +935,8 @@ class ProjectController extends Controller
         foreach ($itemsByCategory as $categoryName => $items) {
             $labels = [];
             $completionPercentages = [];
+            $weightedRatios = [];
+            $plannedWeightedRatios = [];
             
             foreach ($items as $item) {
                 if ($item->workItem) {
@@ -626,12 +945,48 @@ class ProjectController extends Controller
                         ? round(($item->completed_quantity / $item->total_quantity) * 100, 2)
                         : 0;
                     $completionPercentages[] = $percentage;
+                    
+                    // Get subproject weight for this item
+                    $subprojectName = $item->subproject_name;
+                    $weight = 0;
+                    if ($subprojectName && isset($subprojectWeights[$subprojectName])) {
+                        $weight = $subprojectWeights[$subprojectName];
+                    } elseif (empty($subprojectName) && isset($subprojectWeights[$withoutSubprojectName])) {
+                        $weight = $subprojectWeights[$withoutSubprojectName];
+                    }
+                    
+                    // Calculate weighted ratio
+                    $weightedRatio = $percentage * ($weight / 100);
+                    $weightedRatios[] = round($weightedRatio, 2);
+                    
+                    // Calculate planned progress
+                    $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
+                    $itemEndDate = $item->end_date ? Carbon::parse($item->end_date) : $projectEndDate;
+                    $dailyPlannedQuantity = $item->estimated_daily_qty ?? 0;
+                    
+                    $plannedTotalQuantity = 0;
+                    if ($todayObj->gte($itemStartDate)) {
+                        $workingDaysUntilToday = $this->calculateWorkingDays($itemStartDate, $todayObj, $weeklyHolidays);
+                        $plannedTotalQuantity = $dailyPlannedQuantity > 0 
+                            ? min($workingDaysUntilToday * $dailyPlannedQuantity, $item->total_quantity) 
+                            : 0;
+                    }
+                    
+                    $plannedProgress = $item->total_quantity > 0 
+                        ? min(100, round(($plannedTotalQuantity / $item->total_quantity) * 100, 2)) 
+                        : 0;
+                    
+                    // Calculate planned weighted ratio
+                    $plannedWeightedRatio = $plannedProgress * ($weight / 100);
+                    $plannedWeightedRatios[] = round($plannedWeightedRatio, 2);
                 }
             }
             
             $dataByCategory[$categoryName] = [
                 'labels' => $labels,
-                'completion_percentages' => $completionPercentages
+                'completion_percentages' => $completionPercentages,
+                'weighted_ratios' => $weightedRatios,
+                'planned_weighted_ratios' => $plannedWeightedRatios
             ];
         }
         
@@ -1741,5 +2096,45 @@ class ProjectController extends Controller
         }
         
         return $subprojects;
+    }
+
+    /**
+     * Update item status for a project item
+     */
+    public function updateItemStatus(Request $request, Project $project, ProjectItem $projectItem)
+    {
+        $request->validate([
+            'item_status_id' => 'nullable|exists:item_statuses,id'
+        ]);
+
+        // Ensure the item belongs to this project
+        if ($projectItem->project_id !== $project->id) {
+            return response()->json([
+                'success' => false,
+                'message' => __('general.item_not_belongs_to_project')
+            ], 403);
+        }
+
+        $projectItem->update([
+            'item_status_id' => $request->item_status_id ?: null
+        ]);
+
+        // Load the item status relationship
+        $projectItem->load('itemStatus');
+
+        return response()->json([
+            'success' => true,
+            'message' => __('general.item_status_updated_successfully'),
+            'item' => [
+                'id' => $projectItem->id,
+                'item_status_id' => $projectItem->item_status_id,
+                'item_status' => $projectItem->itemStatus ? [
+                    'id' => $projectItem->itemStatus->id,
+                    'name' => $projectItem->itemStatus->name,
+                    'color' => $projectItem->itemStatus->color,
+                    'icon' => $projectItem->itemStatus->icon,
+                ] : null
+            ]
+        ]);
     }
 }

@@ -222,9 +222,12 @@ return;
         <i class="fas fa-cog me-1"></i>{{ __('general.customize_view') }}
     </button>
     <button onclick="window.print()" class="btn btn-sm btn-light me-2 no-print">
-            <i class="fas fa-print me-1"></i>{{ __('general.print') }}
-        </button>
-    </div>
+        <i class="fas fa-print me-1"></i>{{ __('general.print') }}
+    </button>
+    <button type="button" class="btn btn-sm btn-light me-2" data-bs-toggle="modal" data-bs-target="#calculationFormulasModal">
+        <i class="fas fa-calculator me-1"></i>{{ __('general.calculation_formulas') }}
+    </button>
+</div>
 <div class="project-dashboard">
   
     <div class="dashboard-container">
@@ -364,127 +367,8 @@ return;
         </div>
         @endif
 
-            <div class="row g-4 mb-5 dashboard-component" data-component="client-employees-info">
-                <div class="col-lg-6">
-                    <div class="client-info-card dashboard-component" data-component="client-info">
-                        <h4 class="gradient-text fw-bold mb-4">
-                            <i class="fas fa-building me-2"></i>{{ __('general.client_information') }}
-                        </h4>
-
-                        @if($project->client)
-                        <div class="row">
-                            <div class="col-md-4 text-center mb-3">
-                                <div class="client-avatar mx-auto mb-2">
-                                    <img src="https://ui-avatars.com/api/?name={{ urlencode($project->client->name) }}&background=4f46e5&color=fff&size=80"
-                                        alt="{{ $project->client->name }}" class="rounded-circle" width="80"
-                                        height="80">
-                                </div>
-                                <h5 class="fw-bold">{{ $project->client->name }}</h5>
-                            </div>
-                            <div class="col-md-8">
-                                <div class="client-details">
-                                    <div class="mb-2">
-                                        <small class="text-muted">{{ __('general.contact_person') }}:</small>
-                                        <div class="fw-medium">
-                                            {{ $project->client->contact_person ?? __('general.not_specified') }}
-                                        </div>
-                                    </div>
-                                    <div class="mb-2">
-                                        <small class="text-muted">{{ __('general.email') }}:</small>
-                                        <div class="fw-medium">
-                                            {{ $project->client->email ?? __('general.not_specified') }}
-                                        </div>
-                                    </div>
-                                    <div class="mb-2">
-                                        <small class="text-muted">{{ __('general.phone') }}:</small>
-                                        <div class="fw-medium">
-                                            {{ $project->client->phone ?? __('general.not_specified') }}
-                                        </div>
-                                    </div>
-                                    <div class="mb-2">
-                                        <small class="text-muted">{{ __('general.address') }}:</small>
-                                        <div class="fw-medium">
-                                            {{ $project->client->address ?? __('general.not_specified') }}
-                                        </div>
-                                    </div>
-                                    <div class="mb-2">
-                                        <small class="text-muted">{{ __('general.projects_count') }}:</small>
-                                        <div class="fw-medium">
-                                            {{ $project->client->projects_count ?? $project->client->projects()->count() }}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        @else
-                        <div class="text-center py-4">
-                            <i class="fas fa-building fa-2x text-muted mb-2"></i>
-                            <p class="text-muted">{{ __('general.no_client_assigned') }}</p>
-                        </div>
-                        @endif
-
-                </div>
-            </div>
-
-            <div class="col-lg-6">
-                <div class="employees-info-card dashboard-component" data-component="employees-info">
-                    <h4 class="gradient-text fw-bold mb-4">
-                        <i class="fas fa-users me-2"></i>{{ __('general.team_members') }}
-                    </h4>
-
-                    <div class="employee-performance-list">
-                        @forelse($project->employees as $employee)
-                        @php
-                        $employeeProgress = $employee
-                        ->dailyProgress()
-                        ->whereHas('projectItem', function ($query) use ($project) {
-                        $query->where('project_id', $project->id);
-                        })
-                        ->sum('quantity');
-
-                        $performancePercentage =
-                        $employeeProgress > 0 ? min(100, ($employeeProgress / 1000) * 100) : 0;
-                        @endphp
-                        <div class="employee-performance">
-                            <div class="flex-shrink-0 me-3">
-                                <img src="https://ui-avatars.com/api/?name={{ urlencode($employee->name) }}&background=4f46e5&color=fff"
-                                    alt="{{ $employee->name }}" class="employee-avatar">
-                            </div>
-                            <div class="flex-grow-1">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <span class="fw-bold">{{ $employee->name }}</span>
-                                    <span class="badge bg-primary">{{ $employeeProgress }}
-                                        {{ __('general.units') }}</span>
-                                </div>
-                                <div class="performance-bar">
-                                    <div class="performance-fill bg-success"
-                                        style="width: {{ $performancePercentage }}%"></div>
-                                </div>
-                                <small
-                                    class="text-muted">{{ $employee->position ?? __('general.employee') }}</small>
-                            </div>
-                        </div>
-                        @empty
-                        <div class="text-center py-3">
-                            <i class="fas fa-users fa-2x text-muted mb-2"></i>
-                            <p class="text-muted">{{ __('general.no_employees_assigned') }}</p>
-                        </div>
-                        @endforelse
-                    </div>
-
-                    <div class="mt-3 pt-3 border-top">
-                        @can('employees-list')
-                        <a href="{{ route('employees.index') }}" class="btn btn-outline-primary btn-sm">
-                            <i class="fas fa-external-link-alt me-1"></i>{{ __('general.manage_employees') }}
-                        </a>
-                        @endcan
-                    </div>
-                </div>
-            </div>
-        </div>
-
         <div class="row g-4 mb-5 dashboard-component" data-component="charts">
-            <div class="col-lg-8">
+            <div class="col-lg-12">
                 <div class="stat-card dashboard-component" data-component="bar-chart">
                     <h4 class="gradient-text fw-bold mb-4">
                         <i class="fas fa-chart-bar me-2"></i>{{ __('general.project_progress_overview') }}
@@ -494,20 +378,10 @@ return;
                     </div>
                 </div>
             </div>
-            <div class="col-lg-4">
-                <div class="stat-card dashboard-component" data-component="donut-chart">
-                    <h4 class="gradient-text fw-bold mb-4">
-                        <i class="fas fa-chart-pie me-2"></i>{{ __('general.progress_distribution') }}
-                    </h4>
-                    <div class="chart-container">
-                        <canvas id="donutChart"></canvas>
-                    </div>
-                </div>
-            </div>
         </div>
 
         <div class="row g-4 mb-5 dashboard-component" data-component="additional-charts">
-            <div class="col-lg-6">
+            <div class="col-lg-12">
                 <div class="stat-card dashboard-component" data-component="subprojects-chart">
                     <h4 class="gradient-text fw-bold mb-4">
                         <i class="fas fa-sitemap me-2"></i>{{ __('general.subprojects_progress') }}
@@ -518,7 +392,7 @@ return;
                 </div>
             </div>
 
-            <div class="col-lg-6">
+            <div class="col-lg-12">
                 <div class="stat-card dashboard-component" data-component="categories-chart">
                     <h4 class="gradient-text fw-bold mb-4">
                         <i class="fas fa-tags me-2"></i>{{ __('general.categories_progress') }}
@@ -529,7 +403,7 @@ return;
                 </div>
             </div>
 
-            <div class="col-lg-6">
+            <div class="col-lg-12">
                 <div class="stat-card dashboard-component" data-component="subproject-items-chart">
                     <div class="d-flex justify-content-between align-items-center mb-4">
                         <h4 class="gradient-text fw-bold mb-0">
@@ -557,7 +431,7 @@ return;
                 </div>
             </div>
 
-            <div class="col-lg-6">
+            <div class="col-lg-12">
                 <div class="stat-card dashboard-component" data-component="category-items-chart">
                     <div class="d-flex justify-content-between align-items-center mb-4">
                         <h4 class="gradient-text fw-bold mb-0">
@@ -805,6 +679,15 @@ return;
                                             <i class="fas fa-chart-line me-1"></i>{{ __('general.show_planned_progress') }}
                                         </label>
                                     </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small mb-1"><i class="fas fa-tags me-1"></i>{{ __('general.filter_by_status') }}</label>
+                                        <select id="itemStatusFilter" class="form-select form-select-sm">
+                                            <option value="">{{ __('general.all_statuses') }}</option>
+                                            @foreach($itemStatuses ?? [] as $status)
+                                                <option value="{{ $status->id }}">{{ $status->name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
                                     <button type="button" id="clearWorkItemsFilters" class="btn btn-sm btn-outline-secondary">
                                         <i class="fas fa-times me-1"></i>{{ __('general.clear_filters') }}
                                     </button>
@@ -813,8 +696,19 @@ return;
                         </div>
                     </div>
 
-                    <!-- Normal View -->
-                    <div class="row" id="workItemsContainer">
+                    <div class="accordion" id="accordionWorkItems">
+                        <div class="accordion-item border-0">
+                            <h2 class="accordion-header" id="headingWorkItems">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseWorkItems" aria-expanded="false" aria-controls="collapseWorkItems">
+                                    <h5 class="mb-0">
+                                        <i class="fas fa-chevron-down me-2"></i>{{ __('general.view_work_items') }}
+                                    </h5>
+                                </button>
+                            </h2>
+                            <div id="collapseWorkItems" class="accordion-collapse collapse" aria-labelledby="headingWorkItems" data-bs-parent="#accordionWorkItems">
+                                <div class="accordion-body">
+                                    <!-- Normal View -->
+                                    <div class="row" id="workItemsContainer">
                         @foreach ($project->items as $item)
                         @php
                         $completionPercentage =
@@ -856,7 +750,9 @@ return;
                              data-item-name="{{ strtolower($item->workItem->name ?? '') }}"
                              data-subproject="{{ $item->subproject_name ?? __('general.without_subproject') }}"
                              data-category="{{ $item->workItem && $item->workItem->category ? strtolower($item->workItem->category->name) : 'uncategorized' }}"
-                             data-status="{{ $itemStatus }}">
+                             data-status="{{ $itemStatus }}"
+                             data-item-id="{{ $item->id }}"
+                             data-item-status-id="{{ $item->item_status_id ?? '' }}">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <div>
                                     <div class="fw-bold text-dark">{{ $item->workItem->name }}</div>
@@ -881,6 +777,25 @@ return;
                                     <span class="badge bg-{{ $itemStatus === 'completed' ? 'success' : ($itemStatus === 'in_progress' ? 'primary' : ($itemStatus === 'delayed' ? 'danger' : 'warning')) }} badge-sm">
                                         {{ __('general.' . $itemStatus) }}
                                     </span>
+                                </div>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small mb-1"><i class="fas fa-tags me-1"></i>{{ __('general.item_status') }}</label>
+                                <select class="form-select form-select-sm item-status-select" 
+                                        data-item-id="{{ $item->id }}"
+                                        data-project-id="{{ $project->id }}">
+                                    <option value="">{{ __('general.no_status') }}</option>
+                                    @foreach($itemStatuses ?? [] as $status)
+                                        <option value="{{ $status->id }}" 
+                                                {{ ($item->item_status_id == $status->id) ? 'selected' : '' }}
+                                                data-color="{{ $status->color }}"
+                                                data-icon="{{ $status->icon }}">
+                                            {{ $status->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <div class="item-status-loading d-none mt-1">
+                                    <small class="text-muted"><i class="fas fa-spinner fa-spin me-1"></i>{{ __('general.saving') }}...</small>
                                 </div>
                             </div>
                             <div class="mb-2">
@@ -946,9 +861,13 @@ return;
                         @endforeach
                     </div>
 
-                    <!-- Grouped View -->
-                    <div class="row" id="workItemsGroupedContainer" style="display: none;">
-                        <!-- Will be populated by JavaScript -->
+                                    <!-- Grouped View -->
+                                    <div class="row" id="workItemsGroupedContainer" style="display: none;">
+                                        <!-- Will be populated by JavaScript -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -957,11 +876,18 @@ return;
         <div class="row g-4">
             <div class="col-lg-6">
                 <div class="stat-card dashboard-component" data-component="recent-activity">
-                    <h4 class="gradient-text fw-bold mb-4">
-                        <i class="fas fa-history me-2"></i>{{ __('general.daily_progress_record') }}
-                    </h4>
-
-                    <div class="timeline">
+                    <div class="accordion" id="accordionRecentActivity">
+                        <div class="accordion-item border-0">
+                            <h2 class="accordion-header" id="headingRecentActivity">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseRecentActivity" aria-expanded="false" aria-controls="collapseRecentActivity">
+                                    <h4 class="gradient-text fw-bold mb-0">
+                                        <i class="fas fa-history me-2"></i>{{ __('general.daily_progress_record') }}
+                                    </h4>
+                                </button>
+                            </h2>
+                            <div id="collapseRecentActivity" class="accordion-collapse collapse" aria-labelledby="headingRecentActivity" data-bs-parent="#accordionRecentActivity">
+                                <div class="accordion-body">
+                                    <div class="timeline">
                         @foreach ($recentProgress as $date => $progresses)
                         <div class="timeline-item">
                             <div class="d-flex justify-content-between align-items-center mb-2">
@@ -1001,17 +927,28 @@ return;
                             @endforeach
                         </div>
                         @endforeach
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
 
             <div class="col-lg-6">
                 <div class="stat-card dashboard-component" data-component="timeline">
-                    <h4 class="gradient-text fw-bold mb-4">
-                        <i class="fas fa-project-diagram me-2"></i>{{ __('general.project_timeline') }}
-                    </h4>
-
-                    <div class="timeline">
+                    <div class="accordion" id="accordionTimeline">
+                        <div class="accordion-item border-0">
+                            <h2 class="accordion-header" id="headingTimeline">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTimeline" aria-expanded="false" aria-controls="collapseTimeline">
+                                    <h4 class="gradient-text fw-bold mb-0">
+                                        <i class="fas fa-project-diagram me-2"></i>{{ __('general.project_timeline') }}
+                                    </h4>
+                                </button>
+                            </h2>
+                            <div id="collapseTimeline" class="accordion-collapse collapse" aria-labelledby="headingTimeline" data-bs-parent="#accordionTimeline">
+                                <div class="accordion-body">
+                                    <div class="timeline">
                         @if($project->start_date)
                         <div class="timeline-item">
                             <div class="fw-bold text-primary">{{ __('general.start_date') }}</div>
@@ -1062,10 +999,155 @@ return;
                                 </div>
                             </div>
                         </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
+
+        <div class="row g-4 mb-5 dashboard-component" data-component="client-employees-info">
+            <div class="col-lg-6">
+                <div class="client-info-card dashboard-component" data-component="client-info">
+                    <div class="accordion" id="accordionClientInfo">
+                        <div class="accordion-item border-0">
+                            <h2 class="accordion-header" id="headingClientInfo">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseClientInfo" aria-expanded="false" aria-controls="collapseClientInfo">
+                                    <h4 class="gradient-text fw-bold mb-0">
+                                        <i class="fas fa-building me-2"></i>{{ __('general.client_information') }}
+                                    </h4>
+                                </button>
+                            </h2>
+                            <div id="collapseClientInfo" class="accordion-collapse collapse" aria-labelledby="headingClientInfo" data-bs-parent="#accordionClientInfo">
+                                <div class="accordion-body">
+                                    @if($project->client)
+                    <div class="row">
+                        <div class="col-md-4 text-center mb-3">
+                            <div class="client-avatar mx-auto mb-2">
+                                <img src="https://ui-avatars.com/api/?name={{ urlencode($project->client->name) }}&background=4f46e5&color=fff&size=80"
+                                    alt="{{ $project->client->name }}" class="rounded-circle" width="80"
+                                    height="80">
+                            </div>
+                            <h5 class="fw-bold">{{ $project->client->name }}</h5>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="client-details">
+                                <div class="mb-2">
+                                    <small class="text-muted">{{ __('general.contact_person') }}:</small>
+                                    <div class="fw-medium">
+                                        {{ $project->client->contact_person ?? __('general.not_specified') }}
+                                    </div>
+                                </div>
+                                <div class="mb-2">
+                                    <small class="text-muted">{{ __('general.email') }}:</small>
+                                    <div class="fw-medium">
+                                        {{ $project->client->email ?? __('general.not_specified') }}
+                                    </div>
+                                </div>
+                                <div class="mb-2">
+                                    <small class="text-muted">{{ __('general.phone') }}:</small>
+                                    <div class="fw-medium">
+                                        {{ $project->client->phone ?? __('general.not_specified') }}
+                                    </div>
+                                </div>
+                                <div class="mb-2">
+                                    <small class="text-muted">{{ __('general.address') }}:</small>
+                                    <div class="fw-medium">
+                                        {{ $project->client->address ?? __('general.not_specified') }}
+                                    </div>
+                                </div>
+                                <div class="mb-2">
+                                    <small class="text-muted">{{ __('general.projects_count') }}:</small>
+                                    <div class="fw-medium">
+                                        {{ $project->client->projects_count ?? $project->client->projects()->count() }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    @else
+                    <div class="text-center py-4">
+                        <i class="fas fa-building fa-2x text-muted mb-2"></i>
+                        <p class="text-muted">{{ __('general.no_client_assigned') }}</p>
+                    </div>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="employees-info-card dashboard-component" data-component="employees-info">
+                    <div class="accordion" id="accordionTeamMembers">
+                        <div class="accordion-item border-0">
+                            <h2 class="accordion-header" id="headingTeamMembers">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTeamMembers" aria-expanded="false" aria-controls="collapseTeamMembers">
+                                    <h4 class="gradient-text fw-bold mb-0">
+                                        <i class="fas fa-users me-2"></i>{{ __('general.team_members') }}
+                                    </h4>
+                                </button>
+                            </h2>
+                            <div id="collapseTeamMembers" class="accordion-collapse collapse" aria-labelledby="headingTeamMembers" data-bs-parent="#accordionTeamMembers">
+                                <div class="accordion-body">
+                                    <div class="employee-performance-list">
+                        @forelse($project->employees as $employee)
+                        @php
+                        $employeeProgress = $employee
+                        ->dailyProgress()
+                        ->whereHas('projectItem', function ($query) use ($project) {
+                        $query->where('project_id', $project->id);
+                        })
+                        ->sum('quantity');
+
+                        $performancePercentage =
+                        $employeeProgress > 0 ? min(100, ($employeeProgress / 1000) * 100) : 0;
+                        @endphp
+                        <div class="employee-performance">
+                            <div class="flex-shrink-0 me-3">
+                                <img src="https://ui-avatars.com/api/?name={{ urlencode($employee->name) }}&background=4f46e5&color=fff"
+                                    alt="{{ $employee->name }}" class="employee-avatar">
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold">{{ $employee->name }}</span>
+                                    <span class="badge bg-primary">{{ $employeeProgress }}
+                                        {{ __('general.units') }}</span>
+                                </div>
+                                <div class="performance-bar">
+                                    <div class="performance-fill bg-success"
+                                        style="width: {{ $performancePercentage }}%"></div>
+                                </div>
+                                <small
+                                    class="text-muted">{{ $employee->position ?? __('general.employee') }}</small>
+                            </div>
+                        </div>
+                        @empty
+                        <div class="text-center py-3">
+                            <i class="fas fa-users fa-2x text-muted mb-2"></i>
+                            <p class="text-muted">{{ __('general.no_employees_assigned') }}</p>
+                        </div>
+                        @endforelse
+                    </div>
+
+                                    <div class="mt-3 pt-3 border-top">
+                                        @can('employees-list')
+                                        <a href="{{ route('employees.index') }}" class="btn btn-outline-primary btn-sm">
+                                            <i class="fas fa-external-link-alt me-1"></i>{{ __('general.manage_employees') }}
+                                        </a>
+                                        @endcan
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </div>
 </div>
 </div>
@@ -1110,14 +1192,6 @@ return;
                             <input class="form-check-input component-checkbox" type="checkbox" value="bar-chart" id="check-bar-chart" checked>
                             <label class="form-check-label" for="check-bar-chart">
                                 <i class="fas fa-chart-bar me-2"></i>{{ __('general.progress_chart') }}
-                            </label>
-                        </div>
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        <div class="form-check">
-                            <input class="form-check-input component-checkbox" type="checkbox" value="donut-chart" id="check-donut-chart" checked>
-                            <label class="form-check-label" for="check-donut-chart">
-                                <i class="fas fa-chart-pie me-2"></i>{{ __('general.progress_distribution') }}
                             </label>
                         </div>
                     </div>
@@ -1214,12 +1288,67 @@ return;
     </div>
 </div>
 
+<!-- Modal for Calculation Formulas -->
+<div class="modal fade" id="calculationFormulasModal" tabindex="-1" aria-labelledby="calculationFormulasModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="calculationFormulasModalLabel">
+                    <i class="fas fa-calculator me-2"></i>{{ __('general.calculation_formulas') }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="p-4 bg-light rounded">
+                    <h6 class="fw-bold mb-3">{{ __('general.weighted_ratio_calculation') }}</h6>
+                    <p class="mb-2"><strong>{{ __('general.formula') }}:</strong></p>
+                    <p class="mb-3 text-muted">
+                        <code>Weighted Ratio = Progress Percentage × (Subproject Weight / 100)</code>
+                    </p>
+                    <p class="mb-2"><strong>{{ __('general.where') }}:</strong></p>
+                    <ul class="mb-4">
+                        <li><code>Progress Percentage = (Completed Quantity / Total Quantity) × 100</code></li>
+                        <li><code>Subproject Weight</code> = الوزن المخصص للمشروع الفرعي (يجب أن يكون مجموع الأوزان = 100%)</li>
+                    </ul>
+
+                    <h6 class="fw-bold mb-3 mt-4">{{ __('general.planned_weighted_ratio_calculation') }}</h6>
+                    <p class="mb-2"><strong>{{ __('general.formula') }}:</strong></p>
+                    <p class="mb-3 text-muted">
+                        <code>Planned Weighted Ratio = Planned Progress Percentage × (Subproject Weight / 100)</code>
+                    </p>
+                    <p class="mb-2"><strong>{{ __('general.where') }}:</strong></p>
+                    <ul class="mb-4">
+                        <li><code>Planned Progress Percentage = (Planned Total Quantity / Total Quantity) × 100</code></li>
+                        <li><code>Planned Total Quantity = min(Working Days Until Today × Estimated Daily Quantity, Total Quantity)</code></li>
+                        <li><code>Working Days Until Today</code> = عدد أيام العمل من تاريخ بداية البند حتى اليوم (باستثناء أيام الإجازة الأسبوعية)</li>
+                        <li><code>Estimated Daily Quantity</code> = الكمية المتوقعة يومياً (estimated_daily_qty)</li>
+                    </ul>
+
+                    <h6 class="fw-bold mb-3 mt-4">{{ __('general.total_weighted_progress') }}</h6>
+                    <p class="mb-2"><strong>{{ __('general.formula') }}:</strong></p>
+                    <p class="mb-3 text-muted">
+                        <code>Total Weighted Progress = Σ(Weighted Progress of all Subprojects)</code>
+                    </p>
+                    <p class="mb-2 text-muted">
+                        <small>{{ __('general.note') }}: يتم جمع جميع النسب المرجحة للمشاريع الفرعية للحصول على التقدم الكلي المرجح للمشروع.</small>
+                    </p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('general.close') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         // بيانات الرسوم البيانية
         const workItems = @json($chartData['work_items']);
         const completionPercentages = @json($chartData['completion_percentages']);
+        const weightedRatios = @json($chartData['weighted_ratios'] ?? []);
+        const plannedWeightedRatios = @json($chartData['planned_weighted_ratios'] ?? []);
         const weeklyProgress = @json($chartData['weekly_progress']);
 
         // مخطط التقدم (Bar Chart)
@@ -1228,14 +1357,24 @@ return;
             type: 'bar',
             data: {
                 labels: workItems,
-                datasets: [{
-                    label: '{{ __('general.progress_percentage') }}',
-                    data: completionPercentages,
-                    backgroundColor: 'rgba(79, 70, 229, 0.7)',
-                    borderColor: 'rgba(79, 70, 229, 1)',
-                    borderWidth: 1,
-                    borderRadius: 8
-                }]
+                datasets: [
+                    {
+                        label: '{{ __('general.weighted_ratio') }}',
+                        data: weightedRatios,
+                        backgroundColor: 'rgba(79, 70, 229, 0.7)',
+                        borderColor: 'rgba(79, 70, 229, 1)',
+                        borderWidth: 1,
+                        borderRadius: 0
+                    },
+                    {
+                        label: '{{ __('general.planned_weighted_ratio') }}',
+                        data: plannedWeightedRatios,
+                        backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        borderWidth: 1,
+                        borderRadius: 0
+                    }
+                ]
             },
             options: {
                 responsive: true,
@@ -1247,6 +1386,9 @@ return;
                     }
                 },
                 scales: {
+                    x: {
+                        grouped: true
+                    },
                     y: {
                         beginAtZero: true,
                         max: 100,
@@ -1260,37 +1402,6 @@ return;
             }
         });
 
-        // مخطط الدونات (Donut Chart)
-        const donutCtx = document.getElementById('donutChart').getContext('2d');
-        const donutChart = new Chart(donutCtx, {
-            type: 'doughnut',
-            data: {
-                labels: ['{{ __('general.completed') }}', '{{ __('general.remaining') }}'],
-                datasets: [{
-                    data: [{{ $overallProgress }}, {{ 100 - $overallProgress }}],
-                    backgroundColor: [
-                        'rgba(34, 197, 94, 0.8)',
-                        'rgba(239, 68, 68, 0.8)'
-                    ],
-                    borderColor: [
-                        'rgba(34, 197, 94, 1)',
-                        'rgba(239, 68, 68, 1)'
-                    ],
-                    borderWidth: 2
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                cutout: '70%',
-                plugins: {
-                    legend: {
-                        position: 'bottom'
-                    }
-                }
-            }
-        });
-
         // مخطط المشاريع الفرعية (Subprojects Chart)
         const subprojectsData = @json($subprojectsChartData);
         const subprojectsCtx = document.getElementById('subprojectsChart').getContext('2d');
@@ -1298,14 +1409,24 @@ return;
             type: 'bar',
             data: {
                 labels: subprojectsData.labels || [],
-                datasets: [{
-                    label: '{{ __('general.progress_percentage') }}',
-                    data: subprojectsData.completion_percentages || [],
-                    backgroundColor: 'rgba(99, 102, 241, 0.7)',
-                    borderColor: 'rgba(99, 102, 241, 1)',
-                    borderWidth: 1,
-                    borderRadius: 8
-                }]
+                datasets: [
+                    {
+                        label: '{{ __('general.weighted_ratio') }}',
+                        data: subprojectsData.weighted_ratios || [],
+                        backgroundColor: 'rgba(99, 102, 241, 0.7)',
+                        borderColor: 'rgba(99, 102, 241, 1)',
+                        borderWidth: 1,
+                        borderRadius: 0
+                    },
+                    {
+                        label: '{{ __('general.planned_weighted_ratio') }}',
+                        data: subprojectsData.planned_weighted_ratios || [],
+                        backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        borderWidth: 1,
+                        borderRadius: 0
+                    }
+                ]
             },
             options: {
                 responsive: true,
@@ -1317,6 +1438,9 @@ return;
                     }
                 },
                 scales: {
+                    x: {
+                        grouped: true
+                    },
                     y: {
                         beginAtZero: true,
                         max: 100,
@@ -1337,14 +1461,24 @@ return;
             type: 'bar',
             data: {
                 labels: categoriesData.labels || [],
-                datasets: [{
-                    label: '{{ __('general.progress_percentage') }}',
-                    data: categoriesData.completion_percentages || [],
-                    backgroundColor: 'rgba(168, 85, 247, 0.7)',
-                    borderColor: 'rgba(168, 85, 247, 1)',
-                    borderWidth: 1,
-                    borderRadius: 8
-                }]
+                datasets: [
+                    {
+                        label: '{{ __('general.weighted_ratio') }}',
+                        data: categoriesData.weighted_ratios || [],
+                        backgroundColor: 'rgba(168, 85, 247, 0.7)',
+                        borderColor: 'rgba(168, 85, 247, 1)',
+                        borderWidth: 1,
+                        borderRadius: 0
+                    },
+                    {
+                        label: '{{ __('general.planned_weighted_ratio') }}',
+                        data: categoriesData.planned_weighted_ratios || [],
+                        backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        borderWidth: 1,
+                        borderRadius: 0
+                    }
+                ]
             },
             options: {
                 responsive: true,
@@ -1356,6 +1490,9 @@ return;
                     }
                 },
                 scales: {
+                    x: {
+                        grouped: true
+                    },
                     y: {
                         beginAtZero: true,
                         max: 100,
@@ -1624,14 +1761,24 @@ return;
                 type: 'bar',
                 data: {
                     labels: data.labels,
-                    datasets: [{
-                        label: '{{ __('general.progress_percentage') }}',
-                        data: data.completion_percentages,
-                        backgroundColor: 'rgba(236, 72, 153, 0.7)',
-                        borderColor: 'rgba(236, 72, 153, 1)',
-                        borderWidth: 1,
-                        borderRadius: 8
-                    }]
+                    datasets: [
+                        {
+                            label: '{{ __('general.weighted_ratio') }}',
+                            data: data.weighted_ratios || [],
+                            backgroundColor: 'rgba(236, 72, 153, 0.7)',
+                            borderColor: 'rgba(236, 72, 153, 1)',
+                            borderWidth: 1,
+                            borderRadius: 0
+                        },
+                        {
+                            label: '{{ __('general.planned_weighted_ratio') }}',
+                            data: data.planned_weighted_ratios || [],
+                            backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            borderWidth: 1,
+                            borderRadius: 0
+                        }
+                    ]
                 },
                 options: {
                     responsive: true,
@@ -1643,6 +1790,9 @@ return;
                         }
                     },
                     scales: {
+                        x: {
+                            grouped: true
+                        },
                         y: {
                             beginAtZero: true,
                             max: 100,
@@ -1699,14 +1849,24 @@ return;
                 type: 'bar',
                 data: {
                     labels: data.labels,
-                    datasets: [{
-                        label: '{{ __('general.progress_percentage') }}',
-                        data: data.completion_percentages,
-                        backgroundColor: 'rgba(251, 146, 60, 0.7)',
-                        borderColor: 'rgba(251, 146, 60, 1)',
-                        borderWidth: 1,
-                        borderRadius: 8
-                    }]
+                    datasets: [
+                        {
+                            label: '{{ __('general.weighted_ratio') }}',
+                            data: data.weighted_ratios || [],
+                            backgroundColor: 'rgba(251, 146, 60, 0.7)',
+                            borderColor: 'rgba(251, 146, 60, 1)',
+                            borderWidth: 1,
+                            borderRadius: 0
+                        },
+                        {
+                            label: '{{ __('general.planned_weighted_ratio') }}',
+                            data: data.planned_weighted_ratios || [],
+                            backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            borderWidth: 1,
+                            borderRadius: 0
+                        }
+                    ]
                 },
                 options: {
                     responsive: true,
@@ -1718,6 +1878,9 @@ return;
                         }
                     },
                     scales: {
+                        x: {
+                            grouped: true
+                        },
                         y: {
                             beginAtZero: true,
                             max: 100,
@@ -1753,7 +1916,6 @@ return;
             'client-info': 'check-client',
             'employees-info': 'check-employees',
             'bar-chart': 'check-bar-chart',
-            'donut-chart': 'check-donut-chart',
             'total-weighted-progress': 'check-total-weighted-progress',
             'subprojects-chart': 'check-subprojects-chart',
             'categories-chart': 'check-categories-chart',
@@ -1921,6 +2083,7 @@ return;
         const workItemsSubprojectFilter = document.getElementById('workItemsSubprojectFilter');
         const workItemsCategoryFilter = document.getElementById('workItemsCategoryFilter');
         const workItemsStatusFilter = document.getElementById('workItemsStatusFilter');
+        const itemStatusFilter = document.getElementById('itemStatusFilter');
         const clearFiltersBtn = document.getElementById('clearWorkItemsFilters');
         const workItemsContainer = document.getElementById('workItemsContainer');
         const workItemsCount = document.getElementById('workItemsCount');
@@ -1952,6 +2115,7 @@ return;
             const subprojectFilter = workItemsSubprojectFilter?.value || '';
             const categoryFilter = workItemsCategoryFilter?.value || '';
             const statusFilter = workItemsStatusFilter?.value || '';
+            const itemStatusIdFilter = itemStatusFilter?.value || '';
 
             const items = getItems();
             let visibleCount = 0;
@@ -1961,6 +2125,7 @@ return;
                 const itemSubproject = item.getAttribute('data-subproject') || '';
                 const itemCategory = item.getAttribute('data-category') || '';
                 const itemStatus = item.getAttribute('data-status') || '';
+                const itemStatusId = item.getAttribute('data-item-status-id') || '';
                 
                 // Get all text content for search (more comprehensive)
                 const itemText = item.textContent.toLowerCase();
@@ -2000,11 +2165,21 @@ return;
                     }
                 }
 
-                // Status filter
+                // Status filter (computed status)
                 const matchesStatus = !statusFilter || itemStatus === statusFilter;
 
+                // Item Status filter (manual status from database)
+                let matchesItemStatus = true;
+                if (itemStatusIdFilter) {
+                    if (itemStatusIdFilter === 'none' || itemStatusIdFilter === '') {
+                        matchesItemStatus = (!itemStatusId || itemStatusId === '');
+                    } else {
+                        matchesItemStatus = (itemStatusId === itemStatusIdFilter);
+                    }
+                }
+
                 // Apply filters with smooth transition
-                if (matchesSearch && matchesSubproject && matchesCategory && matchesStatus) {
+                if (matchesSearch && matchesSubproject && matchesCategory && matchesStatus && matchesItemStatus) {
                     item.style.display = '';
                     item.style.opacity = '1';
                     visibleCount++;
@@ -2047,12 +2222,17 @@ return;
             workItemsStatusFilter.addEventListener('change', filterWorkItems);
         }
         
+        if (itemStatusFilter) {
+            itemStatusFilter.addEventListener('change', filterWorkItems);
+        }
+        
         if (clearFiltersBtn) {
             clearFiltersBtn.addEventListener('click', function() {
                 if (workItemsSearch) workItemsSearch.value = '';
                 if (workItemsSubprojectFilter) workItemsSubprojectFilter.value = '';
                 if (workItemsCategoryFilter) workItemsCategoryFilter.value = '';
                 if (workItemsStatusFilter) workItemsStatusFilter.value = '';
+                if (itemStatusFilter) itemStatusFilter.value = '';
                 filterWorkItems();
             });
         }
@@ -2475,6 +2655,148 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
     }
+
+    // Auto-save item status when select changes
+    (function() {
+        function initItemStatusAutoSave() {
+            const statusSelects = document.querySelectorAll('.item-status-select');
+            
+            if (statusSelects.length === 0) {
+                console.log('No item status selects found');
+                return;
+            }
+            
+            console.log('Found ' + statusSelects.length + ' item status selects');
+            
+            statusSelects.forEach(select => {
+                // Skip if already has listener
+                if (select.hasAttribute('data-listener-attached')) {
+                    return;
+                }
+                
+                // Mark as having listener
+                select.setAttribute('data-listener-attached', 'true');
+                
+                // Store original value
+                select.dataset.originalValue = select.value || '';
+                
+                // Add event listener
+                select.addEventListener('change', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    const itemId = this.dataset.itemId;
+                    const projectId = this.dataset.projectId;
+                    const statusId = this.value || null;
+                    const card = this.closest('.work-item-card');
+                    const loadingDiv = card ? card.querySelector('.item-status-loading') : null;
+                    const originalValue = this.dataset.originalValue || '';
+                    
+                    console.log('Status changed:', {
+                        itemId: itemId,
+                        projectId: projectId,
+                        statusId: statusId,
+                        originalValue: originalValue
+                    });
+                    
+                    if (!itemId || !projectId) {
+                        console.error('Missing itemId or projectId');
+                        this.value = originalValue;
+                        return;
+                    }
+                    
+                    // Show loading
+                    if (loadingDiv) {
+                        loadingDiv.classList.remove('d-none');
+                    }
+                    this.disabled = true;
+                    
+                    // Prepare request URL - Laravel route model binding will handle the ID
+                    const url = `/projects/${projectId}/items/${itemId}/status`;
+                    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                    
+                    console.log('Sending request to:', url);
+                    
+                    // Send AJAX request
+                    fetch(url, {
+                        method: 'PATCH',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': token,
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: JSON.stringify({
+                            item_status_id: statusId
+                        })
+                    })
+                    .then(response => {
+                        console.log('Response status:', response.status);
+                        if (!response.ok) {
+                            return response.json().then(err => {
+                                throw new Error(err.message || 'Request failed');
+                            });
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        console.log('Response data:', data);
+                        if (data.success) {
+                            // Update data attribute for filtering
+                            if (card) {
+                                card.setAttribute('data-item-status-id', data.item.item_status_id || '');
+                            }
+                            
+                            // Update original value
+                            this.dataset.originalValue = statusId || '';
+                            
+                            // Show success message
+                            if (window.showToast) {
+                                showToast(data.message || '{{ __('general.item_status_updated_successfully') }}', 'success');
+                            } else {
+                                alert(data.message || '{{ __('general.item_status_updated_successfully') }}');
+                            }
+                        } else {
+                            // Revert on error
+                            this.value = originalValue || '';
+                            const errorMsg = data.message || '{{ __('general.error_updating_status') }}';
+                            if (window.showToast) {
+                                showToast(errorMsg, 'error');
+                            } else {
+                                alert(errorMsg);
+                            }
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error updating status:', error);
+                        // Revert on error
+                        this.value = originalValue || '';
+                        const errorMsg = error.message || '{{ __('general.error_updating_status') }}';
+                        if (window.showToast) {
+                            showToast(errorMsg, 'error');
+                        } else {
+                            alert(errorMsg);
+                        }
+                    })
+                    .finally(() => {
+                        // Hide loading
+                        if (loadingDiv) {
+                            loadingDiv.classList.add('d-none');
+                        }
+                        this.disabled = false;
+                    });
+                });
+            });
+        }
+        
+        // Initialize when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initItemStatusAutoSave);
+        } else {
+            // DOM already loaded
+            setTimeout(initItemStatusAutoSave, 100);
+        }
+    })();
 });
 </script>
 @endsection
