@@ -372,6 +372,7 @@ public function show(ProjectTemplate $project_template)
                         'name' => $item->workItem->category->name,
                     ] : null,
                 ] : null,
+                'total_quantity' => $item->total_quantity,
                 'default_quantity' => $item->total_quantity, // Use total_quantity from project_items
                 'estimated_daily_qty' => $item->estimated_daily_qty,
                 'duration' => $item->duration,
@@ -380,6 +381,14 @@ public function show(ProjectTemplate $project_template)
                 'dependency_type' => $item->dependency_type,
                 'lag' => $item->lag,
                 'notes' => $item->notes,
+                'subproject_name' => $item->subproject_name,
+                'start_date' => $item->start_date,
+                'end_date' => $item->end_date,
+                'planned_end_date' => $item->planned_end_date,
+                'is_measurable' => $item->is_measurable ?? false,
+                'item_label' => $item->item_label,
+                'daily_quantity' => $item->daily_quantity,
+                'shift' => $item->shift,
                 'item_order' => $item->item_order,
             ];
         });
@@ -413,6 +422,7 @@ public function show(ProjectTemplate $project_template)
                         return [
                             'work_item_id' => $item->work_item_id,
                             'name' => $item->workItem->name,
+                            'total_quantity' => $item->total_quantity,
                             'default_quantity' => $item->total_quantity, // Use total_quantity from project_items
                             'estimated_daily_qty' => $item->estimated_daily_qty,
                             'duration' => $item->duration,
@@ -421,6 +431,14 @@ public function show(ProjectTemplate $project_template)
                             'dependency_type' => $item->dependency_type,
                             'lag' => $item->lag,
                             'notes' => $item->notes,
+                            'subproject_name' => $item->subproject_name,
+                            'start_date' => $item->start_date,
+                            'end_date' => $item->end_date,
+                            'planned_end_date' => $item->planned_end_date,
+                            'is_measurable' => $item->is_measurable ?? false,
+                            'item_label' => $item->item_label,
+                            'daily_quantity' => $item->daily_quantity,
+                            'shift' => $item->shift,
                             'item_order' => $item->item_order,
                         ];
                     })
@@ -453,13 +471,22 @@ public function show(ProjectTemplate $project_template)
             $projectTypeId = $request->input('project_type_id');
             $items = $request->input('items', []);
             $subprojects = $request->input('subprojects', []);
+            $workingDays = $request->input('working_days');
+            $dailyWorkHours = $request->input('daily_work_hours');
+            $weeklyHolidays = $request->input('weekly_holidays');
+            
+            // Convert empty string to null (user doesn't want to save weekly holidays)
+            $weeklyHolidays = !empty($weeklyHolidays) ? $weeklyHolidays : null;
 
-            DB::transaction(function () use ($name, $description, $projectTypeId, $items, $subprojects) {
+            DB::transaction(function () use ($name, $description, $projectTypeId, $items, $subprojects, $workingDays, $dailyWorkHours, $weeklyHolidays) {
                 $template = ProjectTemplate::create([
                     'name' => $name,
                     'description' => $description ?? null,
                     'status' => 'active',
                     'project_type_id' => $projectTypeId ?? null,
+                    'working_days' => $workingDays ?? null,
+                    'daily_work_hours' => $dailyWorkHours ?? null,
+                    'weekly_holidays' => $weeklyHolidays,
                 ]);
 
                 // Create mapping of work_item_id to project_item_id
@@ -497,6 +524,9 @@ public function show(ProjectTemplate $project_template)
                         'duration' => isset($item['duration']) && $item['duration'] !== '' 
                             ? (int)$item['duration'] 
                             : 0,
+                        'item_label' => $item['item_label'] ?? null,
+                        'daily_quantity' => $item['daily_quantity'] ?? null,
+                        'shift' => $item['shift'] ?? null,
                         'predecessor' => null, // Will be set in second pass
                         'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
                         'lag' => isset($item['lag']) && $item['lag'] !== '' ? (int)$item['lag'] : 0,
@@ -507,6 +537,7 @@ public function show(ProjectTemplate $project_template)
                         'subproject_name' => $item['subproject_name'] ?? null,
                         'start_date' => $item['start_date'] ?? now()->format('Y-m-d'),
                         'end_date' => $item['end_date'] ?? now()->addDays(30)->format('Y-m-d'),
+                        'planned_end_date' => $item['planned_end_date'] ?? ($item['end_date'] ?? now()->addDays(30)->format('Y-m-d')),
                         'is_measurable' => isset($item['is_measurable']) ? (bool)$item['is_measurable'] : false,
                     ]);
                     $workItemToProjectItemMap[$item['work_item_id']] = $projectItem->id;

@@ -48,7 +48,9 @@
                                     'project-types' => ['list', 'create', 'edit', 'delete'],
                                     'activity-logs' => ['list', 'view', 'delete'],
                                     'recycle-bin' => ['list', 'restore', 'permanent-delete'],
-                                    'backup'=>['view']
+                                    'backup'=>['view'],
+                                    'item-statuses' => ['list', 'create', 'edit', 'delete', 'view'],
+                                    'issues' => ['list', 'create', 'edit', 'delete', 'view']
                                 ];
 
                                 $allActions = collect($permissionsByCategory)->flatten()->unique()->values()->toArray();

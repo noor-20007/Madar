@@ -31,6 +31,7 @@ class DatabaseSeeder extends Seeder
 
         $this->call([
             IssuesPermissionsSeeder::class,
+            ItemStatusesPermissionsSeeder::class,
         ]);
 
  
