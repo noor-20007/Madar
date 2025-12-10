@@ -824,6 +824,64 @@ document.addEventListener('DOMContentLoaded', function() {
             formData.delete('save_as_draft');
             formData.delete('_token');
             
+            // ✅ Add missing fields for template items (to match project_items structure)
+            // Get all item rows from the form
+            const itemRows = document.querySelectorAll('#selected-items-container tr[data-item-id]');
+            itemRows.forEach(row => {
+                const rowId = row.dataset.itemId;
+                
+                // Get total_quantity and add as default_quantity (for template compatibility)
+                const totalQtyInput = row.querySelector(`input[name="items[${rowId}][total_quantity]"]`);
+                if (totalQtyInput && totalQtyInput.value) {
+                    if (!formData.has(`items[${rowId}][default_quantity]`)) {
+                        formData.append(`items[${rowId}][default_quantity]`, totalQtyInput.value);
+                    }
+                }
+                
+                // Get end_date value for planned_end_date fallback
+                const endDateInput = row.querySelector(`input[name="items[${rowId}][end_date]"]`);
+                const endDate = endDateInput ? endDateInput.value : '';
+                
+                // Add planned_end_date (use end_date as fallback)
+                if (!formData.has(`items[${rowId}][planned_end_date]`)) {
+                    formData.append(`items[${rowId}][planned_end_date]`, endDate);
+                }
+                
+                // Add shift (empty by default)
+                if (!formData.has(`items[${rowId}][shift]`)) {
+                    formData.append(`items[${rowId}][shift]`, '');
+                }
+                
+                // Add item_label (empty by default)
+                if (!formData.has(`items[${rowId}][item_label]`)) {
+                    formData.append(`items[${rowId}][item_label]`, '');
+                }
+                
+                // Add daily_quantity (empty by default)
+                if (!formData.has(`items[${rowId}][daily_quantity]`)) {
+                    formData.append(`items[${rowId}][daily_quantity]`, '');
+                }
+            });
+            
+            // ✅ Add project settings (working_days, daily_work_hours, weekly_holidays)
+            const workingDaysInput = document.getElementById('working_days');
+            if (workingDaysInput && workingDaysInput.value) {
+                formData.append('working_days', workingDaysInput.value);
+            }
+            
+            const dailyWorkHoursInput = document.getElementById('daily_work_hours');
+            if (dailyWorkHoursInput && dailyWorkHoursInput.value) {
+                formData.append('daily_work_hours', dailyWorkHoursInput.value);
+            }
+            
+            const weeklyHolidaysInput = document.getElementById('weekly-holidays-input');
+            if (weeklyHolidaysInput && weeklyHolidaysInput.value) {
+                formData.append('weekly_holidays', weeklyHolidaysInput.value);
+            }
+            
+            // ✅ Collect subprojects from form (they are already in formData, but ensure they're included)
+            // Subprojects are already collected by FormData from hidden inputs with name="subprojects[...]"
+            
             // Send to template store endpoint
             fetch('{{ route("project-templates.store-from-form") }}', {
                 method: 'POST',

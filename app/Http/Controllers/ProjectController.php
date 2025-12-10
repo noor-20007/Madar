@@ -432,54 +432,42 @@ class ProjectController extends Controller
             $subprojectWeights[$subproject->name] = $subproject->weight ?? 0;
         }
         
-        foreach ($project->items as $item) {
-            if ($item->workItem) {
-                $workItems[] = $item->workItem->name;
-                
-                // Calculate completion percentage
-                $percentage = $item->total_quantity > 0 
-                    ? round(($item->completed_quantity / $item->total_quantity) * 100, 2)
+        // Filter only measurable items
+        $measurableItems = $project->items->filter(function ($item) {
+            return ($item->is_measurable ?? false) && $item->workItem;
+        });
+        
+        foreach ($measurableItems as $item) {
+            $workItems[] = $item->workItem->name;
+            
+            // Calculate completion percentage
+            $percentage = $item->total_quantity > 0 
+                ? round(($item->completed_quantity / $item->total_quantity) * 100, 2)
+                : 0;
+            $completionPercentages[] = $percentage;
+            
+            // No weight calculation - use progress directly
+            $weightedRatios[] = round($percentage, 2);
+            
+            // Calculate planned progress for this item
+            $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
+            $itemEndDate = $item->end_date ? Carbon::parse($item->end_date) : $projectEndDate;
+            $dailyPlannedQuantity = $item->estimated_daily_qty ?? 0;
+            
+            $plannedTotalQuantity = 0;
+            if ($todayObj->gte($itemStartDate)) {
+                $workingDaysUntilToday = $this->calculateWorkingDays($itemStartDate, $todayObj, $weeklyHolidays);
+                $plannedTotalQuantity = $dailyPlannedQuantity > 0 
+                    ? min($workingDaysUntilToday * $dailyPlannedQuantity, $item->total_quantity) 
                     : 0;
-                $completionPercentages[] = $percentage;
-                
-                // Get subproject weight for this item
-                $subprojectName = $item->subproject_name;
-                $weight = 0;
-                if ($subprojectName && isset($subprojectWeights[$subprojectName])) {
-                    $weight = $subprojectWeights[$subprojectName];
-                } elseif (empty($subprojectName)) {
-                    // Items without subproject - find virtual subproject weight
-                    $withoutSubprojectName = __('general.without_subproject');
-                    if (isset($subprojectWeights[$withoutSubprojectName])) {
-                        $weight = $subprojectWeights[$withoutSubprojectName];
-                    }
-                }
-                
-                // Calculate weighted ratio
-                $weightedRatio = $percentage * ($weight / 100);
-                $weightedRatios[] = round($weightedRatio, 2);
-                
-                // Calculate planned progress for this item
-                $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
-                $itemEndDate = $item->end_date ? Carbon::parse($item->end_date) : $projectEndDate;
-                $dailyPlannedQuantity = $item->estimated_daily_qty ?? 0;
-                
-                $plannedTotalQuantity = 0;
-                if ($todayObj->gte($itemStartDate)) {
-                    $workingDaysUntilToday = $this->calculateWorkingDays($itemStartDate, $todayObj, $weeklyHolidays);
-                    $plannedTotalQuantity = $dailyPlannedQuantity > 0 
-                        ? min($workingDaysUntilToday * $dailyPlannedQuantity, $item->total_quantity) 
-                        : 0;
-                }
-                
-                $plannedProgress = $item->total_quantity > 0 
-                    ? min(100, round(($plannedTotalQuantity / $item->total_quantity) * 100, 2)) 
-                    : 0;
-                
-                // Calculate planned weighted ratio
-                $plannedWeightedRatio = $plannedProgress * ($weight / 100);
-                $plannedWeightedRatios[] = round($plannedWeightedRatio, 2);
             }
+            
+            $plannedProgress = $item->total_quantity > 0 
+                ? min(100, round(($plannedTotalQuantity / $item->total_quantity) * 100, 2)) 
+                : 0;
+            
+            // No weight calculation - use planned progress directly
+            $plannedWeightedRatios[] = round($plannedProgress, 2);
         }
 
         // Get weekly progress (last 7 days grouped by week day)
@@ -542,14 +530,19 @@ class ProjectController extends Controller
             : [];
         
         foreach ($subprojects as $subproject) {
+            // Filter only measurable items for this subproject
             $subprojectItems = $project->items->where('subproject_name', $subproject->name);
-            $totalQuantity = $subprojectItems->sum('total_quantity');
-            $completedQuantity = $subprojectItems->sum('completed_quantity');
+            $measurableItems = $subprojectItems->filter(function ($item) {
+                return $item->is_measurable ?? false;
+            });
+            
+            $totalQuantity = $measurableItems->sum('total_quantity');
+            $completedQuantity = $measurableItems->sum('completed_quantity');
             $progress = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100, 2) : 0;
             
-            // Calculate planned progress
+            // Calculate planned progress (only for measurable items)
             $plannedTotalQuantity = 0;
-            foreach ($subprojectItems as $item) {
+            foreach ($measurableItems as $item) {
                 $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
                 $itemEndDate = $item->end_date ? Carbon::parse($item->end_date) : $projectEndDate;
                 $dailyPlannedQuantity = $item->estimated_daily_qty ?? 0;
@@ -567,29 +560,27 @@ class ProjectController extends Controller
                 ? min(100, round(($plannedTotalQuantity / $totalQuantity) * 100, 2)) 
                 : 0;
             
-            // Get weight
-            $weight = $subproject->weight ?? 0;
-            
-            // Calculate weighted ratios
-            $weightedRatio = $progress * ($weight / 100);
-            $plannedWeightedRatio = $plannedProgress * ($weight / 100);
-            
+            // No weight calculation - use progress directly
             $labels[] = $subproject->name;
             $completionPercentages[] = $progress;
-            $weightedRatios[] = round($weightedRatio, 2);
-            $plannedWeightedRatios[] = round($plannedWeightedRatio, 2);
+            $weightedRatios[] = round($progress, 2);
+            $plannedWeightedRatios[] = round($plannedProgress, 2);
         }
         
-        // Handle items without subproject
+        // Handle items without subproject (only measurable)
         $itemsWithoutSubproject = $project->items->whereNull('subproject_name');
-        if ($itemsWithoutSubproject->isNotEmpty()) {
-            $totalQuantity = $itemsWithoutSubproject->sum('total_quantity');
-            $completedQuantity = $itemsWithoutSubproject->sum('completed_quantity');
+        $measurableItemsWithoutSubproject = $itemsWithoutSubproject->filter(function ($item) {
+            return $item->is_measurable ?? false;
+        });
+        
+        if ($measurableItemsWithoutSubproject->isNotEmpty()) {
+            $totalQuantity = $measurableItemsWithoutSubproject->sum('total_quantity');
+            $completedQuantity = $measurableItemsWithoutSubproject->sum('completed_quantity');
             $progress = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100, 2) : 0;
             
-            // Calculate planned progress for items without subproject
+            // Calculate planned progress for items without subproject (only measurable)
             $plannedTotalQuantity = 0;
-            foreach ($itemsWithoutSubproject as $item) {
+            foreach ($measurableItemsWithoutSubproject as $item) {
                 $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
                 $itemEndDate = $item->end_date ? Carbon::parse($item->end_date) : $projectEndDate;
                 $dailyPlannedQuantity = $item->estimated_daily_qty ?? 0;
@@ -607,24 +598,13 @@ class ProjectController extends Controller
                 ? min(100, round(($plannedTotalQuantity / $totalQuantity) * 100, 2)) 
                 : 0;
             
-            // Find weight for items without subproject (virtual subproject)
+            // No weight calculation - use progress directly
             $withoutSubprojectName = __('general.without_subproject');
-            $weight = 0;
-            foreach ($subprojects as $sp) {
-                if ($sp->name === $withoutSubprojectName) {
-                    $weight = $sp->weight ?? 0;
-                    break;
-                }
-            }
-            
-            // Calculate weighted ratios
-            $weightedRatio = $progress * ($weight / 100);
-            $plannedWeightedRatio = $plannedProgress * ($weight / 100);
             
             $labels[] = $withoutSubprojectName;
             $completionPercentages[] = $progress;
-            $weightedRatios[] = round($weightedRatio, 2);
-            $plannedWeightedRatios[] = round($plannedWeightedRatio, 2);
+            $weightedRatios[] = round($progress, 2);
+            $plannedWeightedRatios[] = round($plannedProgress, 2);
         }
         
         return [
@@ -643,6 +623,7 @@ class ProjectController extends Controller
         $project->load(['items.workItem.category', 'subprojects']);
         $categoriesData = [];
         
+        // Use all items (not filtered by measurable) for Categories Progress
         foreach ($project->items as $item) {
             if ($item->workItem && $item->workItem->category) {
                 $categoryName = $item->workItem->category->name;
@@ -659,7 +640,7 @@ class ProjectController extends Controller
             }
         }
         
-        // Handle uncategorized items
+        // Handle uncategorized items (all items)
         $uncategorizedItems = $project->items->filter(function($item) {
             return !$item->workItem || !$item->workItem->category;
         });
@@ -705,29 +686,11 @@ class ProjectController extends Controller
                 : 0;
             $completionPercentages[] = $progress;
             
-            // Calculate weighted ratio for category (sum of weighted ratios of all items in category)
-            $categoryWeightedRatio = 0;
-            $categoryPlannedWeightedRatio = 0;
+            // Calculate planned progress for category (no weight)
+            $categoryPlannedTotalQuantity = 0;
+            $categoryTotalQuantity = $data['total_quantity'];
             
             foreach ($data['items'] as $item) {
-                // Get subproject weight for this item
-                $subprojectName = $item->subproject_name;
-                $weight = 0;
-                if ($subprojectName && isset($subprojectWeights[$subprojectName])) {
-                    $weight = $subprojectWeights[$subprojectName];
-                } elseif (empty($subprojectName) && isset($subprojectWeights[$withoutSubprojectName])) {
-                    $weight = $subprojectWeights[$withoutSubprojectName];
-                }
-                
-                // Item progress
-                $itemProgress = $item->total_quantity > 0 
-                    ? round(($item->completed_quantity / $item->total_quantity) * 100, 2) 
-                    : 0;
-                
-                // Item weighted ratio
-                $itemWeightedRatio = $itemProgress * ($weight / 100);
-                $categoryWeightedRatio += $itemWeightedRatio;
-                
                 // Item planned progress
                 $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
                 $itemEndDate = $item->end_date ? Carbon::parse($item->end_date) : $projectEndDate;
@@ -741,17 +704,16 @@ class ProjectController extends Controller
                         : 0;
                 }
                 
-                $itemPlannedProgress = $item->total_quantity > 0 
-                    ? min(100, round(($itemPlannedTotalQuantity / $item->total_quantity) * 100, 2)) 
-                    : 0;
-                
-                // Item planned weighted ratio
-                $itemPlannedWeightedRatio = $itemPlannedProgress * ($weight / 100);
-                $categoryPlannedWeightedRatio += $itemPlannedWeightedRatio;
+                $categoryPlannedTotalQuantity += $itemPlannedTotalQuantity;
             }
             
-            $weightedRatios[] = round($categoryWeightedRatio, 2);
-            $plannedWeightedRatios[] = round($categoryPlannedWeightedRatio, 2);
+            $categoryPlannedProgress = $categoryTotalQuantity > 0 
+                ? min(100, round(($categoryPlannedTotalQuantity / $categoryTotalQuantity) * 100, 2)) 
+                : 0;
+            
+            // No weight calculation - use progress directly
+            $weightedRatios[] = round($progress, 2);
+            $plannedWeightedRatios[] = round($categoryPlannedProgress, 2);
         }
         
         return [
@@ -781,47 +743,46 @@ class ProjectController extends Controller
         
         foreach ($subprojects as $subproject) {
             $subprojectItems = $project->items->where('subproject_name', $subproject->name);
+            // Filter only measurable items
+            $measurableItems = $subprojectItems->filter(function ($item) {
+                return ($item->is_measurable ?? false) && $item->workItem;
+            });
+            
             $labels = [];
             $completionPercentages = [];
             $weightedRatios = [];
             $plannedWeightedRatios = [];
             
-            // Get subproject weight
-            $weight = $subproject->weight ?? 0;
-            
-            foreach ($subprojectItems as $item) {
-                if ($item->workItem) {
-                    $labels[] = $item->workItem->name;
-                    $percentage = $item->total_quantity > 0 
-                        ? round(($item->completed_quantity / $item->total_quantity) * 100, 2)
+            // No weight calculation - use progress directly
+            foreach ($measurableItems as $item) {
+                $labels[] = $item->workItem->name;
+                $percentage = $item->total_quantity > 0 
+                    ? round(($item->completed_quantity / $item->total_quantity) * 100, 2)
+                    : 0;
+                $completionPercentages[] = $percentage;
+                
+                // No weight - use percentage directly
+                $weightedRatios[] = round($percentage, 2);
+                
+                // Calculate planned progress
+                $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
+                $itemEndDate = $item->end_date ? Carbon::parse($item->end_date) : $projectEndDate;
+                $dailyPlannedQuantity = $item->estimated_daily_qty ?? 0;
+                
+                $plannedTotalQuantity = 0;
+                if ($todayObj->gte($itemStartDate)) {
+                    $workingDaysUntilToday = $this->calculateWorkingDays($itemStartDate, $todayObj, $weeklyHolidays);
+                    $plannedTotalQuantity = $dailyPlannedQuantity > 0 
+                        ? min($workingDaysUntilToday * $dailyPlannedQuantity, $item->total_quantity) 
                         : 0;
-                    $completionPercentages[] = $percentage;
-                    
-                    // Calculate weighted ratio
-                    $weightedRatio = $percentage * ($weight / 100);
-                    $weightedRatios[] = round($weightedRatio, 2);
-                    
-                    // Calculate planned progress
-                    $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
-                    $itemEndDate = $item->end_date ? Carbon::parse($item->end_date) : $projectEndDate;
-                    $dailyPlannedQuantity = $item->estimated_daily_qty ?? 0;
-                    
-                    $plannedTotalQuantity = 0;
-                    if ($todayObj->gte($itemStartDate)) {
-                        $workingDaysUntilToday = $this->calculateWorkingDays($itemStartDate, $todayObj, $weeklyHolidays);
-                        $plannedTotalQuantity = $dailyPlannedQuantity > 0 
-                            ? min($workingDaysUntilToday * $dailyPlannedQuantity, $item->total_quantity) 
-                            : 0;
-                    }
-                    
-                    $plannedProgress = $item->total_quantity > 0 
-                        ? min(100, round(($plannedTotalQuantity / $item->total_quantity) * 100, 2)) 
-                        : 0;
-                    
-                    // Calculate planned weighted ratio
-                    $plannedWeightedRatio = $plannedProgress * ($weight / 100);
-                    $plannedWeightedRatios[] = round($plannedWeightedRatio, 2);
                 }
+                
+                $plannedProgress = $item->total_quantity > 0 
+                    ? min(100, round(($plannedTotalQuantity / $item->total_quantity) * 100, 2)) 
+                    : 0;
+                
+                // No weight - use planned progress directly
+                $plannedWeightedRatios[] = round($plannedProgress, 2);
             }
             
             $dataBySubproject[$subproject->name] = [
@@ -832,57 +793,50 @@ class ProjectController extends Controller
             ];
         }
         
-        // Handle items without subproject
+        // Handle items without subproject (only measurable)
         $itemsWithoutSubproject = $project->items->whereNull('subproject_name');
-        if ($itemsWithoutSubproject->isNotEmpty()) {
+        $measurableItemsWithoutSubproject = $itemsWithoutSubproject->filter(function ($item) {
+            return ($item->is_measurable ?? false) && $item->workItem;
+        });
+        
+        if ($measurableItemsWithoutSubproject->isNotEmpty()) {
             $labels = [];
             $completionPercentages = [];
             $weightedRatios = [];
             $plannedWeightedRatios = [];
             
-            // Find weight for items without subproject (virtual subproject)
+            // No weight calculation - use progress directly
             $withoutSubprojectName = __('general.without_subproject');
-            $weight = 0;
-            foreach ($subprojects as $sp) {
-                if ($sp->name === $withoutSubprojectName) {
-                    $weight = $sp->weight ?? 0;
-                    break;
-                }
-            }
             
-            foreach ($itemsWithoutSubproject as $item) {
-                if ($item->workItem) {
-                    $labels[] = $item->workItem->name;
-                    $percentage = $item->total_quantity > 0 
-                        ? round(($item->completed_quantity / $item->total_quantity) * 100, 2)
+            foreach ($measurableItemsWithoutSubproject as $item) {
+                $labels[] = $item->workItem->name;
+                $percentage = $item->total_quantity > 0 
+                    ? round(($item->completed_quantity / $item->total_quantity) * 100, 2)
+                    : 0;
+                $completionPercentages[] = $percentage;
+                
+                // No weight - use percentage directly
+                $weightedRatios[] = round($percentage, 2);
+                
+                // Calculate planned progress
+                $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
+                $itemEndDate = $item->end_date ? Carbon::parse($item->end_date) : $projectEndDate;
+                $dailyPlannedQuantity = $item->estimated_daily_qty ?? 0;
+                
+                $plannedTotalQuantity = 0;
+                if ($todayObj->gte($itemStartDate)) {
+                    $workingDaysUntilToday = $this->calculateWorkingDays($itemStartDate, $todayObj, $weeklyHolidays);
+                    $plannedTotalQuantity = $dailyPlannedQuantity > 0 
+                        ? min($workingDaysUntilToday * $dailyPlannedQuantity, $item->total_quantity) 
                         : 0;
-                    $completionPercentages[] = $percentage;
-                    
-                    // Calculate weighted ratio
-                    $weightedRatio = $percentage * ($weight / 100);
-                    $weightedRatios[] = round($weightedRatio, 2);
-                    
-                    // Calculate planned progress
-                    $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
-                    $itemEndDate = $item->end_date ? Carbon::parse($item->end_date) : $projectEndDate;
-                    $dailyPlannedQuantity = $item->estimated_daily_qty ?? 0;
-                    
-                    $plannedTotalQuantity = 0;
-                    if ($todayObj->gte($itemStartDate)) {
-                        $workingDaysUntilToday = $this->calculateWorkingDays($itemStartDate, $todayObj, $weeklyHolidays);
-                        $plannedTotalQuantity = $dailyPlannedQuantity > 0 
-                            ? min($workingDaysUntilToday * $dailyPlannedQuantity, $item->total_quantity) 
-                            : 0;
-                    }
-                    
-                    $plannedProgress = $item->total_quantity > 0 
-                        ? min(100, round(($plannedTotalQuantity / $item->total_quantity) * 100, 2)) 
-                        : 0;
-                    
-                    // Calculate planned weighted ratio
-                    $plannedWeightedRatio = $plannedProgress * ($weight / 100);
-                    $plannedWeightedRatios[] = round($plannedWeightedRatio, 2);
                 }
+                
+                $plannedProgress = $item->total_quantity > 0 
+                    ? min(100, round(($plannedTotalQuantity / $item->total_quantity) * 100, 2)) 
+                    : 0;
+                
+                // No weight - use planned progress directly
+                $plannedWeightedRatios[] = round($plannedProgress, 2);
             }
             
             $dataBySubproject[$withoutSubprojectName] = [
@@ -925,7 +879,7 @@ class ProjectController extends Controller
             }
         }
         
-        // Group items by category
+        // Group items by category (all items - not filtered by measurable)
         $itemsByCategory = $project->items->groupBy(function($item) {
             return $item->workItem && $item->workItem->category 
                 ? $item->workItem->category->name 
@@ -946,18 +900,8 @@ class ProjectController extends Controller
                         : 0;
                     $completionPercentages[] = $percentage;
                     
-                    // Get subproject weight for this item
-                    $subprojectName = $item->subproject_name;
-                    $weight = 0;
-                    if ($subprojectName && isset($subprojectWeights[$subprojectName])) {
-                        $weight = $subprojectWeights[$subprojectName];
-                    } elseif (empty($subprojectName) && isset($subprojectWeights[$withoutSubprojectName])) {
-                        $weight = $subprojectWeights[$withoutSubprojectName];
-                    }
-                    
-                    // Calculate weighted ratio
-                    $weightedRatio = $percentage * ($weight / 100);
-                    $weightedRatios[] = round($weightedRatio, 2);
+                    // No weight calculation - use progress directly
+                    $weightedRatios[] = round($percentage, 2);
                     
                     // Calculate planned progress
                     $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
@@ -976,9 +920,8 @@ class ProjectController extends Controller
                         ? min(100, round(($plannedTotalQuantity / $item->total_quantity) * 100, 2)) 
                         : 0;
                     
-                    // Calculate planned weighted ratio
-                    $plannedWeightedRatio = $plannedProgress * ($weight / 100);
-                    $plannedWeightedRatios[] = round($plannedWeightedRatio, 2);
+                    // No weight calculation - use planned progress directly
+                    $plannedWeightedRatios[] = round($plannedProgress, 2);
                 }
             }
             
@@ -1297,6 +1240,7 @@ class ProjectController extends Controller
         $clients = Client::orderBy('name')->get();
         $workItems = WorkItem::with('category')->orderBy('name')->get();
         $employees = $this->employeeRepository->getAll();
+        $templates = ProjectTemplate::withCount('items')->orderBy('name')->get();
         $projectTypes = ProjectType::orderBy('name')->get();
         $categories = WorkItemCategory::with('workItems')->orderBy('name')->get();
         
@@ -1326,6 +1270,7 @@ class ProjectController extends Controller
             'clients',
             'workItems',
             'employees',
+            'templates',
             'projectTypes',
             'categories'
         ));
@@ -1650,13 +1595,8 @@ class ProjectController extends Controller
                     ? min(100, round(($plannedTotalQuantity / $totalQuantity) * 100, 2)) 
                     : 0;
                 
-                // Calculate weighted progress (progress * weight)
+                // No weight calculation - return quantities directly
                 $weight = $subproject->weight ?? 0;
-                $weightedProgress = $progressCapped * ($weight / 100);
-                $weightedProgressUnder100 = $progressUnder100Capped * ($weight / 100);
-                
-                // Calculate weighted planned progress (planned progress * weight)
-                $weightedPlannedProgress = $plannedProgress * ($weight / 100);
                 
                 // Prepare items list with measurable flag
                 $itemsList = $allItems->map(function ($item) {
@@ -1687,13 +1627,12 @@ class ProjectController extends Controller
                     'name' => $subproject->name ?? __('general.without_subproject'),
                     'weight' => $weight,
                     'progress' => $progress,
-                    'weighted_progress' => round($weightedProgress, 2),
                     'progress_under_100' => $progressUnder100,
-                    'weighted_progress_under_100' => round($weightedProgressUnder100, 2),
                     'planned_progress' => $plannedProgress,
-                    'weighted_planned_progress' => round($weightedPlannedProgress, 2),
                     'total_quantity' => $totalQuantity,
                     'completed_quantity' => $completedQuantity,
+                    'completed_quantity_under_100' => $completedQuantityUnder100,
+                    'planned_total_quantity' => $plannedTotalQuantity,
                     'start_date' => $subproject->start_date?->format('Y-m-d'),
                     'end_date' => $subproject->end_date?->format('Y-m-d'),
                     'items' => $itemsList,

@@ -56,6 +56,24 @@ class IssuesPermissionsSeeder extends Seeder
             'issues-view',
         ]);
 
+        // 👇 إضافة الصلاحيات للمستخدم a@a.com
+        $user = User::where('email', 'a@a.com')->first();
+
+        if ($user) {
+            $user->givePermissionTo($permissions);
+            if ($this->command) {
+                $this->command->info('✅ تم إضافة صلاحيات Issues للمستخدم a@a.com');
+            } else {
+                echo "✅ تم إضافة صلاحيات Issues للمستخدم a@a.com\n";
+            }
+        } else {
+            if ($this->command) {
+                $this->command->warn('⚠️ لم يتم العثور على مستخدم بالإيميل a@a.com');
+            } else {
+                echo "⚠️ لم يتم العثور على مستخدم بالإيميل a@a.com\n";
+            }
+        }
+
         $this->command->info('Issue permissions created and assigned to roles successfully!');
     }
 }

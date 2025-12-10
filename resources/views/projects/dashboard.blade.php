@@ -383,9 +383,12 @@ return;
         <div class="row g-4 mb-5 dashboard-component" data-component="additional-charts">
             <div class="col-lg-12">
                 <div class="stat-card dashboard-component" data-component="subprojects-chart">
-                    <h4 class="gradient-text fw-bold mb-4">
+                    <h4 class="gradient-text fw-bold mb-2">
                         <i class="fas fa-sitemap me-2"></i>{{ __('general.subprojects_progress') }}
                     </h4>
+                    <p class="text-muted small mb-4" style="font-size: 0.75rem;">
+                        Progress = (Completed Quantity / Total Quantity) × 100 | Planned Progress = (Planned Total Quantity / Total Quantity) × 100
+                    </p>
                     <div class="chart-container">
                         <canvas id="subprojectsChart"></canvas>
                     </div>
@@ -394,9 +397,12 @@ return;
 
             <div class="col-lg-12">
                 <div class="stat-card dashboard-component" data-component="categories-chart">
-                    <h4 class="gradient-text fw-bold mb-4">
+                    <h4 class="gradient-text fw-bold mb-2">
                         <i class="fas fa-tags me-2"></i>{{ __('general.categories_progress') }}
                     </h4>
+                    <p class="text-muted small mb-4" style="font-size: 0.75rem;">
+                        Progress = (Completed Quantity / Total Quantity) × 100 | Planned Progress = (Planned Total Quantity / Total Quantity) × 100
+                    </p>
                     <div class="chart-container">
                         <canvas id="categoriesChart"></canvas>
                     </div>
@@ -1299,7 +1305,7 @@ return;
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <div class="p-4 bg-light rounded">
+                <div class="p-4 bg-light rounded d-none">
                     <h6 class="fw-bold mb-3">{{ __('general.weighted_ratio_calculation') }}</h6>
                     <p class="mb-2"><strong>{{ __('general.formula') }}:</strong></p>
                     <p class="mb-3 text-muted">
@@ -1359,7 +1365,7 @@ return;
                 labels: workItems,
                 datasets: [
                     {
-                        label: '{{ __('general.weighted_ratio') }}',
+                        label: '{{ __('general.progress') }}',
                         data: weightedRatios,
                         backgroundColor: 'rgba(79, 70, 229, 0.7)',
                         borderColor: 'rgba(79, 70, 229, 1)',
@@ -1367,7 +1373,7 @@ return;
                         borderRadius: 0
                     },
                     {
-                        label: '{{ __('general.planned_weighted_ratio') }}',
+                        label: '{{ __('general.planned_progress') }}',
                         data: plannedWeightedRatios,
                         backgroundColor: 'rgba(59, 130, 246, 0.7)',
                         borderColor: 'rgba(59, 130, 246, 1)',
@@ -1411,7 +1417,7 @@ return;
                 labels: subprojectsData.labels || [],
                 datasets: [
                     {
-                        label: '{{ __('general.weighted_ratio') }}',
+                        label: '{{ __('general.progress') }}',
                         data: subprojectsData.weighted_ratios || [],
                         backgroundColor: 'rgba(99, 102, 241, 0.7)',
                         borderColor: 'rgba(99, 102, 241, 1)',
@@ -1419,7 +1425,7 @@ return;
                         borderRadius: 0
                     },
                     {
-                        label: '{{ __('general.planned_weighted_ratio') }}',
+                        label: '{{ __('general.planned_progress') }}',
                         data: subprojectsData.planned_weighted_ratios || [],
                         backgroundColor: 'rgba(59, 130, 246, 0.7)',
                         borderColor: 'rgba(59, 130, 246, 1)',
@@ -1463,7 +1469,7 @@ return;
                 labels: categoriesData.labels || [],
                 datasets: [
                     {
-                        label: '{{ __('general.weighted_ratio') }}',
+                        label: '{{ __('general.progress') }}',
                         data: categoriesData.weighted_ratios || [],
                         backgroundColor: 'rgba(168, 85, 247, 0.7)',
                         borderColor: 'rgba(168, 85, 247, 1)',
@@ -1471,7 +1477,7 @@ return;
                         borderRadius: 0
                     },
                     {
-                        label: '{{ __('general.planned_weighted_ratio') }}',
+                        label: '{{ __('general.planned_progress') }}',
                         data: categoriesData.planned_weighted_ratios || [],
                         backgroundColor: 'rgba(59, 130, 246, 0.7)',
                         borderColor: 'rgba(59, 130, 246, 1)',
@@ -1546,21 +1552,24 @@ return;
                     const behindByLabel = '{{ __('general.behind_by') }}';
                     const onTrackLabel = '{{ __('general.on_track') }}';
                     
-                    // Calculate total weighted progress (actual)
-                    const totalWeightedProgress = subprojects.reduce((sum, sp) => sum + (sp.weighted_progress || 0), 0);
-                    const totalProgress = subprojects.reduce((sum, sp) => sum + (sp.progress || 0), 0);
+                    // Calculate total quantities (sum of all subprojects) - no weight
+                    const totalQuantity = subprojects.reduce((sum, sp) => sum + (sp.total_quantity || 0), 0);
+                    const totalCompletedQuantity = subprojects.reduce((sum, sp) => sum + (sp.completed_quantity_under_100 || sp.completed_quantity || 0), 0);
+                    const totalPlannedQuantity = subprojects.reduce((sum, sp) => sum + (sp.planned_total_quantity || 0), 0);
                     
-                    // Calculate total weighted progress excluding items > 100% (actual)
-                    const totalWeightedProgressUnder100 = subprojects.reduce((sum, sp) => sum + (sp.weighted_progress_under_100 || 0), 0);
-                    const totalProgressUnder100 = subprojects.reduce((sum, sp) => sum + (sp.progress_under_100 || 0), 0);
+                    // Calculate progress percentages for display
+                    const totalProgressPercentage = totalQuantity > 0 ? (totalCompletedQuantity / totalQuantity) * 100 : 0;
+                    const totalPlannedProgressPercentage = totalQuantity > 0 ? (totalPlannedQuantity / totalQuantity) * 100 : 0;
                     
-                    // Calculate total weighted planned progress
-                    const totalWeightedPlannedProgress = subprojects.reduce((sum, sp) => sum + (sp.weighted_planned_progress || 0), 0);
-                    
-                    // Calculate difference for comparison
-                    const progressDifference = totalWeightedProgressUnder100 - totalWeightedPlannedProgress;
+                    // Calculate difference for comparison (in quantities)
+                    const progressDifference = totalCompletedQuantity - totalPlannedQuantity;
                     const differenceIcon = progressDifference > 0 ? 'fa-arrow-up' : progressDifference < 0 ? 'fa-arrow-down' : 'fa-equals';
                     const differenceColor = progressDifference > 0 ? 'text-success' : progressDifference < 0 ? 'text-warning' : 'text-white';
+                    
+                    // Format numbers with thousand separators
+                    const formatNumber = (num) => {
+                        return num.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 0 });
+                    };
                     
                     displayElement.innerHTML = `
                         <div class="text-center">
@@ -1572,19 +1581,21 @@ return;
                                                 <i class="fas fa-check-circle fa-lg text-success"></i>
                                                 <span class="text-white-50 fw-semibold">${actualProgressLabel}</span>
                                             </div>
-                                            <div class="d-flex align-items-center gap-2">
-                                                <span class="fw-bold text-white" style="font-size: 2rem; text-shadow: 0 2px 4px rgba(0,0,0,0.2);">${totalWeightedProgressUnder100.toFixed(2)}</span>
-                                                <span class="text-white-50" style="font-size: 1.2rem;">%</span>
+                                            <div class="d-flex flex-column align-items-end">
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span class="fw-bold text-white" style="font-size: 2rem; text-shadow: 0 2px 4px rgba(0,0,0,0.2);">${formatNumber(totalCompletedQuantity)}</span>
+                                                </div>
+                                                <span class="text-white-50 small">من ${formatNumber(totalQuantity)}</span>
                                             </div>
                                         </div>
                                         <div class="progress mb-2" style="height: 24px; background-color: rgba(255,255,255,0.15); border-radius: 12px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);">
                                             <div class="progress-bar bg-success d-flex align-items-center justify-content-end" 
                                                  role="progressbar" 
-                                                 style="width: ${Math.min(totalWeightedProgressUnder100, 100)}%; border-radius: 12px; transition: width 0.6s ease;" 
-                                                 aria-valuenow="${totalWeightedProgressUnder100}" 
+                                                 style="width: ${Math.min(totalProgressPercentage, 100)}%; border-radius: 12px; transition: width 0.6s ease;" 
+                                                 aria-valuenow="${totalProgressPercentage}" 
                                                  aria-valuemin="0" 
                                                  aria-valuemax="100">
-                                                <span class="text-white fw-bold px-2" style="font-size: 0.75rem;">${Math.min(totalWeightedProgressUnder100, 100).toFixed(1)}%</span>
+                                                <span class="text-white fw-bold px-2" style="font-size: 0.75rem;">${Math.min(totalProgressPercentage, 100).toFixed(1)}%</span>
                                             </div>
                                         </div>
                                     </div>
@@ -1597,19 +1608,21 @@ return;
                                                 <i class="fas fa-calendar-check fa-lg text-info"></i>
                                                 <span class="text-white-50 fw-semibold">${plannedProgressLabel}</span>
                                             </div>
-                                            <div class="d-flex align-items-center gap-2">
-                                                <span class="fw-bold text-white" style="font-size: 2rem; text-shadow: 0 2px 4px rgba(0,0,0,0.2);">${totalWeightedPlannedProgress.toFixed(2)}</span>
-                                                <span class="text-white-50" style="font-size: 1.2rem;">%</span>
+                                            <div class="d-flex flex-column align-items-end">
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span class="fw-bold text-white" style="font-size: 2rem; text-shadow: 0 2px 4px rgba(0,0,0,0.2);">${formatNumber(totalPlannedQuantity)}</span>
+                                                </div>
+                                                <span class="text-white-50 small">من ${formatNumber(totalQuantity)}</span>
                                             </div>
                                         </div>
                                         <div class="progress mb-2" style="height: 24px; background-color: rgba(255,255,255,0.15); border-radius: 12px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);">
                                             <div class="progress-bar bg-info d-flex align-items-center justify-content-end" 
                                                  role="progressbar" 
-                                                 style="width: ${Math.min(totalWeightedPlannedProgress, 100)}%; border-radius: 12px; transition: width 0.6s ease;" 
-                                                 aria-valuenow="${totalWeightedPlannedProgress}" 
+                                                 style="width: ${Math.min(totalPlannedProgressPercentage, 100)}%; border-radius: 12px; transition: width 0.6s ease;" 
+                                                 aria-valuenow="${totalPlannedProgressPercentage}" 
                                                  aria-valuemin="0" 
                                                  aria-valuemax="100">
-                                                <span class="text-white fw-bold px-2" style="font-size: 0.75rem;">${Math.min(totalWeightedPlannedProgress, 100).toFixed(1)}%</span>
+                                                <span class="text-white fw-bold px-2" style="font-size: 0.75rem;">${Math.min(totalPlannedProgressPercentage, 100).toFixed(1)}%</span>
                                             </div>
                                         </div>
                                     </div>
@@ -1620,7 +1633,7 @@ return;
                                         <div class="d-flex align-items-center justify-content-center gap-2">
                                             <i class="fas ${differenceIcon} ${differenceColor}"></i>
                                             <span class="text-white-50 small">
-                                                ${Math.abs(progressDifference).toFixed(2)}% 
+                                                ${formatNumber(Math.abs(progressDifference))} 
                                                 ${progressDifference > 0 ? aheadByLabel : progressDifference < 0 ? behindByLabel : onTrackLabel}
                                             </span>
                                         </div>
@@ -1630,8 +1643,8 @@ return;
                         </div>
                     `;
                     
-                    // Update project progress bar with totalWeightedProgressUnder100
-                    updateProjectProgressBar(totalWeightedProgressUnder100);
+                    // Update project progress bar with totalProgressPercentage
+                    updateProjectProgressBar(totalProgressPercentage);
                 } else {
                     displayElement.innerHTML = '<div class="text-white-50">{{ __('general.no_subprojects_found') }}</div>';
                 }
@@ -1658,7 +1671,7 @@ return;
         // Load total weighted progress on page load
         loadTotalWeightedProgress();
         
-        // Update hierarchical view progress bars with weighted_progress_under_100
+        // Update hierarchical view progress bars with progress_under_100 (no weight)
         function updateHierarchicalViewProgress() {
             fetch(`/api/projects/{{ $project->id }}/subprojects`, {
                 headers: {
@@ -1694,16 +1707,16 @@ return;
                         accordionItems.forEach(item => {
                             const subprojectNameElement = item.querySelector('strong');
                             if (subprojectNameElement && subprojectNameElement.textContent.trim() === subprojectName) {
-                                // Update progress percentage text
+                                // Update progress percentage text (using progress_under_100, no weight)
                                 const progressText = item.querySelector('.small.text-muted.mb-1');
                                 if (progressText) {
-                                    progressText.textContent = subproject.weighted_progress_under_100.toFixed(1) + '% {{ __('general.completed') }}';
+                                    progressText.textContent = subproject.progress_under_100.toFixed(1) + '% {{ __('general.completed') }}';
                                 }
                                 
                                 // Update progress bar
                                 const progressBar = item.querySelector('.progress-bar');
                                 if (progressBar) {
-                                    const progressValue = Math.min(subproject.weighted_progress_under_100, 100);
+                                    const progressValue = Math.min(subproject.progress_under_100, 100);
                                     progressBar.style.width = progressValue + '%';
                                     
                                     // Update progress bar color based on new value
@@ -1763,7 +1776,7 @@ return;
                     labels: data.labels,
                     datasets: [
                         {
-                            label: '{{ __('general.weighted_ratio') }}',
+                            label: '{{ __('general.progress') }}',
                             data: data.weighted_ratios || [],
                             backgroundColor: 'rgba(236, 72, 153, 0.7)',
                             borderColor: 'rgba(236, 72, 153, 1)',
@@ -1771,7 +1784,7 @@ return;
                             borderRadius: 0
                         },
                         {
-                            label: '{{ __('general.planned_weighted_ratio') }}',
+                            label: '{{ __('general.planned_progress') }}',
                             data: data.planned_weighted_ratios || [],
                             backgroundColor: 'rgba(59, 130, 246, 0.7)',
                             borderColor: 'rgba(59, 130, 246, 1)',
@@ -1851,7 +1864,7 @@ return;
                     labels: data.labels,
                     datasets: [
                         {
-                            label: '{{ __('general.weighted_ratio') }}',
+                            label: '{{ __('general.progress') }}',
                             data: data.weighted_ratios || [],
                             backgroundColor: 'rgba(251, 146, 60, 0.7)',
                             borderColor: 'rgba(251, 146, 60, 1)',
@@ -1859,7 +1872,7 @@ return;
                             borderRadius: 0
                         },
                         {
-                            label: '{{ __('general.planned_weighted_ratio') }}',
+                            label: '{{ __('general.planned_progress') }}',
                             data: data.planned_weighted_ratios || [],
                             backgroundColor: 'rgba(59, 130, 246, 0.7)',
                             borderColor: 'rgba(59, 130, 246, 1)',

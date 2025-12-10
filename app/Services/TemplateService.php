@@ -62,6 +62,9 @@ class TemplateService
                 'duration' => isset($item['duration']) && $item['duration'] !== '' 
                     ? (int)$item['duration'] 
                     : 0,
+                'item_label' => $item['item_label'] ?? null,
+                'daily_quantity' => $item['daily_quantity'] ?? null,
+                'shift' => $item['shift'] ?? null,
                 'predecessor' => null, // Will be set in second pass
                 'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
                 'lag' => (int)$lag,
@@ -70,7 +73,7 @@ class TemplateService
                 'subproject_name' => $item['subproject_name'] ?? null,
                 'start_date' => $startDate,
                 'end_date' => $endDate,
-                'planned_end_date' => $endDate,
+                'planned_end_date' => $item['planned_end_date'] ?? $endDate,
                 'item_order' => $order++,
             ]);
 
@@ -161,10 +164,13 @@ class TemplateService
                     'duration' => isset($item['duration']) && $item['duration'] !== '' 
                         ? (int)$item['duration'] 
                         : 0,
+                    'item_label' => $item['item_label'] ?? null,
+                    'daily_quantity' => $item['daily_quantity'] ?? null,
+                    'shift' => $item['shift'] ?? null,
                     'remaining_quantity' => $defaultQuantity,
                     'start_date' => $startDate,
                     'end_date' => $endDate,
-                    'planned_end_date' => $endDate,
+                    'planned_end_date' => $item['planned_end_date'] ?? $endDate,
                     'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
                     'lag' => (int)$lag,
                     'notes' => $item['notes'] ?? null,
@@ -191,22 +197,22 @@ class TemplateService
                     'total_quantity' => $defaultQuantity,
                     'completed_quantity' => 0,
                     'remaining_quantity' => $defaultQuantity,
-                    'estimated_daily_qty' => isset($item['estimated_daily_qty']) && $item['estimated_daily_qty'] !== '' 
-                        ? (float)$item['estimated_daily_qty'] 
-                        : 0,
-                    'duration' => isset($item['duration']) && $item['duration'] !== '' 
-                        ? (int)$item['duration'] 
-                        : 0,
-                    'predecessor' => null, // Will be set in second pass
-                    'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
-                    'lag' => (int)$lag,
-                    'notes' => $item['notes'] ?? null,
-                    'is_measurable' => isset($item['is_measurable']) ? (bool)$item['is_measurable'] : false,
-                    'subproject_name' => $item['subproject_name'] ?? null,
-                    'start_date' => $startDate,
-                    'end_date' => $endDate,
-                    'planned_end_date' => $endDate,
-                    'item_order' => $order++,
+                'duration' => isset($item['duration']) && $item['duration'] !== '' 
+                    ? (int)$item['duration'] 
+                    : 0,
+                'item_label' => $item['item_label'] ?? null,
+                'daily_quantity' => $item['daily_quantity'] ?? null,
+                'shift' => $item['shift'] ?? null,
+                'predecessor' => null, // Will be set in second pass
+                'dependency_type' => $item['dependency_type'] ?? 'end_to_start',
+                'lag' => (int)$lag,
+                'notes' => $item['notes'] ?? null,
+                'is_measurable' => isset($item['is_measurable']) ? (bool)$item['is_measurable'] : false,
+                'subproject_name' => $item['subproject_name'] ?? null,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+                'planned_end_date' => $item['planned_end_date'] ?? $endDate,
+                'item_order' => $order++,
                 ]);
                 $itemMapping[$itemId] = $projectItem->id;
                 
