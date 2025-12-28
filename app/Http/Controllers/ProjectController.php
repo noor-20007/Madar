@@ -355,6 +355,247 @@ class ProjectController extends Controller
     }
 
     /**
+     * Print dashboard view (raw page without sidebar/topbar)
+     */
+    public function dashboardPrint(Project $project, Request $request)
+    {
+        $project = $this->projectRepository->getProjectWithProgress($project);
+
+        // Load relationships
+        $project->load([
+            'subprojects',
+            'items.workItem.category',
+            'items.subproject',
+            'client',
+            'employees',
+            'type'
+        ]);
+
+        // Get visibility settings from query parameters
+        $visibleComponents = $request->get('components', []);
+        if (is_string($visibleComponents)) {
+            $visibleComponents = json_decode($visibleComponents, true) ?? [];
+        }
+
+        // Group items by subproject and then by category
+        $itemsBySubproject = $project->items->groupBy(function ($item) {
+            return $item->subproject_name ?? __('general.without_subproject');
+        });
+
+        // Create hierarchical structure: Subprojects → Categories → Items
+        $hierarchicalData = [];
+        
+        // ✅ Get only subprojects that have items
+        $subprojects = $this->getSubprojectsWithItems($project);
+        
+        foreach ($subprojects as $subproject) {
+            // Check if this is the virtual "بدون فرعي" subproject
+            $withoutSubprojectName = __('general.without_subproject');
+            $isWithoutSubproject = ($subproject->name === $withoutSubprojectName);
+            
+            if ($isWithoutSubproject) {
+                // Get items without subproject (where subproject_name is null or empty)
+                $subprojectItems = $project->items->filter(function ($item) {
+                    return empty($item->subproject_name);
+                })->values();
+            } else {
+                // Get items for regular subprojects
+                $subprojectItems = $project->items->where('subproject_name', $subproject->name)->values();
+            }
+            
+            // Skip if no items found
+            if ($subprojectItems->isEmpty()) {
+                continue;
+            }
+            
+            // Calculate subproject progress
+            $totalQuantity = $subprojectItems->sum('total_quantity');
+            $completedQuantity = $subprojectItems->sum('completed_quantity');
+            $progress = $totalQuantity > 0 ? round(($completedQuantity / $totalQuantity) * 100, 2) : 0;
+            
+            // Group items by category
+            $itemsByCategory = $subprojectItems->groupBy(function ($item) {
+                return $item->workItem->category->name ?? __('general.uncategorized');
+            });
+            
+            // Build categories array keyed by category name
+            $categoriesData = [];
+            foreach ($itemsByCategory as $categoryName => $categoryItems) {
+                $catTotal = $categoryItems->sum('total_quantity');
+                $catCompleted = $categoryItems->sum('completed_quantity');
+                $catProgress = $catTotal > 0 ? round(($catCompleted / $catTotal) * 100, 2) : 0;
+                
+                $categoriesData[$categoryName] = [
+                    'name' => $categoryName,
+                    'items' => $categoryItems->values(),
+                    'progress' => $catProgress,
+                    'total_quantity' => $catTotal,
+                    'completed_quantity' => $catCompleted,
+                    'count' => $categoryItems->count()
+                ];
+            }
+            
+            $hierarchicalData[$subproject->name] = [
+                'subproject' => $subproject,
+                'progress' => $progress,
+                'total_quantity' => $totalQuantity,
+                'completed_quantity' => $completedQuantity,
+                'weight' => $subproject->weight ?? 0,
+                'categories' => $categoriesData
+            ];
+        }
+        
+
+        // Calculate overall progress
+        $overallProgress = $project->overall_progress;
+
+        // Calculate additional statistics
+        $totalItems = $project->items->count();
+        $totalEmployees = $project->employees->count();
+        
+        // Calculate days passed and remaining
+        $projectStartDate = $project->start_date ? Carbon::parse($project->start_date) : Carbon::today();
+        $projectEndDate = $project->end_date ? Carbon::parse($project->end_date) : Carbon::today()->addMonth();
+        $today = Carbon::today();
+        
+        $daysPassed = $today->gte($projectStartDate) ? $projectStartDate->diffInDays($today) : 0;
+        $daysRemaining = $today->lte($projectEndDate) ? $today->diffInDays($projectEndDate) : 0;
+        
+        // Calculate planned progress until today
+        $plannedProgressUntilToday = 0;
+        if ($project->start_date && $project->end_date) {
+            $totalDays = $projectStartDate->diffInDays($projectEndDate);
+            if ($totalDays > 0) {
+                if ($today->greaterThanOrEqualTo($projectEndDate)) {
+                    $plannedProgressUntilToday = 100;
+                } elseif ($today->greaterThanOrEqualTo($projectStartDate)) {
+                    $plannedProgressUntilToday = min(100, round(($daysPassed / $totalDays) * 100, 2));
+                }
+            }
+        }
+        
+        // Actual progress is the overall progress
+        $actualProgressUntilToday = $overallProgress;
+        
+        // Calculate difference
+        $progressDifference = $actualProgressUntilToday - $plannedProgressUntilToday;
+
+        // Get recent progress grouped by date
+        $recentProgress = \App\Models\DailyProgress::whereHas('projectItem', function ($query) use ($project) {
+                $query->where('project_id', $project->id);
+            })
+            ->with(['projectItem.workItem.category', 'employee'])
+            ->orderBy('progress_date', 'desc')
+            ->orderBy('created_at', 'desc')
+            ->limit(30)
+            ->get()
+            ->groupBy(function ($progress) {
+                $date = $progress->progress_date;
+                return $date instanceof \Carbon\Carbon ? $date->format('Y-m-d') : Carbon::parse($date)->format('Y-m-d');
+            });
+
+        // Get chart data
+        $chartData = $this->getProjectChartData($project);
+        
+        // Get additional chart data for different views
+        $subprojectsChartData = $this->getSubprojectsChartData($project);
+        $categoriesChartData = $this->getCategoriesChartData($project);
+        $subprojectItemsChartData = $this->getSubprojectItemsChartData($project);
+        $categoryItemsChartData = $this->getCategoryItemsChartData($project);
+
+        // Project status with color, icon, and message
+        $projectStatus = $this->getProjectStatusInfo($project->status);
+        
+        // Get subprojects with items (includes virtual "بدون فرعي" subproject)
+        $subprojectsWithItems = $this->getSubprojectsWithItems($project);
+
+        // Get all active item statuses for the status dropdown and filter
+        $itemStatuses = ItemStatus::active()->ordered()->get();
+
+        // Calculate total weighted progress for print view
+        $totalWeightedProgress = null;
+        $totalPlannedWeightedProgress = null;
+        if ($project->subprojects->count() > 0) {
+            $subprojects = $this->getSubprojectsWithItems($project);
+            $projectStartDate = $project->start_date ? Carbon::parse($project->start_date) : Carbon::today();
+            $projectEndDate = $project->end_date ? Carbon::parse($project->end_date) : Carbon::today()->addMonth();
+            $todayObj = Carbon::today();
+            $weeklyHolidays = $project->weekly_holidays 
+                ? explode(',', $project->weekly_holidays) 
+                : [];
+            
+            $totalQuantity = 0;
+            $totalCompletedQuantity = 0;
+            $totalPlannedQuantity = 0;
+            
+            foreach ($subprojects as $subproject) {
+                // Filter only measurable items for this subproject
+                $subprojectItems = $project->items->where('subproject_name', $subproject->name);
+                $measurableItems = $subprojectItems->filter(function ($item) {
+                    return $item->is_measurable ?? false;
+                });
+                
+                $subTotalQuantity = $measurableItems->sum('total_quantity');
+                $subCompletedQuantity = $measurableItems->sum('completed_quantity');
+                
+                // Calculate planned quantity
+                $subPlannedQuantity = 0;
+                foreach ($measurableItems as $item) {
+                    $itemStartDate = $item->start_date ? Carbon::parse($item->start_date) : $projectStartDate;
+                    $dailyPlannedQuantity = $item->estimated_daily_qty ?? 0;
+                    
+                    if ($todayObj->gte($itemStartDate)) {
+                        $workingDaysUntilToday = $this->calculateWorkingDays($itemStartDate, $todayObj, $weeklyHolidays);
+                        $itemPlannedTotal = $dailyPlannedQuantity > 0 
+                            ? min($workingDaysUntilToday * $dailyPlannedQuantity, $item->total_quantity) 
+                            : 0;
+                        $subPlannedQuantity += $itemPlannedTotal;
+                    }
+                }
+                
+                $totalQuantity += $subTotalQuantity;
+                $totalCompletedQuantity += $subCompletedQuantity;
+                $totalPlannedQuantity += $subPlannedQuantity;
+            }
+            
+            // Calculate percentages
+            $totalWeightedProgress = $totalQuantity > 0 
+                ? min(100, round(($totalCompletedQuantity / $totalQuantity) * 100, 2)) 
+                : 0;
+            $totalPlannedWeightedProgress = $totalQuantity > 0 
+                ? min(100, round(($totalPlannedQuantity / $totalQuantity) * 100, 2)) 
+                : 0;
+        }
+
+        return view('projects.dashboard-print', compact(
+            'project',
+            'itemsBySubproject',
+            'hierarchicalData',
+            'overallProgress',
+            'totalItems',
+            'totalEmployees',
+            'daysPassed',
+            'daysRemaining',
+            'recentProgress',
+            'chartData',
+            'subprojectsChartData',
+            'categoriesChartData',
+            'subprojectItemsChartData',
+            'categoryItemsChartData',
+            'projectStatus',
+            'plannedProgressUntilToday',
+            'actualProgressUntilToday',
+            'progressDifference',
+            'today',
+            'subprojectsWithItems',
+            'itemStatuses',
+            'visibleComponents',
+            'totalWeightedProgress',
+            'totalPlannedWeightedProgress'
+        ));
+    }
+
+    /**
      * الحصول على معلومات حالة المشروع
      */
     private function getProjectStatusInfo($status)
@@ -755,7 +996,11 @@ class ProjectController extends Controller
             
             // No weight calculation - use progress directly
             foreach ($measurableItems as $item) {
-                $labels[] = $item->workItem->name;
+                $label = $item->workItem->name;
+                if (!empty($item->notes)) {
+                    $label .= ' (' . $item->notes . ')';
+                }
+                $labels[] = $label;
                 $percentage = $item->total_quantity > 0 
                     ? round(($item->completed_quantity / $item->total_quantity) * 100, 2)
                     : 0;
@@ -809,7 +1054,11 @@ class ProjectController extends Controller
             $withoutSubprojectName = __('general.without_subproject');
             
             foreach ($measurableItemsWithoutSubproject as $item) {
-                $labels[] = $item->workItem->name;
+                $label = $item->workItem->name;
+                if (!empty($item->notes)) {
+                    $label .= ' (' . $item->notes . ')';
+                }
+                $labels[] = $label;
                 $percentage = $item->total_quantity > 0 
                     ? round(($item->completed_quantity / $item->total_quantity) * 100, 2)
                     : 0;
@@ -894,7 +1143,11 @@ class ProjectController extends Controller
             
             foreach ($items as $item) {
                 if ($item->workItem) {
-                    $labels[] = $item->workItem->name;
+                    $label = $item->workItem->name;
+                    if (!empty($item->notes)) {
+                        $label .= ' (' . $item->notes . ')';
+                    }
+                    $labels[] = $label;
                     $percentage = $item->total_quantity > 0 
                         ? round(($item->completed_quantity / $item->total_quantity) * 100, 2)
                         : 0;

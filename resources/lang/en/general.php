@@ -1030,6 +1030,7 @@ return [
     'no_item_statuses' => 'No item statuses found',
     'no_status' => 'No Status',
     'filter_by_status' => 'Filter by Status',
+    'filter_items' => 'Filter Items',
     'error_updating_status' => 'Error updating status',
     'item_not_belongs_to_project' => 'Item does not belong to this project',
     'color' => 'Color',
