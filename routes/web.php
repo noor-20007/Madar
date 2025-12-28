@@ -226,6 +226,10 @@ Route::get('/projects/{project}/dashboard', [ProjectController::class, 'dashboar
     ->name('projects.dashboard')
     ->middleware('auth');
 
+Route::get('/projects/{project}/dashboard/print', [ProjectController::class, 'dashboardPrint'])
+    ->name('projects.dashboard.print')
+    ->middleware('auth');
+
 // Test Activity Logs Route
 Route::get('/test-activity-logs', function () {
     return view('activity-logs.test');

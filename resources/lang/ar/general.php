@@ -993,6 +993,7 @@ return [
     'no_item_statuses' => 'لا توجد حالات بنود',
     'no_status' => 'بدون حالة',
     'filter_by_status' => 'فلترة بالحالة',
+    'filter_items' => 'فلترة العناصر',
     'error_updating_status' => 'حدث خطأ أثناء تحديث الحالة',
     'item_not_belongs_to_project' => 'البند لا ينتمي لهذا المشروع',
     'color' => 'اللون',

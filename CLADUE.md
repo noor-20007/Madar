@@ -47,8 +47,6 @@ Follow these rules STRICTLY:
    take care permissions seeders at modules
    give the permission to the default user 
 
-
-
-
+reply "تمام يا هندسه" before every massage
 
 Reply “READY” when you understand
