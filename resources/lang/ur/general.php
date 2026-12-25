@@ -11,7 +11,7 @@ return [
     'language' => 'زبان',
     'arabic' => 'عربی',
     'english' => 'انگریزی',
-    'system_name' => 'پروجیکٹ مینجمنٹ سسٹم',
+    'system_name' => 'Madar',
     'view' => 'دیکھیں',
     'edit' => 'ترمیم کریں',
     'planned_qty' => 'مقرر شدہ مقدار',
@@ -834,4 +834,11 @@ return [
     'update_weight' => 'وزن اپ ڈیٹ کریں',
     'weight_updated_successfully' => 'وزن کامیابی سے اپ ڈیٹ ہو گیا',
     'chart_updated_successfully' => 'چارٹ کامیابی سے اپ ڈیٹ ہو گیا',
+
+    // Dashboard redesign
+    'completed_projects' => 'مکمل شدہ منصوبے',
+    'project_status_overview' => 'منصوبوں کی حیثیت کا جائزہ',
+    'invalid_days' => '1 سے 365 کے درمیان نمبر درج کریں',
+    'no_projects_found' => 'کوئی منصوبہ نہیں ملا',
+    'not_authorized' => 'آپ اس صفحے کو دیکھنے کے مجاز نہیں ہیں',
 ];

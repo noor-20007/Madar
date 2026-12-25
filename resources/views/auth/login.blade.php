@@ -27,10 +27,10 @@
                     <div class="login-brand">
                         <div class="brand-content">
                             <div class="logo-circle">
-                                <i class="fas fa-chart-line fa-3x animate-float"></i>
+                                <i class="fa-solid fa-compass-drafting fa-3x animate-float"></i>
                             </div>
-                            <h1 class="brand-title mt-4">نظام إدارة المشاريع</h1>
-                            <p class="brand-subtitle">تتبع تقدم مشاريعك بكفاءة واحترافية</p>
+                            <h1 class="brand-title mt-4">{{ __('general.system_name') }}</h1>
+                            <p class="brand-subtitle">إدارة مشاريعك، ومتابعة تقدمها، وإبقاء فريقك على المسار.</p>
                             
                             <div class="features-list mt-5">
                                 <div class="feature-item animate-slide-in" style="animation-delay: 0.2s;">
@@ -682,6 +682,69 @@
     50% {
         box-shadow: 0 0 10px rgba(102, 126, 234, 0.4),
                     0 0 20px rgba(102, 126, 234, 0.2);
+    }
+}
+
+.login-container {
+    background: linear-gradient(135deg, #10243a 0%, #174c59 100%);
+}
+
+.shape-1 {
+    background: linear-gradient(45deg, #36b7a4, #a4d9c8);
+}
+
+.shape-2 {
+    background: linear-gradient(45deg, #1d7f88, #5cb8b2);
+}
+
+.shape-3 {
+    background: linear-gradient(45deg, #8ecfc4, #d3eee3);
+}
+
+.login-card-wrapper {
+    border-radius: 24px;
+    box-shadow: 0 28px 72px rgba(8, 24, 40, 0.28);
+}
+
+.login-brand {
+    background: linear-gradient(150deg, #123349 0%, #126c70 100%);
+}
+
+.logo-circle {
+    border-radius: 28px;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.form-header .welcome-icon,
+.btn-login,
+.custom-checkbox .form-check-input:checked {
+    background: linear-gradient(135deg, #167b78 0%, #24a58f 100%);
+}
+
+.form-floating > .form-control:focus {
+    border-color: #16877e;
+    box-shadow: 0 0 0 4px rgba(22, 135, 126, 0.12);
+}
+
+.input-icon,
+.password-toggle:hover,
+.forgot-link,
+.custom-checkbox .form-check-input {
+    color: #167b78;
+}
+
+.btn-login:hover {
+    box-shadow: 0 12px 28px rgba(22, 123, 120, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
     }
 }
 </style>

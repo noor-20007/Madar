@@ -1,378 +1,463 @@
 /**
- * Dashboard - Enhanced JavaScript
- * Features: Validation, Skeleton Loaders, Animations, Charts
+ * Dashboard - clean business behavior
+ * - renders charts
+ * - handles filter submit via AJAX
+ * - updates KPIs/table/charts in place
  */
+(function () {
+    'use strict';
 
-document.addEventListener('DOMContentLoaded', function() {
-    
-    // ====================================
-    // 1. Skeleton Loaders
-    // ====================================
-    
-    function showSkeletonLoaders() {
-        const statsContainer = document.querySelector('.stats-container');
-        if (!statsContainer) return;
-        
-        const skeleton = `
-            <div class="col-md-3 mb-4">
-                <div class="skeleton skeleton-card"></div>
-            </div>
-        `.repeat(4);
-        
-        statsContainer.innerHTML = skeleton;
+    const cfg = window.DASHBOARD_CONFIG || {};
+    const labels = cfg.labels || {};
+    const initial = cfg.initial || {};
+
+    const $ = (id) => document.getElementById(id);
+
+    const state = { charts: {} };
+
+    function isDark() {
+        return document.body.classList.contains('dark-mode');
     }
-    
-    function hideSkeletonLoaders() {
-        // يتم إخفاءها تلقائياً عند تحميل البيانات الحقيقية
-    }
-    
-    
-    // ====================================
-    // 2. Filter Validation
-    // ====================================
-    
-    const filterForm = document.getElementById('filterForm');
-    const employeeSelect = document.getElementById('employee_id');
-    const projectSelect = document.getElementById('project_id');
-    const dateRangeInput = document.getElementById('date_range');
-    const applyFilterBtn = document.getElementById('applyFilters');
-    
-    if (filterForm) {
-        filterForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            let isValid = true;
-            
-            // Reset all validations
-            clearValidationErrors();
-            
-            // Validate date_range
-            if (dateRangeInput && dateRangeInput.value) {
-                const value = parseInt(dateRangeInput.value);
-                
-                if (isNaN(value) || value < 1) {
-                    showValidationError(dateRangeInput, 'يجب أن يكون عدد الأيام رقماً موجباً');
-                    isValid = false;
-                } else if (value > 365) {
-                    showValidationError(dateRangeInput, 'عدد الأيام لا يمكن أن يتجاوز 365 يوماً');
-                    isValid = false;
-                }
-            }
-            
-            if (isValid) {
-                // Show loading
-                if (applyFilterBtn) {
-                    applyFilterBtn.disabled = true;
-                    const originalHTML = applyFilterBtn.innerHTML;
-                    applyFilterBtn.innerHTML = '<span class="loading-spinner me-2"></span>جاري التحميل...';
-                }
-                
-                // Submit form
-                this.submit();
-            }
-        });
-    }
-    
-    function showValidationError(input, message) {
-        input.classList.add('is-invalid');
-        
-        let feedback = input.nextElementSibling;
-        if (!feedback || !feedback.classList.contains('invalid-feedback')) {
-            feedback = document.createElement('div');
-            feedback.className = 'invalid-feedback';
-            input.parentNode.appendChild(feedback);
-        }
-        feedback.textContent = message;
-    }
-    
-    function clearValidationErrors() {
-        document.querySelectorAll('.is-invalid').forEach(el => {
-            el.classList.remove('is-invalid');
-        });
-        document.querySelectorAll('.invalid-feedback').forEach(el => {
-            el.textContent = '';
-        });
-    }
-    
-    // Clear validation on input
-    if (dateRangeInput) {
-        dateRangeInput.addEventListener('input', function() {
-            this.classList.remove('is-invalid');
-            const feedback = this.nextElementSibling;
-            if (feedback && feedback.classList.contains('invalid-feedback')) {
-                feedback.textContent = '';
-            }
-        });
-    }
-    
-    
-    // ====================================
-    // 3. Stats Animation (Count Up)
-    // ====================================
-    
-    function animateValue(element, start, end, duration) {
-        if (!element) return;
-        
-        let startTimestamp = null;
-        const step = (timestamp) => {
-            if (!startTimestamp) startTimestamp = timestamp;
-            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-            const value = Math.floor(progress * (end - start) + start);
-            element.textContent = value.toLocaleString();
-            if (progress < 1) {
-                window.requestAnimationFrame(step);
-            }
-        };
-        window.requestAnimationFrame(step);
-    }
-    
-    // Animate stats on page load
-    const statsValues = document.querySelectorAll('.stats-card .value');
-    statsValues.forEach(valueEl => {
-        const finalValue = parseInt(valueEl.textContent.replace(/,/g, '')) || 0;
-        valueEl.textContent = '0';
-        
-        // Add intersection observer for animation on scroll
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    setTimeout(() => {
-                        animateValue(valueEl, 0, finalValue, 1500);
-                    }, 100);
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, { threshold: 0.5 });
-        
-        observer.observe(valueEl);
-    });
-    
-    
-    // ====================================
-    // 4. Enhanced Chart Tooltips
-    // ====================================
-    
-    // Custom tooltip for Chart.js
-    window.customChartTooltip = {
-        enabled: true,
-        mode: 'index',
-        intersect: false,
-        backgroundColor: 'rgba(0, 0, 0, 0.9)',
-        titleColor: '#fff',
-        bodyColor: '#fff',
-        borderColor: '#4361ee',
-        borderWidth: 2,
-        cornerRadius: 8,
-        padding: 12,
-        displayColors: true,
-        callbacks: {
-            label: function(context) {
-                let label = context.dataset.label || '';
-                if (label) {
-                    label += ': ';
-                }
-                if (context.parsed.y !== null) {
-                    label += context.parsed.y.toLocaleString();
-                }
-                return label;
-            },
-            title: function(tooltipItems) {
-                return tooltipItems[0].label;
-            },
-            afterLabel: function(context) {
-                // Add percentage if needed
-                const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                const percentage = ((context.parsed.y / total) * 100).toFixed(1);
-                return `(${percentage}%)`;
-            }
-        }
-    };
-    
-    // Apply to all charts
-    if (typeof Chart !== 'undefined') {
-        Chart.defaults.plugins.tooltip = window.customChartTooltip;
-        
-        // Smooth animations
-        Chart.defaults.animation = {
-            duration: 1500,
-            easing: 'easeInOutQuart'
+
+    function palette() {
+        const dark = isDark();
+        return {
+            text: dark ? '#d7dde7' : '#374151',
+            muted: dark ? '#9aa3b2' : '#6b7280',
+            grid: dark ? 'rgba(255,255,255,0.08)' : 'rgba(17, 24, 39, 0.08)',
+            gridLight: dark ? 'rgba(255,255,255,0.05)' : 'rgba(17, 24, 39, 0.05)',
+            primary: dark ? '#6ea0ff' : '#2b6cbf',
+            primaryFill: dark ? 'rgba(110,160,255,0.18)' : 'rgba(43,108,191,0.12)',
+            success: dark ? '#5fd6a0' : '#2f9e6f',
+            successFill: dark ? 'rgba(95,214,160,0.18)' : 'rgba(47,158,111,0.12)',
+            warning: dark ? '#f2c36b' : '#d6a23a',
+            tooltipBg: dark ? '#111827' : '#111827',
+            tooltipText: '#f9fafb'
         };
     }
-    
-    
-    // ====================================
-    // 5. Progress Bar Animation
-    // ====================================
-    
-    const progressBars = document.querySelectorAll('.progress-bar');
-    progressBars.forEach(bar => {
-        const width = bar.style.width;
-        bar.style.width = '0';
-        
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    setTimeout(() => {
-                        bar.style.width = width;
-                    }, 200);
-                    observer.unobserve(entry.target);
+
+    function baseScaleY(p) {
+        return {
+            beginAtZero: true,
+            max: 100,
+            ticks: {
+                color: p.muted,
+                font: { size: 11, family: "'Tajawal', sans-serif" },
+                padding: 8,
+                callback: (v) => v + '%'
+            },
+            grid: { color: p.grid, drawBorder: false },
+            border: { display: false }
+        };
+    }
+
+    function baseScaleX(p) {
+        return {
+            ticks: {
+                color: p.muted,
+                font: { size: 11, family: "'Tajawal', sans-serif" },
+                maxRotation: 0,
+                autoSkip: true,
+                maxTicksLimit: 8
+            },
+            grid: { display: false },
+            border: { display: false }
+        };
+    }
+
+    function tooltipConfig(p) {
+        return {
+            backgroundColor: p.tooltipBg,
+            titleColor: p.tooltipText,
+            bodyColor: p.tooltipText,
+            padding: 10,
+            cornerRadius: 6,
+            displayColors: true,
+            boxWidth: 10,
+            boxHeight: 10,
+            usePointStyle: false,
+            titleFont: { family: "'Tajawal', sans-serif", weight: '600', size: 12 },
+            bodyFont: { family: "'Tajawal', sans-serif", size: 12 }
+        };
+    }
+
+    function buildCharts() {
+        if (typeof Chart === 'undefined') return;
+        const p = palette();
+
+        Chart.defaults.font.family = "'Tajawal', sans-serif";
+        Chart.defaults.color = p.muted;
+
+        // Status doughnut
+        const statusEl = $('projectStatusChart');
+        if (statusEl) {
+            state.charts.status = new Chart(statusEl.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: [labels.active, labels.completed, labels.pending],
+                    datasets: [{
+                        data: initial.status || [0, 0, 0],
+                        backgroundColor: [p.primary, p.success, p.warning],
+                        borderWidth: 0,
+                        hoverOffset: 4,
+                        spacing: 2,
+                        borderRadius: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '72%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: tooltipConfig(p)
+                    },
+                    animation: { duration: 400 }
                 }
             });
-        }, { threshold: 0.5 });
-        
-        observer.observe(bar);
-    });
-    
-    
-    // ====================================
-    // 6. Print Functionality
-    // ====================================
-    
-    window.printDashboard = function() {
-        // Add print date
-        const printDate = document.createElement('div');
-        printDate.className = 'print-header d-none';
-        printDate.innerHTML = `
-            <h2>لوحة المعلومات</h2>
-            <p class="print-date">تاريخ الطباعة: ${new Date().toLocaleDateString('ar-SA')}</p>
-        `;
-        document.body.insertBefore(printDate, document.body.firstChild);
-        
-        // Print
-        window.print();
-        
-        // Remove print header after print
-        setTimeout(() => {
-            printDate.remove();
-        }, 100);
-    };
-    
-    
-    // ====================================
-    // 7. Auto-refresh (Optional)
-    // ====================================
-    
-    let autoRefreshInterval = null;
-    
-    window.toggleAutoRefresh = function(enable) {
-        if (enable) {
-            // Refresh every 5 minutes
-            autoRefreshInterval = setInterval(() => {
-                location.reload();
-            }, 5 * 60 * 1000);
-            
-            showToast('تم تفعيل التحديث التلقائي (كل 5 دقائق)', 'success');
-        } else {
-            if (autoRefreshInterval) {
-                clearInterval(autoRefreshInterval);
-                autoRefreshInterval = null;
-            }
-            showToast('تم إيقاف التحديث التلقائي', 'info');
         }
-    };
-    
-    
-    // ====================================
-    // 8. Toast Notifications
-    // ====================================
-    
-    function showToast(message, type = 'info') {
-        // Remove existing toasts
-        document.querySelectorAll('.custom-toast').forEach(t => t.remove());
-        
-        const toast = document.createElement('div');
-        const bgClass = type === 'success' ? 'alert-success' : 
-                        type === 'error' ? 'alert-danger' : 
-                        type === 'warning' ? 'alert-warning' : 'alert-info';
-        
-        toast.className = `alert ${bgClass} custom-toast position-fixed`;
-        toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px; animation: slideInRight 0.3s ease;';
-        toast.innerHTML = `
-            ${message}
-            <button type="button" class="btn-close" onclick="this.parentElement.remove()"></button>
-        `;
-        
-        document.body.appendChild(toast);
-        
-        setTimeout(() => {
-            if (toast.parentElement) {
-                toast.style.animation = 'slideOutRight 0.3s ease';
-                setTimeout(() => toast.remove(), 300);
-            }
-        }, 5000);
+
+        // Project progress bar
+        const progressEl = $('projectProgressChart');
+        if (progressEl) {
+            const progress = initial.progress || { labels: [], data: [] };
+            state.charts.progress = new Chart(progressEl.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: progress.labels || [],
+                    datasets: [{
+                        label: labels.completion || '%',
+                        data: progress.data || [],
+                        backgroundColor: p.primary,
+                        hoverBackgroundColor: p.primary,
+                        borderRadius: 4,
+                        borderSkipped: false,
+                        maxBarThickness: 42
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            ...tooltipConfig(p),
+                            callbacks: {
+                                label: (ctx) => `${ctx.parsed.y}%`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: baseScaleY(p),
+                        x: baseScaleX(p)
+                    },
+                    animation: { duration: 400 }
+                }
+            });
+        }
+
+        // Planned vs actual
+        const pvaEl = $('plannedVsActualChart');
+        if (pvaEl) {
+            const pva = initial.plannedVsActual || { labels: [], planned: [], actual: [] };
+            state.charts.pva = new Chart(pvaEl.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: pva.labels || [],
+                    datasets: [
+                        {
+                            label: labels.planned || 'Planned',
+                            data: pva.planned || [],
+                            backgroundColor: isDark() ? 'rgba(154,163,178,0.35)' : '#d7dce3',
+                            hoverBackgroundColor: isDark() ? 'rgba(154,163,178,0.5)' : '#c8ced8',
+                            borderRadius: 4,
+                            borderSkipped: false,
+                            maxBarThickness: 34
+                        },
+                        {
+                            label: labels.actual || 'Actual',
+                            data: pva.actual || [],
+                            backgroundColor: p.primary,
+                            hoverBackgroundColor: p.primary,
+                            borderRadius: 4,
+                            borderSkipped: false,
+                            maxBarThickness: 34
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            align: 'end',
+                            labels: {
+                                color: p.muted,
+                                usePointStyle: true,
+                                pointStyle: 'rectRounded',
+                                boxWidth: 10,
+                                boxHeight: 10,
+                                padding: 14,
+                                font: { size: 11, family: "'Tajawal', sans-serif" }
+                            }
+                        },
+                        tooltip: {
+                            ...tooltipConfig(p),
+                            callbacks: {
+                                label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y}%`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: baseScaleY(p),
+                        x: baseScaleX(p)
+                    },
+                    animation: { duration: 400 }
+                }
+            });
+        }
     }
-    
-    window.showToast = showToast;
-    
-    
-    // ====================================
-    // 9. Responsive Table
-    // ====================================
-    
-    function makeTablesResponsive() {
-        const tables = document.querySelectorAll('.table');
-        tables.forEach(table => {
-            if (!table.parentElement.classList.contains('table-responsive')) {
-                const wrapper = document.createElement('div');
-                wrapper.className = 'table-responsive';
-                table.parentNode.insertBefore(wrapper, table);
-                wrapper.appendChild(table);
+
+    function applyChartTheme() {
+        const p = palette();
+        const status = state.charts.status;
+        const progress = state.charts.progress;
+        const pva = state.charts.pva;
+
+        if (status) {
+            status.data.datasets[0].backgroundColor = [p.primary, p.success, p.warning];
+            status.options.plugins.tooltip = tooltipConfig(p);
+            status.update('none');
+        }
+        if (progress) {
+            progress.data.datasets[0].backgroundColor = p.primary;
+            progress.data.datasets[0].hoverBackgroundColor = p.primary;
+            progress.options.scales.y = baseScaleY(p);
+            progress.options.scales.x = baseScaleX(p);
+            progress.options.plugins.tooltip = { ...tooltipConfig(p), callbacks: { label: (ctx) => `${ctx.parsed.y}%` } };
+            progress.update('none');
+        }
+        if (pva) {
+            pva.data.datasets[0].backgroundColor = isDark() ? 'rgba(154,163,178,0.35)' : '#d7dce3';
+            pva.data.datasets[0].hoverBackgroundColor = isDark() ? 'rgba(154,163,178,0.5)' : '#c8ced8';
+            pva.data.datasets[1].backgroundColor = p.primary;
+            pva.data.datasets[1].hoverBackgroundColor = p.primary;
+            pva.options.scales.y = baseScaleY(p);
+            pva.options.scales.x = baseScaleX(p);
+            pva.options.plugins.legend.labels.color = p.muted;
+            pva.options.plugins.tooltip = { ...tooltipConfig(p), callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y}%` } };
+            pva.update('none');
+        }
+    }
+
+    function setText(id, value) {
+        const el = $(id);
+        if (el) el.textContent = value;
+    }
+
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function statusLabel(status) {
+        const map = { active: labels.active, completed: labels.completed, pending: labels.pending };
+        return map[status] || status || '—';
+    }
+
+    function updateKPIs(data) {
+        setText('projectsCount', data.projectsCount ?? 0);
+        setText('completedProjectsCount', data.completedProjectsCount ?? 0);
+        setText('teamMembersCount', data.teamMembersCount ?? 0);
+        setText('overdueProjectsCount', data.overdueProjectsCount ?? 0);
+        setText('overallProgressValue', data.progress ?? 0);
+        setText('legendActive', data.activeProjectsCount ?? 0);
+        setText('legendCompleted', data.completedProjectsCount ?? 0);
+        setText('legendPending', data.pendingProjectsCount ?? 0);
+
+        const total = data.projectsCount ?? 0;
+        const completed = data.completedProjectsCount ?? 0;
+        const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+        setText('legendCompletion', pct + '%');
+
+        const bar = $('overallProgressBar');
+        if (bar) bar.style.width = (data.progress ?? 0) + '%';
+
+        // overdue card accent
+        const overdueCard = $('overdueProjectsCount') ? $('overdueProjectsCount').closest('.kpi-card') : null;
+        if (overdueCard) {
+            overdueCard.classList.toggle('kpi-card--danger', (data.overdueProjectsCount ?? 0) > 0);
+        }
+
+        // active pill inside first card
+        const projectsCountEl = $('projectsCount');
+        if (projectsCountEl) {
+            const pill = projectsCountEl.closest('.kpi-card')?.querySelector('.kpi-pill');
+            if (pill) pill.textContent = (data.activeProjectsCount ?? 0) + ' ' + (labels.active || '');
+        }
+    }
+
+    function updateCharts(data) {
+        const p = palette();
+        if (state.charts.status && data.projectStatusData) {
+            state.charts.status.data.datasets[0].data = data.projectStatusData;
+            state.charts.status.update();
+        }
+        if (state.charts.progress && data.projectProgressData) {
+            state.charts.progress.data.labels = data.projectProgressData.labels || [];
+            state.charts.progress.data.datasets[0].data = data.projectProgressData.data || [];
+            state.charts.progress.update();
+        }
+        if (state.charts.pva && data.plannedVsActualData) {
+            state.charts.pva.data.labels = data.plannedVsActualData.labels || [];
+            state.charts.pva.data.datasets[0].data = data.plannedVsActualData.planned || [];
+            state.charts.pva.data.datasets[1].data = data.plannedVsActualData.actual || [];
+            state.charts.pva.update();
+        }
+    }
+
+    function updateTable(projects) {
+        const tbody = $('projectsTableBody');
+        if (!tbody) return;
+        const list = projects || [];
+        setText('projectsTableCount', list.length);
+
+        if (!list.length) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="empty-row">
+                        <div class="empty-state">
+                            <i class="fas fa-folder-open"></i>
+                            <span>${escapeHtml(labels.noProjects || 'No projects found')}</span>
+                        </div>
+                    </td>
+                </tr>`;
+            return;
+        }
+
+        const rows = list.map((p) => {
+            const name = escapeHtml(p.name || '');
+            const start = p.start_date || '—';
+            const end = p.end_date || '—';
+            const prog = Number(p.progress || 0);
+            const st = escapeHtml(p.status || '');
+            const url = (cfg.endpoint ? cfg.endpoint.replace(/\/dashboard$/, '') : '') + '/projects/' + encodeURIComponent(p.id);
+            return `
+                <tr>
+                    <td class="td-name"><a href="${url}" class="project-link">${name}</a></td>
+                    <td class="td-date">${escapeHtml(start)}</td>
+                    <td class="td-date">${escapeHtml(end)}</td>
+                    <td>
+                        <div class="progress-cell">
+                            <div class="progress-track"><div class="progress-fill" style="width:${prog}%"></div></div>
+                            <span class="progress-num">${prog}%</span>
+                        </div>
+                    </td>
+                    <td><span class="status-pill status-pill--${st}">${escapeHtml(statusLabel(p.status))}</span></td>
+                    <td class="td-action">
+                        <a class="table-action" href="${url}" title="${escapeHtml(labels.view || 'View')}">
+                            <i class="fas fa-arrow-up-right-from-square"></i>
+                        </a>
+                    </td>
+                </tr>`;
+        }).join('');
+        tbody.innerHTML = rows;
+    }
+
+    function validateDateRange() {
+        const input = $('date_range');
+        const err = $('dateRangeError');
+        if (!input) return true;
+        const raw = input.value.trim();
+        input.classList.remove('is-invalid');
+        if (err) { err.textContent = ''; err.classList.remove('show'); }
+        if (raw === '') return true;
+        const n = Number(raw);
+        if (!Number.isFinite(n) || n < 1 || n > 365) {
+            input.classList.add('is-invalid');
+            if (err) { err.textContent = labels.invalidDays || 'Enter a number between 1 and 365'; err.classList.add('show'); }
+            return false;
+        }
+        return true;
+    }
+
+    function bindFilters() {
+        const form = $('filterForm');
+        if (!form) return;
+        const btn = $('applyFilters');
+
+        // clear validation on input
+        const dateInput = $('date_range');
+        if (dateInput) {
+            dateInput.addEventListener('input', () => {
+                dateInput.classList.remove('is-invalid');
+                const err = $('dateRangeError');
+                if (err) { err.textContent = ''; err.classList.remove('show'); }
+            });
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!validateDateRange()) return;
+
+            const original = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<span class="dash-spinner"></span><span>${escapeHtml(labels.filtering || 'Loading...')}</span>`;
+            }
+
+            try {
+                const formData = new FormData(form);
+                const params = new URLSearchParams(formData);
+                // drop empty values for a clean URL
+                [...params.keys()].forEach((k) => { if (!params.get(k)) params.delete(k); });
+
+                const url = (cfg.endpoint || window.location.pathname) + (params.toString() ? '?' + params.toString() : '');
+                const res = await fetch(url, {
+                    method: 'GET',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                });
+
+                if (!res.ok) throw new Error('Network error');
+                const data = await res.json();
+                if (data.error) throw new Error(data.message || 'Error');
+
+                updateKPIs(data);
+                updateCharts(data);
+                updateTable(data.projects || []);
+
+                window.history.replaceState({}, '', url);
+            } catch (err) {
+                console.error('Dashboard filter error:', err);
+                // fallback: do a normal navigation so user still gets result
+                form.submit();
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = original; }
             }
         });
     }
-    
-    makeTablesResponsive();
-    
-    
-    // ====================================
-    // 10. Keyboard Shortcuts
-    // ====================================
-    
-    document.addEventListener('keydown', function(e) {
-        // Ctrl/Cmd + P = Print
-        if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
-            e.preventDefault();
-            window.printDashboard();
-        }
-        
-        // Ctrl/Cmd + R = Refresh filters
-        if ((e.ctrlKey || e.metaKey) && e.key === 'r') {
-            e.preventDefault();
-            if (applyFilterBtn) {
-                applyFilterBtn.click();
+
+    function observeTheme() {
+        // Re-theme charts when dark mode toggles (body class changes)
+        const obs = new MutationObserver((mutations) => {
+            for (const m of mutations) {
+                if (m.attributeName === 'class') { applyChartTheme(); break; }
             }
-        }
+        });
+        obs.observe(document.body, { attributes: true });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        // only run when dashboard is present
+        if (!$('dashboardShell')) return;
+        buildCharts();
+        bindFilters();
+        observeTheme();
     });
-    
-});
-
-// ====================================
-// CSS Animations
-// ====================================
-
-const style = document.createElement('style');
-style.textContent = `
-    @keyframes slideInRight {
-        from {
-            transform: translateX(100%);
-            opacity: 0;
-        }
-        to {
-            transform: translateX(0);
-            opacity: 1;
-        }
-    }
-    
-    @keyframes slideOutRight {
-        from {
-            transform: translateX(0);
-            opacity: 1;
-        }
-        to {
-            transform: translateX(100%);
-            opacity: 0;
-        }
-    }
-`;
-document.head.appendChild(style);
-
+})();

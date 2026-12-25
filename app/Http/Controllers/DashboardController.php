@@ -71,6 +71,14 @@ public function index(Request $request)
     $dailyFormsCount = DailyProgress::distinct('progress_date')->count();
     $projectsCount = (clone $query)->count();
     $teamMembersCount = Employee::count();
+    $activeProjectsCount = (clone $query)->where('status', 'active')->count();
+    $completedProjectsCount = (clone $query)->where('status', 'completed')->count();
+    $pendingProjectsCount = (clone $query)->where('status', 'pending')->count();
+    $overdueProjectsCount = (clone $query)
+        ->whereNotNull('end_date')
+        ->where('end_date', '<', now()->toDateString())
+        ->where('status', '!=', 'completed')
+        ->count();
 
     // بيانات المخططات بناءً على الفلاتر
     $projectProgressData = $this->getProjectProgressData(clone $query);
@@ -88,6 +96,11 @@ public function index(Request $request)
             'itemsCount' => $itemsCount,
             'dailyFormsCount' => $dailyFormsCount,
             'projectsCount' => $projectsCount,
+            'teamMembersCount' => $teamMembersCount,
+            'activeProjectsCount' => $activeProjectsCount,
+            'completedProjectsCount' => $completedProjectsCount,
+            'pendingProjectsCount' => $pendingProjectsCount,
+            'overdueProjectsCount' => $overdueProjectsCount,
             'progress' => $progress,
             'projectProgressData' => $projectProgressData,
             'plannedVsActualData' => $plannedVsActualData,
@@ -96,8 +109,8 @@ public function index(Request $request)
                 return [
                     'id' => $project->id,
                     'name' => $project->name,
-                    'start_date' => $project->start_date,
-                    'end_date' => $project->end_date,
+                    'start_date' => $project->start_date ? Carbon::parse($project->start_date)->format('Y-m-d') : null,
+                    'end_date' => $project->end_date ? Carbon::parse($project->end_date)->format('Y-m-d') : null,
                     'progress' => $project->progress,
                     'status' => $project->status
                 ];
@@ -118,8 +131,12 @@ public function index(Request $request)
         'allProjects',
         'allItems',
         'request',
-         'plannedVsActualData', // Add this line
-        'teamMembersCount'
+        'plannedVsActualData',
+        'teamMembersCount',
+        'activeProjectsCount',
+        'completedProjectsCount',
+        'pendingProjectsCount',
+        'overdueProjectsCount'
     ));
     
     } catch (\Exception $e) {

@@ -3,552 +3,340 @@
 @section('title', __('general.dashboard'))
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
-@endpush
-
-@push('scripts')
-    <script src="{{ asset('js/dashboard.js') }}" defer></script>
+    <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}?v={{ @filemtime(public_path('css/dashboard.css')) }}">
 @endpush
 
 @section('content')
-    
-    <div class="print-header d-none">
-        <h2>{{ __('general.dashboard') }}</h2>
-        <p class="print-date">{{ __('general.print_date') }}: {{ now()->format('Y-m-d H:i') }}</p>
-    </div>
-
-    @can('dashboard-view')
-        <div class="dashboard-header">
-            <div class="container">
-                <div class="row align-items-center">
-                    <div class="col-md-8">
-                        <h1 class="dashboard-header-title">{{ __('general.dashboard_title') }}</h1>
-                        <p class="dashboard-header-subtitle">{{ __('general.dashboard_subtitle') }}</p>
+    <div class="dashboard-shell" id="dashboardShell">
+        @can('dashboard-view')
+            <div class="dash-topbar">
+                <div class="dash-topbar__inner">
+                    <div>
+                        <div class="dash-eyebrow">{{ __('general.system_name') }}</div>
+                        <h1 class="dash-title">{{ __('general.dashboard') }}</h1>
+                        <p class="dash-subtitle">{{ __('general.dashboard_subtitle') }}</p>
                     </div>
-                    <div class="col-md-4 text-md-end">
-                        <div class="date-badge">
-                            <i class="fas fa-calendar-alt me-2"></i>
-                            <span  id="current-date">{{ now()->format('d-m-Y') }}</span>
+                    <div class="dash-topbar__meta">
+                        <div class="dash-date">
+                            <span class="dash-date__label">{{ __('general.date') }}</span>
+                            <span class="dash-date__value" id="current-date">{{ now()->format('Y-m-d') }}</span>
                         </div>
+                        <button type="button" class="dash-btn dash-btn--ghost" onclick="window.print()">
+                            <i class="fas fa-print"></i>
+                            <span>{{ __('general.print') }}</span>
+                        </button>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <div class="container mb-5">
-            
-            <div class="filter-section">
-                <div class="filter-section">
-                    <form action="{{ route('dashboard') }}" method="GET" id="filterForm">
-                        <div class="row g-3">
-                            
-                            <div class="col-md-2">
-                                <label for="status" class="form-label">{{ __('general.status') }}</label>
-                                <select name="status" id="status" class="form-select">
-                                    <option value="all" {{ request('status') == 'all' ? 'selected' : '' }}>
-                                        {{ __('general.all') }}</option>
-                                    <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>
-                                        {{ __('general.active') }}</option>
-                                    <option value="completed" {{ request('status') == 'completed' ? 'selected' : '' }}>
-                                        {{ __('general.completed') }}</option>
-                                    <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>
-                                        {{ __('general.pending') }}</option>
-                                </select>
+            <div class="dash-container">
+                {{-- KPI STRIP --}}
+                <div class="kpi-grid">
+                    <div class="kpi-card kpi-card--primary">
+                        <div class="kpi-card__head">
+                            <span class="kpi-card__label">{{ __('general.total_projects') }}</span>
+                            <span class="kpi-card__icon"><i class="fas fa-layer-group"></i></span>
+                        </div>
+                        <div class="kpi-card__value" id="projectsCount">{{ $projectsCount }}</div>
+                        <div class="kpi-card__foot">
+                            <span class="kpi-pill">{{ $activeProjectsCount }} {{ __('general.active') }}</span>
+                            <a class="kpi-link" href="{{ route('projects.index') }}">{{ __('general.view_all') }}</a>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-card__head">
+                            <span class="kpi-card__label">{{ __('general.completed_projects') }}</span>
+                            <span class="kpi-card__icon kpi-card__icon--success"><i class="fas fa-check-circle"></i></span>
+                        </div>
+                        <div class="kpi-card__value" id="completedProjectsCount">{{ $completedProjectsCount }}</div>
+                        <div class="kpi-card__foot">
+                            <span class="kpi-muted">{{ $pendingProjectsCount }} {{ __('general.pending') }}</span>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-card__head">
+                            <span class="kpi-card__label">{{ __('general.overall_progress') }}</span>
+                            <span class="kpi-card__icon kpi-card__icon--ink"><i class="fas fa-chart-line"></i></span>
+                        </div>
+                        <div class="kpi-card__value"><span id="overallProgressValue">{{ $progress }}</span><span class="kpi-unit">%</span></div>
+                        <div class="kpi-card__foot">
+                            <div class="kpi-progress">
+                                <div class="kpi-progress__bar" id="overallProgressBar" style="width: {{ $progress }}%"></div>
                             </div>
+                        </div>
+                    </div>
 
-                            
-                            <div class="col-md-2">
-                                <label for="employee_id" class="form-label">{{ __('general.employee') }}</label>
-                                <select name="employee_id" id="employee_id" class="form-select">
-                                    <option value="">{{ __('general.select_employee') }}</option>
-                                    @foreach ($teamMembers as $member)
-                                        <option value="{{ $member->id }}"
-                                            {{ request('employee_id') == $member->id ? 'selected' : '' }}>
-                                            {{ $member->name }}
-                                        </option>
-                                    @endforeach
-                                </select>
+                    <div class="kpi-card {{ $overdueProjectsCount > 0 ? 'kpi-card--danger' : '' }}">
+                        <div class="kpi-card__head">
+                            <span class="kpi-card__label">{{ __('general.remaining') }}</span>
+                            <span class="kpi-card__icon kpi-card__icon--danger"><i class="fas fa-triangle-exclamation"></i></span>
+                        </div>
+                        <div class="kpi-card__value" id="overdueProjectsCount">{{ $overdueProjectsCount }}</div>
+                        <div class="kpi-card__foot">
+                            <span class="kpi-muted">{{ __('general.total_employees') }}: <strong id="teamMembersCount">{{ $teamMembersCount }}</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- FILTERS + STATUS --}}
+                <div class="panel-grid panel-grid--top">
+                    <div class="panel panel--filters">
+                        <div class="panel__header">
+                            <div>
+                                <h2 class="panel__title">{{ __('general.filter') }}</h2>
+                                <p class="panel__hint">{{ __('general.dashboard_subtitle') }}</p>
                             </div>
-
-                            
-                            <div class="col-md-2">
-                                <label for="type_id" class="form-label">{{ __('general.project__type') }}</label>
-                                <select name="type_id" id="type_id" class="form-select">
-                                    <option value="">{{ __('general.select_type') }}</option>
-                                    @foreach ($projectTypes as $type)
-                                        <option value="{{ $type->id }}"
-                                            {{ request('type_id') == $type->id ? 'selected' : '' }}>
-                                            {{ $type->name }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                            
-                            <div class="col-md-2">
-                                <label for="project_id" class="form-label">{{ __('general.project') }}</label>
-                                <select name="project_id" id="project_id" class="form-select">
-                                    <option value="">{{ __('general.select_project') }}</option>
-                                    @foreach ($allProjects as $proj)
-                                        <option value="{{ $proj->id }}"
-                                            {{ request('project_id') == $proj->id ? 'selected' : '' }}>
-                                            {{ $proj->name }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                            
-                            <div class="col-md-2">
-                                <label for="item_id" class="form-label">{{ __('general.item') }}</label>
-                                <select name="item_id" id="item_id" class="form-select">
-                                    <option value="">{{ __('general.select_item') }}</option>
-                                    @foreach ($allItems as $item)
-                                        <option value="{{ $item->id }}"
-                                            {{ request('item_id') == $item->id ? 'selected' : '' }}>
-                                            {{ $item->name }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                            
-                            <div class="col-md-2">
-                                <label for="date_range" class="form-label">{{ __('general.date_range') }}</label>
-                                <input type="number" name="date_range" id="date_range" class="form-control"
-                                    placeholder="{{ __('general.last_x_days') }}" value="{{ request('date_range') }}">
-                            </div>
-
-                            
-                            <div class="col-md-12 text-end mt-3">
-                                <button type="submit" class="btn btn-filter" id="applyFilters">
-                                    <i class="fas fa-filter me-2"></i>{{ __('general.apply_filters') }}
-                                </button>
-                                <a href="{{ route('dashboard') }}" class="btn btn-secondary ms-2">
-                                    <i class="fas fa-times me-2"></i>{{ __('general.reset') }}
+                            <div class="panel__actions">
+                                <a href="{{ route('dashboard') }}" class="dash-btn dash-btn--ghost dash-btn--sm">
+                                    <i class="fas fa-rotate-left"></i>
+                                    <span>{{ __('general.reset') }}</span>
                                 </a>
                             </div>
                         </div>
-                    </form>
-                </div>
-
-            </div>
-
-
-            
-            <div class="row">
-                <div class="col-md-4">
-                    <div class="stats-card">
-                        <i class="fas fa-box icon"></i>
-                        <div class="label">{{ __('general.total_employees') }}</div>
-                        <div class="value" id="itemsCount">{{$teamMembersCount }}</div>
-                        <div class="footer">
-                            <a href="{{ route('employees.index') }}">
-                                {{ __('general.view_all') }} <i class="fas fa-arrow-right"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="col-md-4">
-                    <div class="stats-card">
-                        <i class="fas fa-project-diagram icon"></i>
-                        <div class="label">{{ __('general.total_projects') }}</div>
-                        <div class="value" id="projectsCount">{{ $projectsCount }}</div>
-                        <div class="footer">
-                            <a href="{{ route('projects.index') }}">
-                                {{ __('general.view_all') }} <i class="fas fa-arrow-right"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            
-            <div class="row">
-                <div class="col-lg-6">
-                    <div class="progress-container">
-                        <h3 class="label">{{ __('general.overall_progress') }}</h3>
-                        <div class="progress-circle-container">
-                            <div class="progress-circle" style="--p: {{ $progress }}%;">
-                                <span class="value">{{ $progress }}%</span>
-                            </div>
-                        </div>
-                        <p class="mb-0">{{ __('general.completed_of_all_projects') }}</p>
-                    </div>
-                </div>
-                <div class="col-lg-6">
-                    <div class="chart-container">
-                        <div class="chart-title">
-                            <i class="fas fa-chart-line"></i>
-                            {{ __('general.planned_vs_actual_progress') }}
-                        </div>
-                        <canvas id="plannedVsActualChart" height="180"></canvas>
-                    </div>
-                </div>
-            </div>
-
-            
-            <div class="row">
-                <div class="col-lg-8">
-                    <div class="chart-container">
-                        <div class="chart-title">
-                            <i class="fas fa-chart-bar"></i>
-                            {{ __('general.project_progress') }}
-                        </div>
-                        <canvas id="projectProgressChart" height="150"></canvas>
-                    </div>
-                </div>
-                <div class="col-lg-4">
-                    <div class="chart-container">
-                        <div class="chart-title">
-                            <i class="fas fa-chart-pie"></i>
-                            {{ __('general.project_status_distribution') }}
-                        </div>
-                        <canvas id="projectStatusChart" height="150"></canvas>
-                    </div>
-                </div>
-            </div>
-
-            
-            <div class="row">
-                <div class="col-12">
-                    <div class="chart-container p-0">
-                        <div class="chart-title p-3 border-bottom">
-                            <i class="fas fa-table"></i>
-                            {{ __('general.projects_overview') }}
-                        </div>
-                        <div class="table-container">
-                            <div class="table-responsive">
-                                <table class="table table-hover mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th>{{ __('general.project_name') }}</th>
-                                            
-                                            <th>{{ __('general.start_date') }}</th>
-                                            <th>{{ __('general.deadline') }}</th>
-                                            <th>{{ __('general.progress') }}</th>
-                                            <th>{{ __('general.status') }}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="projectsTableBody">
-                                        @foreach ($projects as $project)
-                                            <tr>
-                                                <td class="fw-semibold">{{ $project->name }}</td>
-                                                
-                                                <td>{{ $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('Y-m-d') : '—' }}
-                                                </td>
-                                                <td>{{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('Y-m-d') : '—' }}
-                                                </td>
-                                                <td>
-                                                    <div class="d-flex align-items-center">
-                                                        <div class="progress flex-grow-1 me-2">
-                                                            <div class="progress-bar"
-                                                                style="width: {{ $project->progress }}%">
-                                                            </div>
-                                                        </div>
-                                                        <small class="fw-semibold">{{ $project->progress }}%</small>
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <span
-                                                        class="badge badge-status
-                                                    @if ($project->status == 'active') bg-active
-                                                    @elseif($project->status == 'completed') bg-completed
-                                                    @else bg-pending @endif">
-                                                        {{ __("general.{$project->status}") }}
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-        <script>
-            document.addEventListener('DOMContentLoaded', function() {
-                // Initialize charts with initial data
-                const progressCtx = document.getElementById('projectProgressChart').getContext('2d');
-                const statusCtx = document.getElementById('projectStatusChart').getContext('2d');
-                const plannedVsActualCtx = document.getElementById('plannedVsActualChart').getContext('2d');
-
-                let progressChart = new Chart(progressCtx, {
-                    type: 'bar',
-                    data: {
-                        labels: @json($projectProgressData['labels']),
-                        datasets: [{
-                            label: '{{ __('general.percentage_completed') }}',
-                            data: @json($projectProgressData['data']),
-                            backgroundColor: 'rgba(74, 108, 247, 0.7)',
-                            borderColor: 'rgba(74, 108, 247, 1)',
-                            borderWidth: 1,
-                            borderRadius: 6
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        plugins: {
-                            legend: {
-                                position: 'top',
-                            },
-                            title: {
-                                display: true,
-                                text: '{{ __('general.project_completion_status') }}',
-                                font: {
-                                    size: 16
-                                }
-                            }
-                        },
-                        scales: {
-                            y: {
-                                beginAtZero: true,
-                                max: 100,
-                                ticks: {
-                                    callback: function(value) {
-                                        return value + '%';
-                                    }
-                                }
-                            }
-                        }
-                    }
-                });
-
-                let statusChart = new Chart(statusCtx, {
-                    type: 'doughnut',
-                    data: {
-                        labels: [
-                            '{{ __('general.active') }}',
-                            '{{ __('general.completed') }}',
-                            '{{ __('general.pending') }}'
-                        ],
-                        datasets: [{
-                            data: @json($projectStatusData),
-                            backgroundColor: [
-                                'rgba(58, 179, 113, 0.7)',
-                                'rgba(111, 66, 193, 0.7)',
-                                'rgba(255, 193, 7, 0.7)'
-                            ],
-                            borderColor: [
-                                'rgba(58, 179, 113, 1)',
-                                'rgba(111, 66, 193, 1)',
-                                'rgba(255, 193, 7, 1)'
-                            ],
-                            borderWidth: 1
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        plugins: {
-                            legend: {
-                                position: 'bottom',
-                            }
-                        },
-                        cutout: '60%'
-                    }
-                });
-
-                // Planned vs Actual Chart
-                let plannedVsActualChart = new Chart(plannedVsActualCtx, {
-                    type: 'bar',
-                    data: {
-                        labels: @json($plannedVsActualData['labels']),
-                        datasets: [
-                            {
-                                label: '{{ __('general.planned_progress') }}',
-                                data: @json($plannedVsActualData['planned']),
-                                backgroundColor: 'rgba(54, 162, 235, 0.7)',
-                                borderColor: 'rgba(54, 162, 235, 1)',
-                                borderWidth: 1,
-                                borderRadius: 4
-                            },
-                            {
-                                label: '{{ __('general.actual_progress') }}',
-                                data: @json($plannedVsActualData['actual']),
-                                backgroundColor: 'rgba(75, 192, 192, 0.7)',
-                                borderColor: 'rgba(75, 192, 192, 1)',
-                                borderWidth: 1,
-                                borderRadius: 4
-                            }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        plugins: {
-                            legend: {
-                                position: 'top',
-                            },
-                            title: {
-                                display: true,
-                                text: '{{ __('general.planned_vs_actual_comparison') }}',
-                                font: {
-                                    size: 16
-                                }
-                            }
-                        },
-                        scales: {
-                            y: {
-                                beginAtZero: true,
-                                max: 100,
-                                ticks: {
-                                    callback: function(value) {
-                                        return value + '%';
-                                    }
-                                }
-                            }
-                        }
-                    }
-                });
-
-                // Filter form submission
-                document.getElementById('filterForm').addEventListener('submit', function(e) {
-                    e.preventDefault();
-
-                    // Show loading state
-                    const button = document.getElementById('applyFilters');
-                    const originalText = button.innerHTML;
-                    button.innerHTML =
-                        '<span class="loading-spinner me-2"></span> {{ __('general.filtering') }}';
-                    button.disabled = true;
-
-                    // Collect form data
-                    const formData = new FormData(this);
-                    const params = new URLSearchParams(formData);
-
-                    // Send AJAX request
-                    fetch('{{ route('dashboard') }}?' + params.toString(), {
-                            method: 'GET',
-                            headers: {
-                                'X-Requested-With': 'XMLHttpRequest',
-                                'Accept': 'application/json'
-                            }
-                        })
-                        .then(response => {
-                            if (!response.ok) {
-                                throw new Error('Network response was not ok');
-                            }
-                            return response.json();
-                        })
-                        .then(data => {
-                            if (data.error) {
-                                throw new Error(data.message);
-                            }
-                            
-                            // Update stats cards
-                            document.getElementById('itemsCount').textContent = data.itemsCount;
-                            if (document.getElementById('dailyFormsCount')) {
-                                document.getElementById('dailyFormsCount').textContent = data.dailyFormsCount;
-                            }
-                            document.getElementById('projectsCount').textContent = data.projectsCount;
-
-                            // Update progress circle
-                            const progressCircle = document.querySelector('.progress-circle');
-                            progressCircle.style.setProperty('--p', data.progress + '%');
-                            document.querySelector('.progress-circle .value').textContent = data.progress +
-                                '%';
-
-                            // Update charts
-                            progressChart.data.labels = data.projectProgressData.labels;
-                            progressChart.data.datasets[0].data = data.projectProgressData.data;
-                            progressChart.update();
-
-                            statusChart.data.datasets[0].data = data.projectStatusData;
-                            statusChart.update();
-
-                            // Update planned vs actual chart
-                            plannedVsActualChart.data.labels = data.plannedVsActualData.labels;
-                            plannedVsActualChart.data.datasets[0].data = data.plannedVsActualData.planned;
-                            plannedVsActualChart.data.datasets[1].data = data.plannedVsActualData.actual;
-                            plannedVsActualChart.update();
-
-                            // Update projects table
-                            let tableBody = '';
-                            data.projects.forEach(project => {
-                                tableBody += `
-                        <tr>
-                            <td class="fw-semibold">${project.name}</td>
-                            <td>${project.start_date ? new Date(project.start_date).toLocaleDateString() : '—'}</td>
-                            <td>${project.end_date ? new Date(project.end_date).toLocaleDateString() : '—'}</td>
-                            <td>
-                                <div class="d-flex align-items-center">
-                                    <div class="progress flex-grow-1 me-2">
-                                        <div class="progress-bar" style="width: ${project.progress}%"></div>
-                                    </div>
-                                    <small class="fw-semibold">${project.progress}%</small>
+                        <div class="panel__body">
+                            <form action="{{ route('dashboard') }}" method="GET" id="filterForm" class="filter-form">
+                                <div class="filter-field">
+                                    <label for="status" class="filter-label">{{ __('general.status') }}</label>
+                                    <select name="status" id="status" class="filter-control">
+                                        <option value="all" {{ request('status') == 'all' ? 'selected' : '' }}>{{ __('general.all') }}</option>
+                                        <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>{{ __('general.active') }}</option>
+                                        <option value="completed" {{ request('status') == 'completed' ? 'selected' : '' }}>{{ __('general.completed') }}</option>
+                                        <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>{{ __('general.pending') }}</option>
+                                    </select>
                                 </div>
-                            </td>
-                            <td>
-                                <span class="badge badge-status ${getStatusClass(project.status)}">
-                                    ${getStatusText(project.status)}
-                                </span>
-                            </td>
-                        </tr>
-                    `;
-                            });
-                            document.getElementById('projectsTableBody').innerHTML = tableBody;
 
-                            // Update URL without reloading page
-                            window.history.replaceState({}, '', '{{ route('dashboard') }}?' + params
-                                .toString());
+                                <div class="filter-field">
+                                    <label for="project_id" class="filter-label">{{ __('general.project') }}</label>
+                                    <select name="project_id" id="project_id" class="filter-control">
+                                        <option value="">{{ __('general.select_project') }}</option>
+                                        @foreach ($allProjects as $proj)
+                                            <option value="{{ $proj->id }}" {{ request('project_id') == $proj->id ? 'selected' : '' }}>{{ $proj->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
 
-                            // Restore button state
-                            button.innerHTML = originalText;
-                            button.disabled = false;
-                        })
-                        .catch(error => {
-                            console.error('Filter Error:', error);
-                            button.innerHTML = originalText;
-                            button.disabled = false;
-                            alert('An error occurred while filtering: ' + error.message);
-                        });
-                });
+                                <div class="filter-field">
+                                    <label for="employee_id" class="filter-label">{{ __('general.employee') }}</label>
+                                    <select name="employee_id" id="employee_id" class="filter-control">
+                                        <option value="">{{ __('general.select_employee') }}</option>
+                                        @foreach ($teamMembers as $member)
+                                            <option value="{{ $member->id }}" {{ request('employee_id') == $member->id ? 'selected' : '' }}>{{ $member->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
 
-                function getStatusClass(status) {
-                    switch (status) {
-                        case 'active':
-                            return 'bg-active';
-                        case 'completed':
-                            return 'bg-completed';
-                        case 'pending':
-                            return 'bg-pending';
-                        default:
-                            return '';
-                    }
+                                <div class="filter-field">
+                                    <label for="type_id" class="filter-label">{{ __('general.project__type') }}</label>
+                                    <select name="type_id" id="type_id" class="filter-control">
+                                        <option value="">{{ __('general.select_type') }}</option>
+                                        @foreach ($projectTypes as $type)
+                                            <option value="{{ $type->id }}" {{ request('type_id') == $type->id ? 'selected' : '' }}>{{ $type->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div class="filter-field">
+                                    <label for="item_id" class="filter-label">{{ __('general.item') }}</label>
+                                    <select name="item_id" id="item_id" class="filter-control">
+                                        <option value="">{{ __('general.select_item') }}</option>
+                                        @foreach ($allItems as $item)
+                                            <option value="{{ $item->id }}" {{ request('item_id') == $item->id ? 'selected' : '' }}>{{ $item->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div class="filter-field">
+                                    <label for="date_range" class="filter-label">{{ __('general.date_range') }}</label>
+                                    <input type="number" min="1" max="365" name="date_range" id="date_range" class="filter-control"
+                                        placeholder="{{ __('general.last_x_days') }}" value="{{ request('date_range') }}">
+                                    <div class="filter-error" id="dateRangeError"></div>
+                                </div>
+
+                                <div class="filter-actions">
+                                    <button type="submit" class="dash-btn dash-btn--primary" id="applyFilters">
+                                        <i class="fas fa-filter"></i>
+                                        <span>{{ __('general.apply_filters') }}</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="panel panel--status">
+                        <div class="panel__header">
+                            <div>
+                                <h2 class="panel__title">{{ __('general.project_status_distribution') }}</h2>
+                                <p class="panel__hint">{{ __('general.project_status_overview') }}</p>
+                            </div>
+                        </div>
+                        <div class="panel__body panel__body--chart">
+                            <div class="status-layout">
+                                <div class="status-chart-wrap">
+                                    <canvas id="projectStatusChart"></canvas>
+                                </div>
+                                <div class="status-legend">
+                                    <div class="status-legend__row">
+                                        <span class="status-dot status-dot--active"></span>
+                                        <span class="status-legend__name">{{ __('general.active') }}</span>
+                                        <span class="status-legend__value" id="legendActive">{{ $activeProjectsCount }}</span>
+                                    </div>
+                                    <div class="status-legend__row">
+                                        <span class="status-dot status-dot--completed"></span>
+                                        <span class="status-legend__name">{{ __('general.completed') }}</span>
+                                        <span class="status-legend__value" id="legendCompleted">{{ $completedProjectsCount }}</span>
+                                    </div>
+                                    <div class="status-legend__row">
+                                        <span class="status-dot status-dot--pending"></span>
+                                        <span class="status-legend__name">{{ __('general.pending') }}</span>
+                                        <span class="status-legend__value" id="legendPending">{{ $pendingProjectsCount }}</span>
+                                    </div>
+                                    <div class="status-legend__divider"></div>
+                                    <div class="status-legend__row status-legend__row--muted">
+                                        <span class="status-legend__name">{{ __('general.completion_percentage') }}</span>
+                                        <span class="status-legend__value" id="legendCompletion">{{ $projectsCount > 0 ? round(($completedProjectsCount / $projectsCount) * 100) : 0 }}%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- CHARTS --}}
+                <div class="panel-grid panel-grid--charts">
+                    <div class="panel">
+                        <div class="panel__header">
+                            <div>
+                                <h2 class="panel__title">{{ __('general.project_progress') }}</h2>
+                                <p class="panel__hint">{{ __('general.project_completion_status') }}</p>
+                            </div>
+                        </div>
+                        <div class="panel__body panel__body--chart panel__body--chart-lg">
+                            <canvas id="projectProgressChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel__header">
+                            <div>
+                                <h2 class="panel__title">{{ __('general.planned_vs_actual_progress') }}</h2>
+                                <p class="panel__hint">{{ __('general.planned_vs_actual_comparison') }}</p>
+                            </div>
+                        </div>
+                        <div class="panel__body panel__body--chart panel__body--chart-lg">
+                            <canvas id="plannedVsActualChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- PROJECTS TABLE --}}
+                <div class="panel panel--table">
+                    <div class="panel__header">
+                        <div>
+                            <h2 class="panel__title">{{ __('general.projects_overview') }}</h2>
+                            <p class="panel__hint"><span id="projectsTableCount">{{ $projects->count() }}</span> {{ __('general.projects') }}</p>
+                        </div>
+                    </div>
+                    <div class="panel__body panel__body--flush">
+                        <div class="table-wrap">
+                            <table class="dash-table">
+                                <thead>
+                                    <tr>
+                                        <th>{{ __('general.project_name') }}</th>
+                                        <th>{{ __('general.start_date') }}</th>
+                                        <th>{{ __('general.deadline') }}</th>
+                                        <th class="th-progress">{{ __('general.progress') }}</th>
+                                        <th>{{ __('general.status') }}</th>
+                                        <th class="th-action">{{ __('general.actions') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="projectsTableBody">
+                                    @forelse ($projects as $project)
+                                        <tr>
+                                            <td class="td-name">
+                                                <a href="{{ route('projects.show', $project->id) }}" class="project-link">{{ $project->name }}</a>
+                                            </td>
+                                            <td class="td-date">{{ $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('Y-m-d') : '—' }}</td>
+                                            <td class="td-date">{{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('Y-m-d') : '—' }}</td>
+                                            <td>
+                                                <div class="progress-cell">
+                                                    <div class="progress-track">
+                                                        <div class="progress-fill" style="width: {{ $project->progress }}%"></div>
+                                                    </div>
+                                                    <span class="progress-num">{{ $project->progress }}%</span>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="status-pill status-pill--{{ $project->status }}">
+                                                    {{ __('general.' . $project->status) }}
+                                                </span>
+                                            </td>
+                                            <td class="td-action">
+                                                <a class="table-action" href="{{ route('projects.show', $project->id) }}" title="{{ __('general.view') }}">
+                                                    <i class="fas fa-arrow-up-right-from-square"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="6" class="empty-row">
+                                                <div class="empty-state">
+                                                    <i class="fas fa-folder-open"></i>
+                                                    <span>{{ __('general.no_projects_found') }}</span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @else
+            <div class="dash-container">
+                <div class="empty-state empty-state--page">
+                    <i class="fas fa-lock"></i>
+                    <span>{{ __('general.not_authorized') ?? 'Not authorized' }}</span>
+                </div>
+            </div>
+        @endcan
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        window.DASHBOARD_CONFIG = {
+            endpoint: @json(route('dashboard')),
+            locale: @json(app()->getLocale()),
+            labels: {
+                active: @json(__('general.active')),
+                completed: @json(__('general.completed')),
+                pending: @json(__('general.pending')),
+                planned: @json(__('general.planned_progress')),
+                actual: @json(__('general.actual_progress')),
+                completion: @json(__('general.percentage_completed')),
+                noProjects: @json(__('general.no_projects_found')),
+                view: @json(__('general.view')),
+                apply: @json(__('general.apply_filters')),
+                filtering: @json(__('general.loading') ?? 'Loading...'),
+                invalidDays: @json(__('general.invalid_days') ?? 'Enter a number between 1 and 365')
+            },
+            initial: {
+                progress: @json($projectProgressData),
+                status: @json($projectStatusData),
+                plannedVsActual: @json($plannedVsActualData),
+                counts: {
+                    projects: @json($projectsCount),
+                    active: @json($activeProjectsCount),
+                    completed: @json($completedProjectsCount),
+                    pending: @json($pendingProjectsCount),
+                    overdue: @json($overdueProjectsCount),
+                    team: @json($teamMembersCount),
+                    overall: @json($progress)
                 }
-
-                function getStatusText(status) {
-                    switch (status) {
-                        case 'active':
-                            return '{{ __('general.active') }}';
-                        case 'completed':
-                            return '{{ __('general.completed') }}';
-                        case 'pending':
-                            return '{{ __('general.pending') }}';
-                        default:
-                            return status;
-                    }
-                }
-
-                // Update current date with locale format
-                function updateCurrentDate() {
-                    const now = new Date();
-                    const options = {
-                        weekday: 'long',
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric'
-                    };
-                    document.getElementById('current-date').textContent = now.toLocaleDateString(
-                        '{{ app()->getLocale() }}', options);
-                }
-
-                updateCurrentDate();
-            });
-        </script>
-    @endcan
+            }
+        };
+    </script>
+    <script src="{{ asset('js/dashboard.js') }}?v={{ @filemtime(public_path('js/dashboard.js')) }}" defer></script>
 @endsection

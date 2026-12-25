@@ -3,39 +3,40 @@
    Toggle-able Dark/Light Mode
    =================================== */
 
-/* Root Variables - GitHub Dark Colors */
+/* Root Variables - Professional Dark (business) */
 :root {
     /* Main backgrounds */
-    --dark-bg-primary: #0d1117;
-    --dark-bg-secondary: #161b22;
-    --dark-bg-tertiary: #21262d;
-    --dark-bg-hover: #30363d;
-    
+    --dark-bg-primary: #11161d;
+    --dark-bg-secondary: #171d26;
+    --dark-bg-tertiary: #1d2530;
+    --dark-bg-hover: #242d3a;
+    --dark-bg-elevated: #1b2230;
+
     /* Borders */
-    --dark-border: #30363d;
-    --dark-border-subtle: #21262d;
-    
+    --dark-border: #2b3442;
+    --dark-border-subtle: #232c38;
+
     /* Text colors */
-    --dark-text-primary: #c9d1d9;
-    --dark-text-secondary: #8b949e;
-    --dark-text-muted: #6e7681;
-    --dark-text-link: #58a6ff;
-    --dark-text-link-hover: #79c0ff;
-    
+    --dark-text-primary: #e6e9ee;
+    --dark-text-secondary: #b4bdc9;
+    --dark-text-muted: #8b95a5;
+    --dark-text-link: #7fb0ff;
+    --dark-text-link-hover: #a6c8ff;
+
     /* Status colors */
-    --dark-success: #3fb950;
-    --dark-warning: #d29922;
-    --dark-danger: #f85149;
-    --dark-info: #58a6ff;
-    
+    --dark-success: #4cc38a;
+    --dark-warning: #e3b45a;
+    --dark-danger: #e07a72;
+    --dark-info: #7fb0ff;
+
     /* Component colors */
-    --dark-primary: #58a6ff;
-    --dark-primary-hover: #1f6feb;
-    --dark-secondary: #373e47;
-    
+    --dark-primary: #4f8df7;
+    --dark-primary-hover: #3f7ae0;
+    --dark-secondary: #2a3342;
+
     /* Shadow */
-    --dark-shadow: rgba(1, 4, 9, 0.85);
-    --dark-shadow-light: rgba(1, 4, 9, 0.5);
+    --dark-shadow: rgba(0, 0, 0, 0.35);
+    --dark-shadow-light: rgba(0, 0, 0, 0.2);
 }
 
 /* ===================================
@@ -43,62 +44,50 @@
    =================================== */
 
 #darkModeToggle {
-    border-radius: 50%;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.3s ease;
-    background: transparent;
-    border: 1px solid rgba(0, 0, 0, 0.1);
     cursor: pointer;
-}
-
-#darkModeToggle:hover {
-    transform: rotate(20deg) scale(1.1);
-    box-shadow: 0 0 15px rgba(88, 166, 255, 0.3);
-}
-
-body.dark-mode #darkModeToggle {
-    background-color: var(--dark-bg-tertiary);
-    border-color: var(--dark-border);
-    color: var(--dark-text-link);
+    transition: all 0.2s ease;
 }
 
 #darkModeIcon {
-    font-size: 1.2rem;
-    transition: transform 0.3s ease;
+    font-size: 14px;
+    transition: transform 0.2s ease, color 0.2s ease;
 }
 
-#darkModeToggle:active #darkModeIcon {
-    transform: scale(0.85);
+#darkModeToggle:hover #darkModeIcon {
+    transform: scale(1.05);
 }
 
 /* Light mode icon (moon) */
 body:not(.dark-mode) #darkModeIcon.fa-moon {
-    color: #4361ee;
+    color: #5b6575;
 }
 
 /* Dark mode icon (sun) */
 body.dark-mode #darkModeIcon.fa-sun {
-    color: #ffd700;
+    color: #f2c36b;
 }
 
 /* ===================================
    ICONS ENHANCEMENT FOR DARK MODE
    =================================== */
 
-/* All Font Awesome Icons */
+/* All Font Awesome Icons - inherit by default (no forced purple) */
 body.dark-mode i,
 body.dark-mode .fa,
 body.dark-mode .fas,
 body.dark-mode .far,
 body.dark-mode .fal,
 body.dark-mode .fab {
-    opacity: 0.95;
-    color: rgb(77, 0, 150) !important;
+    opacity: 0.92;
+}
+
+/* Keep icons readable on dark surfaces */
+body.dark-mode .card i,
+body.dark-mode .table i,
+body.dark-mode .dropdown-menu i,
+body.dark-mode .modal i,
+body.dark-mode .page-header i {
+    color: inherit;
 }
 
 /* Primary color icons */
@@ -404,10 +393,11 @@ body.dark-mode a:hover {
    NAVBAR
    =================================== */
 
-body.dark-mode .navbar {
+body.dark-mode .navbar,
+body.dark-mode .main-header {
     background: var(--dark-bg-secondary) !important;
     border-bottom: 1px solid var(--dark-border) !important;
-    box-shadow: 0 1px 0 var(--dark-border) !important;
+    box-shadow: none !important;
 }
 
 body.dark-mode .navbar-brand,
@@ -417,6 +407,87 @@ body.dark-mode .navbar-nav .nav-link {
 
 body.dark-mode .navbar-nav .nav-link:hover {
     color: var(--dark-text-link) !important;
+}
+
+/* New app navbar (business) */
+body.dark-mode .app-navbar__brand-mark {
+    background: #3f7ae0;
+    color: #fff;
+}
+body.dark-mode .app-navbar__brand-name {
+    color: var(--dark-text-primary);
+}
+body.dark-mode .app-navbar__link {
+    color: var(--dark-text-secondary);
+}
+body.dark-mode .app-navbar__link:hover {
+    color: var(--dark-text-primary);
+    background: var(--dark-bg-hover);
+}
+body.dark-mode .app-navbar__user {
+    border-inline-end-color: var(--dark-border);
+}
+body.dark-mode .app-navbar__user-avatar {
+    background: #243247;
+    color: #8ab4ff;
+}
+body.dark-mode .app-navbar__user-name {
+    color: var(--dark-text-primary);
+}
+body.dark-mode .app-navbar__control,
+body.dark-mode .app-navbar__icon-btn,
+body.dark-mode .app-navbar__toggler {
+    background: var(--dark-bg-tertiary) !important;
+    border-color: var(--dark-border) !important;
+    color: var(--dark-text-secondary) !important;
+}
+body.dark-mode .app-navbar__control:hover,
+body.dark-mode .app-navbar__icon-btn:hover,
+body.dark-mode .app-navbar__toggler:hover {
+    background: var(--dark-bg-hover) !important;
+    border-color: #3a4658 !important;
+    color: var(--dark-text-primary) !important;
+}
+body.dark-mode .app-navbar__control--logout:hover {
+    color: #f09a93 !important;
+    border-color: #5a3332 !important;
+    background: rgba(224, 122, 114, 0.08) !important;
+}
+body.dark-mode .app-navbar__dropdown {
+    background: var(--dark-bg-secondary) !important;
+    border-color: var(--dark-border) !important;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.35);
+}
+body.dark-mode .app-navbar__dropdown .dropdown-item {
+    color: var(--dark-text-secondary) !important;
+}
+body.dark-mode .app-navbar__dropdown .dropdown-item:hover {
+    background: var(--dark-bg-hover) !important;
+    color: var(--dark-text-primary) !important;
+}
+body.dark-mode .app-navbar__dropdown .dropdown-item.active {
+    background: rgba(79, 141, 247, 0.14) !important;
+    color: #8ab4ff !important;
+}
+body.dark-mode .app-navbar__dropdown .lang-code {
+    background: #252e3b;
+    color: var(--dark-text-muted);
+}
+body.dark-mode .app-navbar__dropdown .dropdown-item.active .lang-code {
+    background: rgba(79, 141, 247, 0.2);
+    color: #8ab4ff;
+}
+body.dark-mode .app-navbar__toggler-icon,
+body.dark-mode .navbar-toggler-icon {
+    filter: invert(1) opacity(0.8);
+}
+@media (max-width: 991.98px) {
+    body.dark-mode .app-navbar__collapse {
+        border-top-color: var(--dark-border);
+    }
+    body.dark-mode .app-navbar__user {
+        border-bottom-color: var(--dark-border);
+    }
 }
 
 /* ===================================

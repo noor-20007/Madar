@@ -100,7 +100,7 @@ return [
 
        'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'konreset6@gmail.com'),
-        'name' => env('MAIL_FROM_NAME', 'Project Management System'),
+        'name' => env('MAIL_FROM_NAME', 'Madar'),
     ],
 
     /*

@@ -1,8 +1,8 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "noor-20007/madar",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Arabic-first project management and progress tracking platform.",
     "keywords": [
         "laravel",
         "framework"

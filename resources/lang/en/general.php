@@ -381,7 +381,7 @@ return [
     'language' => 'Language',
     'arabic' => 'العربية',
     'english' => 'English',
-    'system_name' => 'Project Management System',
+    'system_name' => 'Madar',
     'view' => 'View',
     'edit' => 'Edit',
     'delete' => 'Delete',
@@ -1108,4 +1108,11 @@ return [
     'invalid_file' => 'Invalid file',
     'file_too_large' => 'File size exceeds maximum allowed (10MB)',
     'invalid_file_type' => 'Invalid file type. Allowed types: JPG, PNG, PDF, DOC, DOCX, XLS, XLSX, TXT',
+
+    // Dashboard redesign
+    'completed_projects' => 'Completed Projects',
+    'project_status_overview' => 'Overview of project statuses',
+    'invalid_days' => 'Enter a number between 1 and 365',
+    'no_projects_found' => 'No projects found',
+    'not_authorized' => 'You are not authorized to view this page',
 ];

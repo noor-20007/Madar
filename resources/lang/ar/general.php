@@ -66,7 +66,7 @@ return [
     'shift_hint' => 'حدد الوردية التي سيتم العمل بها',
     'description' => 'الوصف',
 
-    'system_name' => 'نظام إدارة المشاريع',
+    'system_name' => 'مدار',
     'view' => 'عرض',
     'edit' => 'تعديل',
     'delete' => 'حذف',
@@ -1071,4 +1071,11 @@ return [
     'invalid_file' => 'ملف غير صحيح',
     'file_too_large' => 'حجم الملف يتجاوز الحد الأقصى المسموح (10 ميجابايت)',
     'invalid_file_type' => 'نوع الملف غير صحيح. الأنواع المسموحة: JPG, PNG, PDF, DOC, DOCX, XLS, XLSX, TXT',
+
+    // Dashboard redesign
+    'completed_projects' => 'المشاريع المكتملة',
+    'project_status_overview' => 'نظرة عامة على حالات المشاريع',
+    'invalid_days' => 'أدخل رقمًا بين 1 و 365',
+    'no_projects_found' => 'لا توجد مشاريع',
+    'not_authorized' => 'غير مصرح لك بعرض هذه الصفحة',
 ];

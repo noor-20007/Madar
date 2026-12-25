@@ -310,7 +310,7 @@ return [
     'choose' => 'चुनें',
     'template_note' => 'टेम्पलेट चुनने से इसके आइटम जोड़े जाएंगे',
     'all_types' => 'सभी प्रकार',
-    'system_name' => 'परियोजना प्रबंधन प्रणाली',
+    'system_name' => 'Madar',
     'view' => 'देखें',
     'edit' => 'संपादित करें',
     'delete' => 'हटाएं',
@@ -839,4 +839,11 @@ return [
     'update_weight' => 'वजन अपडेट करें',
     'weight_updated_successfully' => 'वजन सफलतापूर्वक अपडेट हो गया',
     'chart_updated_successfully' => 'चार्ट सफलतापूर्वक अपडेट हो गया',
+
+    // Dashboard redesign
+    'completed_projects' => 'पूर्ण परियोजनाएँ',
+    'project_status_overview' => 'परियोजना स्थितियों का अवलोकन',
+    'invalid_days' => '1 से 365 के बीच संख्या दर्ज करें',
+    'no_projects_found' => 'कोई परियोजना नहीं मिली',
+    'not_authorized' => 'आप इस पृष्ठ को देखने के लिए अधिकृत नहीं हैं',
 ];
